@@ -1,0 +1,96 @@
+.badge {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  font-weight: 500;
+}
+
+.num {
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.word {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.great {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.good {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.weak {
+  background: var(--gray-soft);
+  color: var(--muted);
+}
+
+.pending {
+  background: transparent;
+  border: 1px dashed var(--graphic-gray);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* lista: número em cima, palavra embaixo */
+.list,
+.detail {
+  flex-direction: column;
+}
+
+.list {
+  width: 84px;
+  height: 68px;
+}
+
+.list .num,
+.detail .num {
+  font-size: 28px;
+}
+
+.list .word,
+.detail .word {
+  margin-top: 3px;
+}
+
+.detail {
+  width: 96px;
+  height: 80px;
+}
+
+/* selo compacto: número e palavra lado a lado */
+.compact {
+  height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+}
+
+.compact .num {
+  font-size: 20px;
+}
+
+.compact.pending {
+  font-size: 13px;
+}
+
+@media (max-width: 1023px) {
+  .list {
+    width: 72px;
+    height: 64px;
+  }
+}
+
+.inline {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
