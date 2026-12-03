@@ -24,7 +24,7 @@ export interface Profile {
   stack: string[];
   seniority: Seniority | null;
   keywords: string[];
-  remote: boolean;
+  remote: boolean | null;
   weights: Weights;
   matching: Matching;
 }

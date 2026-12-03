@@ -312,7 +312,24 @@ export function Vagas({ active, profile, profileVersion, onEditProfile }: Props)
   } else if (loaded && loaded.total === 0) {
     const { applied, probe } = loaded;
     const best = probe?.bestScore ?? null;
-    if (applied.minScore > 0 && best !== null && best < applied.minScore) {
+    // Perfil salvo sem nenhum critério ativo: toda vaga tem nota 0, então a nota mínima esconde tudo.
+    const noCriteria =
+      profile !== null &&
+      profile.stack.length === 0 &&
+      profile.keywords.length === 0 &&
+      profile.seniority === null &&
+      profile.remote === null;
+    if (applied.minScore > 0 && noCriteria) {
+      body = (
+        <StateCard
+          title="Seu perfil não tem critérios ativos"
+          action={{ label: 'Ajustar o perfil', onClick: onEditProfile }}
+        >
+          Sem critérios, todas as vagas ficam com nota 0 e nenhuma passa da nota mínima. Ajuste o
+          perfil para ver as melhores.
+        </StateCard>
+      );
+    } else if (applied.minScore > 0 && best !== null && best < applied.minScore) {
       const target = Math.floor(best / 5) * 5;
       const who = applied.source ? ` do ${sourceName(applied.source)}` : '';
       const tech = applied.stack ? ` com ${displayTerm(applied.stack)}` : '';
@@ -401,6 +418,7 @@ export function Vagas({ active, profile, profileVersion, onEditProfile }: Props)
             now={now}
             variant="full"
             backRef={backRef}
+            onEditProfile={onEditProfile}
             onBack={() => {
               setDetailOpen(false);
             }}
@@ -466,7 +484,13 @@ export function Vagas({ active, profile, profileVersion, onEditProfile }: Props)
         {wide && !nothingCollected && !spanAll && (
           <div className={styles.detailCol}>
             {selected ? (
-              <JobDetail job={selected} profile={profile} now={now} variant="panel" />
+              <JobDetail
+                job={selected}
+                profile={profile}
+                now={now}
+                variant="panel"
+                onEditProfile={onEditProfile}
+              />
             ) : firstLoad ? (
               <JobDetailSkeleton />
             ) : null}

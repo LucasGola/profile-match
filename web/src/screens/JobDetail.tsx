@@ -17,6 +17,8 @@ type Props = {
   variant: 'panel' | 'full';
   onBack?: () => void;
   backRef?: Ref<HTMLButtonElement>;
+  /** Leva para a tela de Perfil (usado quando nenhum critério está ativo). */
+  onEditProfile?: () => void;
 };
 
 function ViewJobLink({ job, full }: { job: Job; full?: boolean }) {
@@ -34,9 +36,13 @@ function ViewJobLink({ job, full }: { job: Job; full?: boolean }) {
   );
 }
 
-function Content({ job, profile, now }: Pick<Props, 'job' | 'profile' | 'now'>) {
+function Content({ job, profile, now, onEditProfile }: Pick<Props, 'job' | 'profile' | 'now' | 'onEditProfile'>) {
   const explanation = explainJob(job, profile);
   const level = scoreLevel(job.score);
+  // Pendente: o pipeline ainda não pontuou (score ou breakdown nulos). Já pontuada com breakdown
+  // vazio: o perfil não tem nenhum critério ativo, então a nota é 0 sem nada a explicar.
+  const noCriteria =
+    job.score !== null && job.scoreBreakdown !== null && job.scoreBreakdown.length === 0;
   return (
     <>
       <h2 className={styles.title}>{job.title}</h2>
@@ -47,7 +53,13 @@ function Content({ job, profile, now }: Pick<Props, 'job' | 'profile' | 'now'>) 
 
       <div className={styles.verdict}>
         <ScoreBadge score={job.score} size="detail" />
-        {level === 'pending' || !explanation ? (
+        {noCriteria ? (
+          <p className={styles.verdictText}>
+            <strong>Sem critérios ativos</strong>
+            Nenhum critério do seu perfil está ativo, então a nota é 0. Ajuste o perfil para comparar as
+            vagas.
+          </p>
+        ) : level === 'pending' || !explanation ? (
           <p className={styles.verdictText}>
             <strong>Ainda sem nota</strong>
             Estamos comparando esta vaga com o seu perfil. Volte em alguns minutos.
@@ -59,6 +71,12 @@ function Content({ job, profile, now }: Pick<Props, 'job' | 'profile' | 'now'>) 
           </p>
         )}
       </div>
+
+      {noCriteria && onEditProfile && (
+        <button type="button" className={`${ui.btn} ${styles.editProfile}`} onClick={onEditProfile}>
+          Ajustar o perfil
+        </button>
+      )}
 
       {explanation && (
         <section className={styles.why} aria-labelledby="why-title">
@@ -90,11 +108,11 @@ function Content({ job, profile, now }: Pick<Props, 'job' | 'profile' | 'now'>) 
   );
 }
 
-export function JobDetail({ job, profile, now, variant, onBack, backRef }: Props) {
+export function JobDetail({ job, profile, now, variant, onBack, backRef, onEditProfile }: Props) {
   if (variant === 'panel') {
     return (
       <aside className={`${ui.card} ${styles.panel}`} aria-label="Detalhe da vaga">
-        <Content job={job} profile={profile} now={now} />
+        <Content job={job} profile={profile} now={now} onEditProfile={onEditProfile} />
         <div className={styles.panelCta}>
           <ViewJobLink job={job} />
         </div>
@@ -111,7 +129,7 @@ export function JobDetail({ job, profile, now, variant, onBack, backRef }: Props
       </div>
       <div className={styles.fullBody}>
         <div className={`${ui.card} ${styles.fullCard}`}>
-          <Content job={job} profile={profile} now={now} />
+          <Content job={job} profile={profile} now={now} onEditProfile={onEditProfile} />
         </div>
       </div>
       <div className={styles.fullFoot}>

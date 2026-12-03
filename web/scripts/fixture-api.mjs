@@ -88,8 +88,8 @@ function parseProfile(body) {
   if (seniority !== null && !['junior', 'mid', 'senior'].includes(seniority)) {
     throw new Error('seniority inválida');
   }
-  if (body.remote !== undefined && typeof body.remote !== 'boolean') {
-    throw new Error('remote deve ser verdadeiro ou falso');
+  if (body.remote !== undefined && body.remote !== null && typeof body.remote !== 'boolean') {
+    throw new Error('remote deve ser verdadeiro, falso ou nulo');
   }
   const w = body.weights ?? {};
   const m = body.matching ?? {};
@@ -98,7 +98,7 @@ function parseProfile(body) {
     stack: list(body.stack, 'stack'),
     seniority,
     keywords: list(body.keywords, 'keywords'),
-    remote: body.remote ?? true,
+    remote: body.remote === undefined ? true : body.remote,
     weights: {
       stack: num(w.stack, 5, 'weights.stack', 0, Infinity),
       seniority: num(w.seniority, 2, 'weights.seniority', 0, Infinity),
@@ -252,12 +252,14 @@ function scoreJob(job, profile) {
           : 0;
     push('seniority', score, weights.seniority, `perfil: ${profile.seniority}; vaga: ${detected ?? 'n/d'}`);
   }
-  push(
-    'remote',
-    job.remote === profile.remote ? 1 : 0,
-    weights.remote,
-    `perfil: ${profile.remote ? 'remoto' : 'presencial'}; vaga: ${job.remote ? 'remoto' : 'presencial/n-d'}`,
-  );
+  if (profile.remote !== null) {
+    push(
+      'remote',
+      job.remote === profile.remote ? 1 : 0,
+      weights.remote,
+      `perfil: ${profile.remote ? 'remoto' : 'presencial'}; vaga: ${job.remote ? 'remoto' : 'presencial/n-d'}`,
+    );
+  }
 
   const totalWeight = breakdown.reduce((acc, i) => acc + i.weight, 0);
   const totalContribution = breakdown.reduce((acc, i) => acc + i.contribution, 0);
