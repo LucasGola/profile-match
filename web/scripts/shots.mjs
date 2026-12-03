@@ -87,6 +87,54 @@ async function loadApp(page, { idle = true } = {}) {
   if (idle) await settle(page);
 }
 
+/** Marca "Remoto ou presencial" (remote: null). A barra de salvar (fixa) cobre o rodape: centraliza antes. */
+async function checkRadio(page, name) {
+  const radio = page.getByRole('radio', { name, exact: true });
+  await radio.evaluate((el) => {
+    el.scrollIntoView({ block: 'center' });
+  });
+  await radio.check({ force: true });
+}
+
+async function chooseRemoteOrOnsite(page) {
+  await checkRadio(page, 'Remoto ou presencial');
+  await page.getByText('Aceitando remoto e presencial, este critério não entra na nota.').waitFor();
+}
+
+/** Baixa a nota minima para 0 (com todos os criterios desligados, toda vaga tem nota 0 e o filtro padrao esconde todas). */
+async function showAllScores(page, viewport) {
+  const isMobile = viewport.kind === 'mobile' || viewport.kind === 'narrow';
+  if (isMobile) {
+    await page.getByRole('button', { name: /^Filtros/ }).click();
+    await page.waitForTimeout(450);
+  }
+  await page.getByRole('slider', { name: 'Nota mínima' }).focus();
+  const response = page.waitForResponse((r) => r.url().includes('/jobs?') && !r.url().includes('minScore'));
+  await page.keyboard.press('Home');
+  await response;
+  if (isMobile) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+  }
+  await settle(page, { idle: false });
+}
+
+/** Abre o detalhe da primeira vaga (no desktop o painel ja vem aberto) e captura. */
+async function shotFirstJobDetail(page, name, viewport) {
+  await firstRow(page).waitFor();
+  if (viewport.kind === 'wide') {
+    await settle(page, { idle: false });
+    await shot(page, name, viewport, { overlay: true });
+    return;
+  }
+  await firstRow(page).click();
+  await page.getByRole('button', { name: 'Voltar para a lista' }).waitFor();
+  await settle(page, { idle: false });
+  await shot(page, name, viewport, { overlay: true });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+}
+
 const firstRow = (page) => page.locator('main ul button[type="button"]').first();
 
 /** Auditoria rapida do DOM atual. */
@@ -264,6 +312,19 @@ async function runViewport(browser, viewport) {
         }
       });
 
+      if (viewport.kind === 'narrow') {
+        // 360: so a Perfil com "Remoto ou presencial" (o rotulo mais longo do segmented)
+        await capture('perfil-remoto-ou-presencial', async () => {
+          await loadApp(page);
+          await openTab(page, 'Perfil');
+          await page.getByText('Tecnologias que você usa').waitFor();
+          await chooseRemoteOrOnsite(page);
+          await settle(page, { idle: false });
+          await shot(page, 'perfil-remoto-ou-presencial', viewport);
+          await auditPage(page, 'perfil-remoto-ou-presencial', viewport);
+        });
+      }
+
       if (!withTabs) return;
 
       await capture('perfil-limpo', async () => {
@@ -286,6 +347,14 @@ async function runViewport(browser, viewport) {
         await settle(page, { idle: false });
         await shot(page, 'perfil-alterado', viewport);
         await auditPage(page, 'perfil-alterado', viewport);
+      });
+
+      await capture('perfil-remoto-ou-presencial', async () => {
+        // aceita os dois tipos: remote vira null e o critério sai da nota
+        await chooseRemoteOrOnsite(page);
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-remoto-ou-presencial', viewport);
+        await auditPage(page, 'perfil-remoto-ou-presencial', viewport);
       });
 
       await capture('analise', async () => {
@@ -376,6 +445,47 @@ async function runViewport(browser, viewport) {
           await page.waitForTimeout(500);
           await settle(page);
           await shot(page, 'vagas-apos-salvar', viewport);
+        });
+
+        // Estados salvos extras, por ultimo: a fixture e reiniciada a cada viewport, entao nada
+        // depois deles (nem o proximo viewport) enxerga o perfil alterado.
+        await capture('vagas-detalhe-sem-remoto', async () => {
+          await loadApp(page);
+          await openTab(page, 'Perfil');
+          await page.getByText('Tecnologias que você usa').waitFor();
+          await chooseRemoteOrOnsite(page);
+          await page.getByRole('button', { name: 'Salvar alterações' }).click();
+          await page.getByText(/^Salvo\./).waitFor();
+          await openTab(page, 'Vagas');
+          await settle(page);
+          await shotFirstJobDetail(page, 'vagas-detalhe-sem-remoto', viewport);
+        });
+        await capture('perfil-sem-criterios', async () => {
+          await openTab(page, 'Perfil');
+          await page.getByText('Tecnologias que você usa').waitFor();
+          const remove = page.getByRole('button', { name: /^Remover / });
+          while ((await remove.count()) > 0) await remove.first().click();
+          await checkRadio(page, 'Qualquer');
+          await page.getByText('Nenhum critério está ativo, então todas as vagas ficam com nota 0.').waitFor();
+          await settle(page, { idle: false });
+          await shot(page, 'perfil-sem-criterios', viewport);
+          await auditPage(page, 'perfil-sem-criterios', viewport);
+          await page.getByRole('button', { name: 'Salvar alterações' }).click();
+          await page.getByText(/^Salvo\./).waitFor();
+        });
+        await capture('vagas-sem-criterios-vazio', async () => {
+          // perfil salvo sem criterios + nota minima padrao (60): nenhuma vaga passa
+          await loadApp(page);
+          await page.getByText('Seu perfil não tem critérios ativos').waitFor();
+          await settle(page, { idle: false });
+          await shot(page, 'vagas-sem-criterios-vazio', viewport);
+          await auditPage(page, 'vagas-sem-criterios-vazio', viewport);
+        });
+        await capture('vagas-detalhe-sem-criterios', async () => {
+          await openTab(page, 'Vagas');
+          await settle(page);
+          await showAllScores(page, viewport);
+          await shotFirstJobDetail(page, 'vagas-detalhe-sem-criterios', viewport);
         });
       });
     }

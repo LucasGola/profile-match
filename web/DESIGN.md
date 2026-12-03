@@ -123,7 +123,7 @@ Estrutura:
 2. Selo grande (96x80) e, ao lado (gap 16), a frase de conclusão: linha forte 16/600 e frase 14px.
    - Linha forte por nível: Ótima "Combina muito com o seu perfil.", Boa "Combina em parte com o seu perfil.", Fraca "Combina pouco com o seu perfil."
    - Frase: critérios com `score >= 0.75` e `weight > 0`: "Vai bem em tecnologias e remoto." Critérios com `score <= 0.34` e `weight > 0`: "Vai mal em senioridade." Juntar com "e", em minúsculas. Nenhum se destaca: "Nenhum critério se destaca."
-3. Seção "Por que essa nota" (14/600, borda superior `--line`, 24px de margem e 20px de padding acima, 14px abaixo do título). Um bloco por item do `scoreBreakdown` (1 a 4 itens; critérios ausentes não aparecem), 18px entre blocos:
+3. Seção "Por que essa nota" (14/600, borda superior `--line`, 24px de margem e 20px de padding acima, 14px abaixo do título). Um bloco por item do `scoreBreakdown` (0 a 4 itens; critérios ausentes não aparecem; com 0 itens a seção não aparece, ver abaixo), 18px entre blocos:
    - Linha: nome do critério (14/500) à esquerda, "32 de 40 pontos" (13px `--muted`) à direita.
    - Barra de progresso: altura 6, raio 3, trilho `--gray-soft`, preenchimento `--green`, largura `round(score*100)%`, `role="img"` com `aria-label="80% de acerto"`. Margem vertical 7.
    - Frase em português (14px) e, quando houver, subfrase (13px `--muted`, 2px acima). Textos na seção 4.4.
@@ -132,6 +132,8 @@ Estrutura:
 5. Botão primário "Ver vaga" (abre `url` em nova aba, `rel="noopener noreferrer"`, ícone de link externo 14px com texto oculto "(abre em nova aba)").
 
 Pontos por critério: `pontos_i = contribution_i / soma(weight) * 100`, `máximo_i = weight_i / soma(weight) * 100`, ambos arredondados pelo método do maior resto para que os pontos somem a nota e os máximos somem 100. Se `soma(weight) = 0`: nota 0 e frase "Todos os pesos estão zerados. Dê peso a pelo menos um critério no perfil."
+
+**Sem critérios ativos (0 itens):** vaga já pontuada (`score` número e `scoreBreakdown` `[]`) acontece quando o perfil não tem tecnologias, palavras-chave, senioridade nem tipo de trabalho definido; a nota é 0. Não confundir com "em análise" (`score` ou `scoreBreakdown` nulos). O painel mostra o selo, a linha forte "Sem critérios ativos", a frase "Nenhum critério do seu perfil está ativo, então a nota é 0. Ajuste o perfil para comparar as vagas." e o botão "Ajustar o perfil" (leva à aba Perfil; sem a seção "Por que essa nota").
 
 Vaga em análise: título e meta, selo "Em análise" (96x80) com "Ainda sem nota" (16/600) e "Estamos comparando esta vaga com o seu perfil. Volte em alguns minutos." Sem seção de critérios. Botão "Ver vaga" continua.
 
@@ -148,7 +150,7 @@ Input: `flex: 1; min-width: 140px; height: 32px` (40px abaixo de 1024), sem bord
 
 ### 3.5 Segmented control
 
-Container `inline-flex`, fundo `--gray-soft`, raio 8, padding 3, gap 2. É um `radiogroup` com `<input type="radio">` sobreposto invisível. Opção: altura 40 (44 abaixo de 1024, para cumprir o §8), padding 0 14, raio 6, 14/500 `--muted`, borda 1px transparente, sem quebra. Hover (não ativa): texto `--text`. **Ativa:** fundo `--surface`, borda 1px `--line`, texto `--green`, peso 600 (sem sombra). Foco: outline 2px `--green` offset 1 na opção. Desabilitado: opacidade 0,5 e cursor `not-allowed`.
+Container `inline-flex`, fundo `--gray-soft`, raio 8, padding 3, gap 2. É um `radiogroup` com `<input type="radio">` sobreposto invisível. Opção: altura 40 (44 abaixo de 1024, para cumprir o §8), padding 0 14, raio 6, 14/500 `--muted`, borda 1px transparente, sem quebra no desktop. Abaixo de 1024 o segmented grande ocupa a largura toda com opções de largura igual (`flex: 1 1 0`) e o rótulo pode quebrar em duas linhas, centralizado ("Remoto ou presencial"); nenhum rótulo é cortado. Hover (não ativa): texto `--text`. **Ativa:** fundo `--surface`, borda 1px `--line`, texto `--green`, peso 600 (sem sombra). Foco: outline 2px `--green` offset 1 na opção. Desabilitado: opacidade 0,5 e cursor `not-allowed`.
 Variante grande (Perfil): altura 40, padding 0 20; abaixo de 1024 ocupa a largura toda, opções `flex: 1`, centralizadas, altura 44, padding 0 8. Teclado: setas navegam (nativo do radio).
 
 ### 3.6 Slider
@@ -158,6 +160,7 @@ Variante grande (Perfil): altura 40, padding 0 20; abaixo de 1024 ocupa a largur
 - **Polegar (correção):** círculo de 24px, fundo `--green`, borda 3px `--surface` (sem sombra), igual em WebKit e Firefox.
 - **Área de toque (correção):** o `input` tem altura 40 no desktop e 44 abaixo de 1024 (a área inteira é arrastável).
 - Foco: outline 2px `--green` offset 2 no polegar (`:focus-visible`). Hover: polegar `--green-hover`. Desabilitado: opacidade 0,5, polegar `--graphic-gray`.
+- Critério não aplicável (Perfil, pesos): o slider desabilitado desenha o polegar no mínimo (valor 0), só visualmente. O peso guardado no rascunho e enviado ao salvar não muda, e reativar o critério devolve o peso anterior.
 - Valor acessível: `aria-valuetext` em português ("Nota mínima 60", "Tecnologias 40%").
 - Nota mínima: 0 a 100, passo 5, rótulo de escala "0", "50", "100" (13px `--muted`) embaixo.
 - Pesos: 0 a 10, passo 0,5 (o backend usa padrão 5/2/2/1 e a nota é relativa: multiplicar todos os pesos por uma constante não muda nenhuma nota). Se um peso carregado ficar acima de 10 ou fora do passo, reescalar proporcionalmente, arredondar ao 0,5 mais próximo e mostrar a barra de salvar com "Ajustamos a escala dos pesos. Salve para aplicar."
@@ -225,6 +228,7 @@ Desktop >= 1280: filtros, lista e detalhe visíveis; a primeira vaga vem selecio
 
 **Vazio:**
 - Nada coletado ainda (sem filtros e `total` 0): "Ainda não há vagas coletadas" / "As vagas aparecem aqui depois da primeira coleta. Confira se a coleta está rodando." Sem botão. Filtros e painel ocultos.
+- Perfil salvo sem nenhum critério ativo (sem tecnologias, sem palavras-chave, `seniority` e `remote` nulos) e nota mínima maior que 0: "Seu perfil não tem critérios ativos" / "Sem critérios, todas as vagas ficam com nota 0 e nenhuma passa da nota mínima. Ajuste o perfil para ver as melhores." / botão primário "Ajustar o perfil" (leva à aba Perfil). Detectado pelo perfil carregado, não pela melhor nota (um perfil com critérios também pode ter melhor nota 0). Vem antes do caso abaixo. Sem botão secundário: o cartão de estado tem uma única ação.
 - Nota mínima maior que a melhor nota disponível: "Nenhuma vaga com nota 80 ou mais" (com fonte/tecnologia: "Nenhuma vaga do Remotive com Docker com nota 80 ou mais") / "Tente baixar a nota mínima. A melhor nota hoje é 76." / botão "Mostrar vagas com nota 75 ou mais" (arredonda a melhor nota para baixo ao múltiplo de 5). A melhor nota vem de uma segunda consulta sem `minScore` (`pageSize` 1, ordem da API).
 - Outros casos de filtro: "Nenhuma vaga com esses filtros" / "Tire algum filtro para ver mais vagas." / "Limpar filtros" (volta nota 60, sem fonte, sem tecnologia).
 
@@ -234,10 +238,10 @@ Coluna única de 720px centralizada. Cabeçalho: "Seu perfil" (28/600) e "Diga o
 1. **Tecnologias que você usa** (campo de tags, `profile.stack`): "Vagas que citam essas tecnologias ganham pontos. Quanto mais batem, melhor a nota." Vazio: acrescenta "Sem tecnologias, este critério não entra na nota."
 2. **Palavras-chave** (campo de tags, `profile.keywords`): "Termos que descrevem o trabalho que você quer, como backend ou api. Aparecer no texto da vaga dá pontos." Vazio: acrescenta "Sem palavras-chave, este critério não entra na nota."
 3. **Senioridade** (segmented grande: Júnior, Pleno, Sênior, Qualquer): "O nível que você procura. Vagas para outro nível perdem os pontos deste critério." "Qualquer" grava `null` e o critério sai da nota.
-4. **Trabalho remoto** (segmented grande: Remoto, Presencial; grava `remote` verdadeiro ou falso): "Vagas do outro tipo perdem os pontos deste critério." Correção: o mockup oferecia "Tanto faz", mas o backend dá 1 ponto só quando a vaga é do mesmo tipo do perfil; `false` significa presencial e derruba vagas remotas.
-5. **O que pesa mais na nota**: "Mova os controles para dar mais importância a um critério. Os pesos são relativos: o total sempre vira 100%." Quatro linhas (Tecnologias, Palavras-chave, Senioridade, Trabalho remoto), 22px entre elas: rótulo 14/500 à esquerda e porcentagem 16/600 à direita; slider (3.6, 0 a 10, passo 0,5); nota 13px `--muted`: "Vale 40% da nota. Quanto mais das suas tecnologias a vaga cita, mais pontos." Peso 0: "Ignorado: não muda a nota." Porcentagem = peso dividido pela soma dos pesos dos critérios **aplicáveis**, arredondada pelo maior resto para somar 100. Critério não aplicável (sem tecnologias, sem palavras-chave, senioridade "Qualquer"): slider desabilitado e nota "Sem tecnologias no perfil, este critério não entra na nota." (variações análogas).
+4. **Trabalho remoto** (segmented grande com 3 opções: Remoto, Presencial, Remoto ou presencial; grava `remote` verdadeiro, falso ou `null`): "Escolha um tipo e as vagas do outro perdem pontos. Se aceita os dois, o tipo de trabalho não conta na nota." "Remoto ou presencial" grava `null` e o critério sai da nota, igual a "Qualquer" na senioridade. Correção sobre o mockup: ele oferecia "Tanto faz" como rádio que gravava `false`, o que derrubaria vagas remotas; a terceira opção agora é de verdade `null` e se chama "Remoto ou presencial". Não são caixas de seleção porque duas caixas permitiriam um estado vazio sem sentido.
+5. **O que pesa mais na nota**: "Mova os controles para dar mais importância a um critério. Os pesos são relativos: o total sempre vira 100%." Quatro linhas (Tecnologias, Palavras-chave, Senioridade, Trabalho remoto), 22px entre elas: rótulo 14/500 à esquerda e porcentagem 16/600 à direita; slider (3.6, 0 a 10, passo 0,5); nota 13px `--muted`: "Vale 40% da nota. Quanto mais das suas tecnologias a vaga cita, mais pontos." Peso 0: "Ignorado: não muda a nota." Porcentagem = peso dividido pela soma dos pesos dos critérios **aplicáveis**, arredondada pelo maior resto para somar 100. Critério não aplicável (sem tecnologias, sem palavras-chave, senioridade "Qualquer", remoto "Remoto ou presencial"): slider desabilitado e nota "Sem tecnologias no perfil, este critério não entra na nota." (variações análogas). **Nenhum critério ativo** (os quatro não aplicáveis): no lugar do aviso vermelho de pesos zerados, nota neutra (fundo `--gray-soft`, texto `--text`, raio 8, padding 12 14): "Nenhum critério está ativo, então todas as vagas ficam com nota 0. Adicione tecnologias, palavras-chave, uma senioridade ou escolha só remoto ou só presencial." O aviso vermelho só aparece quando há critério aplicável e todos os pesos são 0. Salvar continua permitido nesse estado (o perfil é válido; a mensagem informa).
 
-Textos de apoio dos pesos: Tecnologias "Quanto mais das suas tecnologias a vaga cita, mais pontos."; Palavras-chave "Premia vagas que falam do trabalho que você procura."; Senioridade "Premia vagas para o seu nível e tira pontos das de outro nível."; Trabalho remoto "Premia vagas do tipo de trabalho que você escolheu."
+Textos de apoio dos pesos: Tecnologias "Quanto mais das suas tecnologias a vaga cita, mais pontos."; Palavras-chave "Premia vagas que falam do trabalho que você procura."; Senioridade "Premia vagas para o seu nível e tira pontos das de outro nível."; Trabalho remoto "Premia vagas do tipo de trabalho que você escolheu." (aceitando os dois: "Aceitando remoto e presencial, este critério não entra na nota.")
 
 **Fora da interface:** "Termos a evitar" (é plano futuro) e `matching` (limiar de busca, termos de senioridade, termos de remoto). O `matching` é carregado e devolvido no PUT sem alteração.
 
@@ -305,7 +309,7 @@ Sem `profile` carregado (para calcular "Faltam"): omitir a subfrase.
 - Sem fonte e sem lista de tecnologias na vaga. As tecnologias vêm do item `stack` do `scoreBreakdown` (4.4).
 - Sem senioridade, remoto ou palavras detectadas além do que o `detail` informa.
 - `score` e `scoreBreakdown` nulos significam "em análise" (o pipeline ainda não pontuou). Salvar o perfil re-pontua todas as vagas, inclusive essas; depois do PUT elas passam a ter nota.
-- `scoreBreakdown` tem de 1 a 4 itens: `stack` some com perfil sem tecnologias, `keywords` com perfil sem palavras-chave, `seniority` com senioridade "Qualquer". `remote` sempre existe.
+- `scoreBreakdown` tem de 0 a 4 itens: `stack` some com perfil sem tecnologias, `keywords` com perfil sem palavras-chave, `seniority` com senioridade "Qualquer", `remote` com "Remoto ou presencial" (`remote: null`).
 - "Nova" = `firstSeenAt` há menos de 24h (relógio do navegador).
 - `/stats` entrega `total`, `notified`, `byScoreBucket`, `bySource` (só contagem, por slug), `byDay` (esparso, datas UTC). Nada de nota média nem de nota por fonte.
 - Filtro de fonte usa `source` (slug); a lista de fontes vem de `bySource`. `GET /sources` existe, mas exigiria mudar `src/api.ts`; não é usado.
@@ -348,7 +352,7 @@ Viewports: 360, 390, 1024, 1280, 1440. Dados: a fixture (`npm run shots`).
 - A 1024px a lista tem pelo menos 480px de largura e o detalhe abre em tela cheia; a 1280px aparecem 3 colunas.
 - Linha de vaga: sem fonte, com selo "Nova" separado do tempo ("há poucos minutos" para a vaga mais nova da fixture), sem repetição na meta.
 - Detalhe: 4 critérios com frase em português; nenhuma palavra em inglês vinda do `detail`.
-- Perfil: sem "Termos a evitar", "Tanto faz" nem "Qualquer" no remoto; "Qualquer" na senioridade; sliders de 0 a 10; "x" e polegar com área >= 40px.
+- Perfil: sem "Termos a evitar"; no remoto a terceira opção é "Remoto ou presencial", nunca "Tanto faz" nem "Qualquer"; "Qualquer" na senioridade; sliders de 0 a 10; "x" e polegar com área >= 40px.
 - Análise: 4 cards (sem nota média), tabela com Fonte, Vagas, % do total; 14 barras de dia com zeros preenchidos.
 - Estados vazio, erro, carregando e lento (modos `empty`, `error`, `slow` da fixture) nas três telas.
 - `grep` da lista de proibições (seção 7) sem ocorrências em `src/`.
