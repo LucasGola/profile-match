@@ -12,7 +12,7 @@ import type { Profile, Seniority, Weights } from '../types';
 import styles from './Perfil.module.css';
 
 type SeniorityChoice = Seniority | 'any';
-type RemoteChoice = 'remote' | 'onsite';
+type RemoteChoice = 'remote' | 'onsite' | 'any';
 
 const SENIORITY_OPTIONS: { value: SeniorityChoice; label: string }[] = [
   { value: 'junior', label: 'Júnior' },
@@ -24,6 +24,7 @@ const SENIORITY_OPTIONS: { value: SeniorityChoice; label: string }[] = [
 const REMOTE_OPTIONS: { value: RemoteChoice; label: string }[] = [
   { value: 'remote', label: 'Remoto' },
   { value: 'onsite', label: 'Presencial' },
+  { value: 'any', label: 'Remoto ou presencial' },
 ];
 
 interface Criterion {
@@ -56,7 +57,7 @@ const CRITERIA: Criterion[] = [
     key: 'remote',
     label: 'Trabalho remoto',
     help: 'Premia vagas do tipo de trabalho que você escolheu.',
-    off: null,
+    off: 'Aceitando remoto e presencial, este critério não entra na nota.',
   },
 ];
 
@@ -64,7 +65,7 @@ function applicable(profile: Profile, key: keyof Weights): boolean {
   if (key === 'stack') return profile.stack.length > 0;
   if (key === 'keywords') return profile.keywords.length > 0;
   if (key === 'seniority') return profile.seniority !== null;
-  return true;
+  return profile.remote !== null;
 }
 
 function SaveBar({ state }: { state: ProfileState }) {
@@ -169,6 +170,8 @@ export function Perfil({ state }: { state: ProfileState }) {
       sum > 0 ? 100 : 0,
     );
 
+    const noneActive = CRITERIA.every((c) => !applicable(draft, c.key));
+
     const setWeight = (key: keyof Weights, value: number) => {
       state.edit({ ...draft, weights: { ...draft.weights, [key]: value } });
     };
@@ -236,15 +239,18 @@ export function Perfil({ state }: { state: ProfileState }) {
           <h2 className={styles.title} id={`${uid}-remote`}>
             Trabalho remoto
           </h2>
-          <p className={styles.help}>Vagas do outro tipo perdem os pontos deste critério.</p>
+          <p className={styles.help}>
+            Escolha um tipo e as vagas do outro perdem pontos. Se aceita os dois, o tipo de trabalho
+            não conta na nota.
+          </p>
           <Segmented
             name={`${uid}-remote`}
             size="large"
             ariaLabelledBy={`${uid}-remote`}
             options={REMOTE_OPTIONS}
-            value={draft.remote ? 'remote' : 'onsite'}
+            value={draft.remote === null ? 'any' : draft.remote ? 'remote' : 'onsite'}
             onChange={(v) => {
-              state.edit({ ...draft, remote: v === 'remote' });
+              state.edit({ ...draft, remote: v === 'any' ? null : v === 'remote' });
             }}
           />
         </section>
@@ -281,7 +287,7 @@ export function Perfil({ state }: { state: ProfileState }) {
                     min={0}
                     max={10}
                     step={0.5}
-                    value={draft.weights[c.key]}
+                    value={on ? draft.weights[c.key] : 0}
                     onChange={(v) => {
                       setWeight(c.key, v);
                     }}
@@ -296,10 +302,17 @@ export function Perfil({ state }: { state: ProfileState }) {
               );
             })}
           </div>
-          {sum === 0 && (
-            <p className={styles.warn}>
-              Todos os pesos estão zerados. Dê peso a pelo menos um critério.
+          {noneActive ? (
+            <p className={styles.info}>
+              Nenhum critério está ativo, então todas as vagas ficam com nota 0. Adicione
+              tecnologias, palavras-chave, uma senioridade ou escolha só remoto ou só presencial.
             </p>
+          ) : (
+            sum === 0 && (
+              <p className={styles.warn}>
+                Todos os pesos estão zerados. Dê peso a pelo menos um critério.
+              </p>
+            )
           )}
         </section>
       </div>

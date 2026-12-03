@@ -55,6 +55,14 @@
   color: var(--red);
 }
 
+.info {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--gray-soft);
+  color: var(--text);
+}
+
 .spacer {
   height: 88px;
 }

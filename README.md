@@ -65,7 +65,7 @@ documentação Swagger.
 O matching é 100% configurável pelo `profile.json` (veja `profile.example.json`)
 — tudo com defaults, então só o que você quiser sobrescrever precisa aparecer:
 
-- **`stack`, `keywords`, `seniority`, `remote`** — o que você procura.
+- **`stack`, `keywords`, `seniority`, `remote`** — o que você procura (`seniority: null` aceita qualquer nível e `remote: null` aceita remoto ou presencial).
 - **`weights`** — o peso de cada critério no score (default `stack:5`,
   `seniority:2`, `remote:2`, `keywords:1`).
 - **`matching`** — `fuzzyThreshold` (tolerância do fuzzy, 0–1),

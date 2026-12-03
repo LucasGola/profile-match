@@ -139,13 +139,15 @@ export function scoreJob(job: NormalizedJob, profile: Profile): ScoreResult {
     );
   }
 
-  const jobRemote = detectRemote(text, matching.remoteTerms);
-  push(
-    'remote',
-    jobRemote === profile.remote ? 1 : 0,
-    weights.remote,
-    `perfil: ${profile.remote ? 'remoto' : 'presencial'}; vaga: ${jobRemote ? 'remoto' : 'presencial/n-d'}`,
-  );
+  if (profile.remote !== null) {
+    const jobRemote = detectRemote(text, matching.remoteTerms);
+    push(
+      'remote',
+      jobRemote === profile.remote ? 1 : 0,
+      weights.remote,
+      `perfil: ${profile.remote ? 'remoto' : 'presencial'}; vaga: ${jobRemote ? 'remoto' : 'presencial/n-d'}`,
+    );
+  }
 
   const totalWeight = breakdown.reduce((acc, item) => acc + item.weight, 0);
   const totalContribution = breakdown.reduce((acc, item) => acc + item.contribution, 0);

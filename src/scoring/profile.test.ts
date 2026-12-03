@@ -11,6 +11,11 @@ describe('profileSchema', () => {
     expect(profile.matching.remoteTerms).toEqual(DEFAULT_MATCHING.remoteTerms);
   });
 
+  it('aceita remote null (remoto ou presencial) e mantém null', () => {
+    expect(profileSchema.parse({ remote: null }).remote).toBeNull();
+    expect(profileSchema.parse({ remote: false }).remote).toBe(false);
+  });
+
   it('normaliza stack/keywords (trim + minúsculas)', () => {
     const profile = profileSchema.parse({ stack: ['  TypeScript ', 'NODE'], keywords: ['API'] });
     expect(profile.stack).toEqual(['typescript', 'node']);

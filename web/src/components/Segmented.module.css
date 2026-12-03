@@ -73,11 +73,16 @@
   }
 
   .large .option {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
   }
 
+  /* Telas estreitas: o rótulo mais longo quebra em duas linhas em vez de estourar a linha. */
   .large .face {
     height: 44px;
     padding: 0 8px;
+    text-align: center;
+    line-height: 1.2;
+    white-space: normal;
   }
 }

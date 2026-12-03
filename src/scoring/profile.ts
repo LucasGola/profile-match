@@ -53,8 +53,8 @@ export const profileSchema = z.object({
   seniority: z.enum(['junior', 'mid', 'senior']).nullable().default(null),
   /** Palavras-chave que agregam relevância. */
   keywords: termList(),
-  /** Preferência por vagas remotas. */
-  remote: z.boolean().default(true),
+  /** Preferência de tipo de vaga: true = remoto, false = presencial, null = aceita remoto ou presencial. */
+  remote: z.boolean().nullable().default(true),
   /** Pesos de cada critério no score. */
   weights: weightsSchema.default(() => weightsSchema.parse({})),
   /** Regras de detecção e fuzzy. */
