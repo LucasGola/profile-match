@@ -103,6 +103,21 @@ describe('scoreJob', () => {
     expect(breakdown.some((b) => b.criterion === 'keywords')).toBe(false);
   });
 
+  it('remote null (aceita os dois) tira o critério do breakdown e do score', () => {
+    const job: NormalizedJob = {
+      title: 'Node Engineer',
+      company: 'Acme',
+      url: 'https://x.com/4',
+      location: 'São Paulo office',
+      description: 'We use node.',
+    };
+    const { score, breakdown } = scoreJob(job, makeProfile({ stack: ['node'], remote: null }));
+    expect(breakdown.some((b) => b.criterion === 'remote')).toBe(false);
+    expect(breakdown.map((b) => b.criterion)).toEqual(['stack']);
+    // Só a stack conta (casa por inteiro), então a vaga presencial não perde pontos.
+    expect(score).toBe(100);
+  });
+
   it('pesos configuráveis alteram o score', () => {
     // Stack casa; remoto diverge (perfil quer remoto, vaga é presencial).
     const job: NormalizedJob = {
