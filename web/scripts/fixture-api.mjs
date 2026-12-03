@@ -1,0 +1,551 @@
+// Servidor HTTP fake que imita a API do PFMTH (GET /jobs, /jobs/:id, /stats, /sources, /profile, PUT /profile).
+// Usado para revisar o visual do frontend sem Postgres/Redis/API real.
+//
+//   node scripts/fixture-api.mjs                      (FIXTURE_PORT=3999, FIXTURE_MODE=ok)
+//   import { startFixtureApi } from './fixture-api.mjs'
+//
+// Modos: ok | empty | error | slow (slow responde como ok depois de 8s).
+// Dados deterministicos (sem Math.random), empresas ficticias.
+//
+// Fidelidade ao backend (src/scoring/scorer.ts, src/pipeline/rescore.ts, src/db/job-repository.ts):
+//  - o score e o scoreBreakdown sao CALCULADOS aqui com as mesmas regras do scorer, a partir do
+//    perfil atual. PUT /profile re-pontua todas as vagas (inclusive as "em analise"), como o
+//    rescoreAllJobs; `rescored` = quantidade de vagas.
+//  - os termos do perfil sao normalizados (trim + minusculas) como no schema zod do backend.
+//  - /jobs devolve so os campos de web/src/types.ts. A fonte de cada vaga e interna (filtro ?source=).
+//  - /stats.byDay e esparso (so dias com vagas), com datas UTC, como no backend.
+
+import { createServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
+
+const MODES = ['ok', 'empty', 'error', 'slow'];
+const SLOW_DELAY_MS = 8000;
+const HOUR_MS = 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+
+// ---------------------------------------------------------------------------
+// Perfil (defaults de matching copiados de src/scoring/scoring-config.ts)
+
+const DEFAULT_SENIORITY_TERMS = {
+  senior: ['senior', 'sênior', 'sr', 'lead', 'staff', 'principal'],
+  mid: ['pleno', 'mid', 'mid-level', 'intermediate', 'intermediário'],
+  junior: ['junior', 'júnior', 'jr', 'intern', 'trainee', 'estágio', 'estagi'],
+};
+const DEFAULT_REMOTE_TERMS = [
+  'remote',
+  'remoto',
+  'anywhere',
+  'worldwide',
+  'home office',
+  'home-office',
+  'distributed',
+  'híbrido',
+  'hybrid',
+];
+const DEFAULT_MATCHING = {
+  fuzzyThreshold: 0.3,
+  unknownSeniorityScore: 0.5,
+  seniorityTerms: DEFAULT_SENIORITY_TERMS,
+  remoteTerms: DEFAULT_REMOTE_TERMS,
+};
+// Pesos do mockup aprovado (40/25/20/15 %), na escala 0-10 do slider. A escala nao altera nenhuma nota.
+const FIXTURE_WEIGHTS = { stack: 4, keywords: 2.5, seniority: 2, remote: 1.5 };
+
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+const defaultProfile = () => ({
+  stack: ['typescript', 'react', 'node.js', 'postgresql', 'docker'],
+  seniority: 'senior',
+  keywords: ['backend', 'api', 'microservices'],
+  remote: true,
+  weights: { ...FIXTURE_WEIGHTS },
+  matching: clone(DEFAULT_MATCHING),
+});
+
+const normalizeTerms = (terms) =>
+  terms.map((t) => t.trim().toLowerCase()).filter((t) => t.length > 0);
+
+/** Valida e normaliza o corpo do PUT /profile como o profileSchema (zod) do backend. Lanca Error se invalido. */
+function parseProfile(body) {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    throw new Error('perfil deve ser um objeto');
+  }
+  const list = (value, name) => {
+    if (value === undefined) return [];
+    if (!Array.isArray(value) || value.some((x) => typeof x !== 'string')) {
+      throw new Error(`${name} deve ser uma lista de textos`);
+    }
+    return normalizeTerms(value);
+  };
+  const num = (value, fallback, name, min, max) => {
+    if (value === undefined) return fallback;
+    if (typeof value !== 'number' || Number.isNaN(value) || value < min || value > max) {
+      throw new Error(`${name} deve ser um número entre ${String(min)} e ${String(max)}`);
+    }
+    return value;
+  };
+  const seniority = body.seniority === undefined ? null : body.seniority;
+  if (seniority !== null && !['junior', 'mid', 'senior'].includes(seniority)) {
+    throw new Error('seniority inválida');
+  }
+  if (body.remote !== undefined && typeof body.remote !== 'boolean') {
+    throw new Error('remote deve ser verdadeiro ou falso');
+  }
+  const w = body.weights ?? {};
+  const m = body.matching ?? {};
+  const st = m.seniorityTerms ?? {};
+  return {
+    stack: list(body.stack, 'stack'),
+    seniority,
+    keywords: list(body.keywords, 'keywords'),
+    remote: body.remote ?? true,
+    weights: {
+      stack: num(w.stack, 5, 'weights.stack', 0, Infinity),
+      seniority: num(w.seniority, 2, 'weights.seniority', 0, Infinity),
+      remote: num(w.remote, 2, 'weights.remote', 0, Infinity),
+      keywords: num(w.keywords, 1, 'weights.keywords', 0, Infinity),
+    },
+    matching: {
+      fuzzyThreshold: num(m.fuzzyThreshold, 0.3, 'matching.fuzzyThreshold', 0, 1),
+      unknownSeniorityScore: num(m.unknownSeniorityScore, 0.5, 'matching.unknownSeniorityScore', 0, 1),
+      seniorityTerms: {
+        senior: m.seniorityTerms?.senior === undefined ? DEFAULT_SENIORITY_TERMS.senior : list(st.senior, 'matching.seniorityTerms.senior'),
+        mid: m.seniorityTerms?.mid === undefined ? DEFAULT_SENIORITY_TERMS.mid : list(st.mid, 'matching.seniorityTerms.mid'),
+        junior: m.seniorityTerms?.junior === undefined ? DEFAULT_SENIORITY_TERMS.junior : list(st.junior, 'matching.seniorityTerms.junior'),
+      },
+      remoteTerms: m.remoteTerms === undefined ? DEFAULT_REMOTE_TERMS : list(m.remoteTerms, 'matching.remoteTerms'),
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Vagas (42, escritas a mao, as mesmas do mockup aprovado: web/design/mockup-aprovado.html)
+//
+// [titulo, empresa (ficticia), location, fonte, techs que a vaga cita, palavras-chave que cita,
+//  senioridade, remota?]
+// techs: T=TypeScript R=React N=Node.js P=PostgreSQL D=Docker | palavras: b=backend a=api m=microservices
+// "Termos a evitar" do mockup nao existem no produto e foram removidos.
+
+const TECH = { T: 'TypeScript', R: 'React', N: 'Node.js', P: 'PostgreSQL', D: 'Docker' };
+const KW = { b: 'backend', a: 'api', m: 'microservices' };
+
+const RAW_JOBS = [
+  ['Senior Full Stack Engineer (TypeScript / React / Node.js)', 'Lumenwave', 'Remote', 'remotive', 'TRNPD', 'a', 'senior', true],
+  ['Desenvolvedor(a) Backend Sênior - Node.js e PostgreSQL', 'Brisa Digital', 'Brasil (remoto)', 'greenhouse', 'NPTD', 'bam', 'senior', true],
+  ['Staff Software Engineer, Platform Infrastructure and Developer Experience (Remote, Americas)', 'Quartzly', 'Remote (Americas)', 'greenhouse', 'DNPT', 'bm', 'senior', true],
+  ['Senior Frontend Engineer', 'Pixelmoor', 'Worldwide', 'weworkremotely', 'TR', 'a', 'senior', true],
+  ['Engenheiro de Software Pleno - APIs e Microsserviços', 'Ventura Labs', 'São Paulo, SP (remoto)', 'greenhouse', 'TNPD', 'am', 'mid', true],
+  ['Backend Engineer (Node.js, TypeScript)', 'Orbita Soft', 'LATAM', 'remotive', 'NTPD', 'bam', null, true],
+  ['Tech Lead - Plataforma de Pagamentos e Conciliação Bancária Distribuída', 'Cobalt Harbor', 'Brasil', 'greenhouse', 'NPD', 'bm', 'senior', false],
+  ['Senior React Developer', 'Tessera Systems', null, 'weworkremotely', 'TRD', 'a', 'senior', false],
+  ['Full Stack Developer - React + Node', 'Aurora Stack', 'Remote - EMEA', 'remotive', 'NRTP', 'a', null, true],
+  ['Desenvolvedor Full Stack Pleno', 'Maré Alta Software', 'Remoto (Brasil)', 'greenhouse', 'TRN', 'ba', 'mid', true],
+  ['Principal Engineer, Distributed Systems', 'Granite Peak Labs', 'Remote (US timezones)', 'greenhouse', 'NPD', 'bm', 'senior', true],
+  ['Senior Platform Engineer (Kubernetes, Docker, Terraform)', 'Vela Cloud', 'Europe', 'weworkremotely', 'D', 'm', 'senior', true],
+  ['Software Engineer II, Growth', 'Nimbus Forge', 'Remote', 'remotive', 'TR', 'a', 'mid', true],
+  ['Analista de Dados Pleno - Engenharia de Dados e Pipelines em Cloud', 'Fogueira Tech', 'Brasil', 'greenhouse', 'P', 'a', 'mid', false],
+  ['Frontend Developer (Vue.js)', 'Kestrel Works', 'Worldwide', 'weworkremotely', 'T', 'a', null, true],
+  ['Engenheiro DevOps Sênior', 'Sagrado Byte', 'Belo Horizonte, MG (híbrido)', 'greenhouse', 'D', 'm', 'senior', false],
+  ['Backend Developer, Python / Django', 'Ardent Pixel', 'Remote', 'remotive', 'P', 'bam', null, true],
+  ['Mobile Engineer (React Native)', 'Lumenwave', null, 'weworkremotely', 'R', 'a', null, false],
+  ['Site Reliability Engineer - Observability, Incident Response and Capacity Planning', 'Quartzly', 'Remote (EMEA)', 'greenhouse', 'DP', 'bm', null, true],
+  ['Desenvolvedor Java Pleno', 'Brisa Digital', 'São Paulo, SP', 'greenhouse', 'P', 'ba', 'mid', false],
+  ['Product Engineer', 'Pixelmoor', 'Remote', 'remotive', 'TRN', 'a', null, true],
+  ['Senior Data Engineer (Spark, Airflow)', 'Ventura Labs', 'Americas', 'weworkremotely', 'P', 'a', 'senior', true],
+  ['QA Automation Engineer', 'Orbita Soft', 'Brasil', 'greenhouse', 'TN', '', null, false],
+  ['Engenheiro de Machine Learning', 'Cobalt Harbor', null, 'remotive', 'P', '', null, false],
+  ['Security Engineer, Application Security', 'Tessera Systems', 'Remote - Worldwide', 'greenhouse', 'N', 'a', null, true],
+  ['Desenvolvedor PHP / Laravel', 'Aurora Stack', 'Curitiba, PR (remoto)', 'weworkremotely', '', 'ba', null, true],
+  ['Go Developer, Payments Infrastructure', 'Maré Alta Software', 'Remote (Europe)', 'remotive', 'P', 'm', null, true],
+  ['Gerente de Engenharia - Times de Produto e Plataforma em Escala Regional', 'Granite Peak Labs', 'Brasil', 'greenhouse', '', '', 'senior', false],
+  ['iOS Developer (Swift)', 'Vela Cloud', 'Remote', 'weworkremotely', '', 'a', null, true],
+  ['Rust Systems Engineer', 'Nimbus Forge', 'Worldwide', 'remotive', 'D', '', null, true],
+  ['Junior Web Developer', 'Fogueira Tech', 'Remote', 'weworkremotely', 'TR', '', 'junior', true],
+  ['Technical Writer, Developer Documentation', 'Kestrel Works', null, 'greenhouse', '', 'a', null, false],
+  ['Estagiário(a) em Desenvolvimento de Software', 'Sagrado Byte', 'Porto Alegre, RS', 'greenhouse', 'T', '', 'junior', false],
+  ['Salesforce Developer', 'Ardent Pixel', 'Remote (US only)', 'remotive', '', '', null, true],
+  ['Embedded C++ Engineer', 'Lumenwave', 'Munich, Germany', 'greenhouse', '', '', null, false],
+  ['Analista de Suporte Técnico N2', 'Brisa Digital', 'Rio de Janeiro, RJ', 'greenhouse', '', '', null, false],
+  ['SAP ABAP Consultant', 'Quartzly', 'Remote', 'weworkremotely', '', '', null, true],
+  ['Game Developer (Unity)', 'Pixelmoor', 'Remote', 'remotive', '', '', null, true],
+  ['Customer Success Engineer', 'Orbita Soft', 'Remote (LATAM)', 'remotive', '', 'a', null, true],
+  // ainda sem nota (o pipeline ainda nao pontuou: score e scoreBreakdown nulos)
+  ['Senior Software Engineer, Backend (TypeScript)', 'Ventura Labs', 'Remote', 'greenhouse', 'TN', 'b', 'senior', true],
+  ['Desenvolvedor Frontend Sênior - Design System e Acessibilidade para Produtos Financeiros', 'Cobalt Harbor', 'Brasil', 'greenhouse', 'TR', '', 'senior', false],
+  ['Fullstack Engineer', 'Tessera Systems', null, 'weworkremotely', 'TRN', '', null, false],
+];
+const UNSCORED = new Set([39, 40, 41]);
+const NOTIFIED = new Set([0, 1, 2, 5, 10]);
+
+const SOURCES = [
+  { slug: 'greenhouse', name: 'Greenhouse' },
+  { slug: 'remotive', name: 'Remotive' },
+  { slug: 'weworkremotely', name: 'We Work Remotely' },
+];
+
+// ---------------------------------------------------------------------------
+// Scorer (mesmas regras de src/scoring/scorer.ts)
+
+/** Texto que o scorer enxerga: titulo + descricao + local. A descricao aqui e sintetica e coerente com os dados da vaga. */
+function describe(raw) {
+  const [, , , , techs, kws, , remote] = raw;
+  const parts = [];
+  if ([...techs].length) parts.push(`Stack: ${[...techs].map((c) => TECH[c]).join(', ')}.`);
+  if ([...kws].length) parts.push(`Temas: ${[...kws].map((c) => KW[c]).join(', ')}.`);
+  if (remote) parts.push('Remote position.');
+  return parts.join(' ');
+}
+
+function tokenize(text) {
+  return text
+    .toLowerCase()
+    .split(/[^a-z0-9+#.]+/)
+    .filter((t) => t.length > 0);
+}
+
+/** Aproxima o fuse.js: "node" casa "node.js", "postgres" casa "postgresql". */
+function matchTerms(terms, text) {
+  const tokens = tokenize(text);
+  if (terms.length === 0 || tokens.length === 0) return [];
+  return terms.filter((term) =>
+    tokens.some(
+      (tok) =>
+        tok === term ||
+        (term.length >= 3 && tok.startsWith(term)) ||
+        (tok.length >= 4 && term.startsWith(tok)),
+    ),
+  );
+}
+
+function scoreJob(job, profile) {
+  const { weights } = profile;
+  const breakdown = [];
+  const push = (criterion, score, weight, detail) => {
+    breakdown.push({ criterion, score, weight, contribution: score * weight, detail });
+  };
+
+  if (profile.stack.length > 0) {
+    const matched = matchTerms(profile.stack, job.text);
+    push(
+      'stack',
+      matched.length / profile.stack.length,
+      weights.stack,
+      `${String(matched.length)}/${String(profile.stack.length)} techs${matched.length > 0 ? `: ${matched.join(', ')}` : ''}`,
+    );
+  }
+  if (profile.keywords.length > 0) {
+    const matched = matchTerms(profile.keywords, job.text);
+    push(
+      'keywords',
+      matched.length / profile.keywords.length,
+      weights.keywords,
+      `${String(matched.length)}/${String(profile.keywords.length)} keywords${matched.length > 0 ? `: ${matched.join(', ')}` : ''}`,
+    );
+  }
+  if (profile.seniority !== null) {
+    const detected = job.seniority; // 'junior' | 'mid' | 'senior' | null
+    const score =
+      detected === null
+        ? profile.matching.unknownSeniorityScore
+        : detected === profile.seniority
+          ? 1
+          : 0;
+    push('seniority', score, weights.seniority, `perfil: ${profile.seniority}; vaga: ${detected ?? 'n/d'}`);
+  }
+  push(
+    'remote',
+    job.remote === profile.remote ? 1 : 0,
+    weights.remote,
+    `perfil: ${profile.remote ? 'remoto' : 'presencial'}; vaga: ${job.remote ? 'remoto' : 'presencial/n-d'}`,
+  );
+
+  const totalWeight = breakdown.reduce((acc, i) => acc + i.weight, 0);
+  const totalContribution = breakdown.reduce((acc, i) => acc + i.contribution, 0);
+  const score = totalWeight === 0 ? 0 : Math.round((totalContribution / totalWeight) * 100);
+  return { score, breakdown };
+}
+
+// ---------------------------------------------------------------------------
+// Montagem das vagas
+
+function buildJobs(now, _profile) {
+  return RAW_JOBS.map((raw, i) => {
+    const [title, company, location, source, , , seniority, remote] = raw;
+    // i=0 chega ha 25 min; a partir dai, ~7h entre uma vaga e outra (cobre ~12 dias).
+    const ageMs = (i * 7 + ((i * i) % 5) * 2) * HOUR_MS + ((i * 13) % 50 + 25) * MINUTE_MS;
+    const firstSeen = new Date(now - ageMs);
+    const slug = company.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    return {
+      source, // interno: filtro ?source= e /stats
+      seniority,
+      remote,
+      unscored: UNSCORED.has(i),
+      text: [title, describe(raw), location ?? ''].join(' '),
+      job: {
+        id: `fx-${String(i + 1).padStart(3, '0')}`,
+        title,
+        company,
+        url: `https://jobs.example.com/${slug}/${String(1000 + i)}`,
+        location,
+        score: null,
+        scoreBreakdown: null,
+        firstSeenAt: firstSeen.toISOString(),
+        notifiedAt: NOTIFIED.has(i) ? new Date(firstSeen.getTime() + 5 * MINUTE_MS).toISOString() : null,
+      },
+    };
+  });
+}
+
+/** Pontua as vagas ainda nao pontuadas na carga inicial; um PUT /profile re-pontua todas (como o rescoreAllJobs). */
+function rescore(entries, profile, { includeUnscored }) {
+  let count = 0;
+  for (const e of entries) {
+    if (e.unscored && !includeUnscored) continue;
+    const { score, breakdown } = scoreJob(e, profile);
+    e.job.score = score;
+    e.job.scoreBreakdown = breakdown;
+    count += 1;
+  }
+  return count;
+}
+
+// ---------------------------------------------------------------------------
+// Stats (mesmo formato do backend, derivado das vagas)
+
+const BUCKETS = [
+  { bucket: '0-19', min: 0, max: 20 },
+  { bucket: '20-39', min: 20, max: 40 },
+  { bucket: '40-59', min: 40, max: 60 },
+  { bucket: '60-79', min: 60, max: 80 },
+  { bucket: '80-100', min: 80, max: 101 },
+];
+
+function buildStats(entries) {
+  const jobs = entries.map((e) => e.job);
+  const byDayMap = new Map();
+  for (const j of jobs) {
+    const day = j.firstSeenAt.slice(0, 10); // data UTC
+    byDayMap.set(day, (byDayMap.get(day) ?? 0) + 1);
+  }
+  return {
+    total: jobs.length,
+    notified: jobs.filter((j) => j.notifiedAt !== null).length,
+    byScoreBucket: BUCKETS.map(({ bucket, min, max }) => ({
+      bucket,
+      count: jobs.filter((j) => j.score !== null && j.score >= min && j.score < max).length,
+    })),
+    bySource: SOURCES.map(({ slug }) => ({
+      source: slug,
+      count: entries.filter((e) => e.source === slug).length,
+    })),
+    byDay: [...byDayMap.entries()]
+      .map(([date, count]) => ({ date, count }))
+      .sort((a, b) => a.date.localeCompare(b.date)),
+  };
+}
+
+function emptyStats() {
+  return {
+    total: 0,
+    notified: 0,
+    byScoreBucket: BUCKETS.map(({ bucket }) => ({ bucket, count: 0 })),
+    bySource: SOURCES.map(({ slug }) => ({ source: slug, count: 0 })),
+    byDay: [],
+  };
+}
+
+function buildSources(now) {
+  return SOURCES.map(({ slug, name }, i) => ({
+    id: `src-${slug}`,
+    slug,
+    name,
+    enabled: true,
+    createdAt: new Date(now - 30 * 24 * HOUR_MS).toISOString(),
+    updatedAt: new Date(now - (i + 1) * HOUR_MS).toISOString(),
+    lastRunAt: new Date(now - (i + 1) * HOUR_MS).toISOString(),
+    lastRunStatus: 'success',
+    lastRunDurationMs: 1800 + i * 950,
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Servidor
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET,PUT,OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
+
+function intParam(value, fallback, min, max) {
+  const n = Number.parseInt(value ?? '', 10);
+  if (Number.isNaN(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+export function startFixtureApi({ port = 3999 } = {}) {
+  const now = Date.now();
+  let profile = defaultProfile();
+  const entries = buildJobs(now, profile);
+  rescore(entries, profile, { includeUnscored: false });
+  const sources = buildSources(now);
+  let mode = 'ok';
+  const timers = new Set();
+
+  const send = (res, status, body) => {
+    if (res.destroyed || res.writableEnded) return;
+    res.writeHead(status, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(body));
+  };
+
+  const route = async (req, res, url, currentMode) => {
+    const empty = currentMode === 'empty';
+
+    if (req.method === 'GET' && url.pathname === '/jobs') {
+      const q = url.searchParams;
+      const page = intParam(q.get('page'), 1, 1, Number.MAX_SAFE_INTEGER);
+      const pageSize = intParam(q.get('pageSize'), 20, 1, 100);
+      if (empty) return send(res, 200, { data: [], total: 0, page, pageSize });
+
+      const minScoreRaw = Number.parseInt(q.get('minScore') ?? '', 10);
+      const minScore = Number.isNaN(minScoreRaw) ? null : minScoreRaw;
+      const source = q.get('source');
+      const stack = (q.get('stack') ?? '').toLowerCase();
+
+      // como o Prisma: `score >= minScore` descarta score nulo mesmo com minScore=0.
+      const filtered = entries
+        .filter((e) => {
+          if (minScore !== null && (e.job.score === null || e.job.score < minScore)) return false;
+          if (source && e.source !== source) return false;
+          if (stack && !e.text.toLowerCase().includes(stack)) return false;
+          return true;
+        })
+        .map((e) => e.job)
+        .sort((a, b) => {
+          if (a.score === null && b.score === null) return b.firstSeenAt.localeCompare(a.firstSeenAt);
+          if (a.score === null) return 1;
+          if (b.score === null) return -1;
+          return b.score - a.score || b.firstSeenAt.localeCompare(a.firstSeenAt);
+        });
+      const start = (page - 1) * pageSize;
+      return send(res, 200, {
+        data: filtered.slice(start, start + pageSize),
+        total: filtered.length,
+        page,
+        pageSize,
+      });
+    }
+
+    const byId = /^\/jobs\/([^/]+)$/.exec(url.pathname);
+    if (req.method === 'GET' && byId) {
+      const found = empty ? undefined : entries.find((e) => e.job.id === byId[1]);
+      return found ? send(res, 200, found.job) : send(res, 404, { error: 'vaga não encontrada' });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/stats') {
+      return send(res, 200, empty ? emptyStats() : buildStats(entries));
+    }
+
+    if (req.method === 'GET' && url.pathname === '/sources') {
+      return send(res, 200, sources);
+    }
+
+    if (req.method === 'GET' && url.pathname === '/profile') {
+      return send(res, 200, profile);
+    }
+
+    if (req.method === 'PUT' && url.pathname === '/profile') {
+      let next;
+      try {
+        next = parseProfile(JSON.parse(await readBody(req)));
+      } catch (err) {
+        return send(res, 400, { error: err instanceof SyntaxError ? 'JSON inválido' : String(err.message) });
+      }
+      profile = next;
+      const rescored = rescore(entries, profile, { includeUnscored: true });
+      return send(res, 200, { profile, rescored: empty ? 0 : rescored });
+    }
+
+    return send(res, 404, { error: 'rota não encontrada' });
+  };
+
+  const server = createServer((req, res) => {
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, CORS_HEADERS);
+      res.end();
+      return;
+    }
+    const url = new URL(req.url ?? '/', 'http://fixture.local');
+    const currentMode = mode;
+
+    if (currentMode === 'error') {
+      send(res, 500, { error: 'erro interno simulado (fixture)' });
+      return;
+    }
+
+    const run = () => {
+      route(req, res, url, currentMode).catch((err) => {
+        send(res, 500, { error: String(err) });
+      });
+    };
+
+    if (currentMode === 'slow') {
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        run();
+      }, SLOW_DELAY_MS);
+      timers.add(timer);
+      return;
+    }
+    run();
+  });
+
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, () => {
+      server.off('error', reject);
+      resolve({
+        port,
+        setMode(next) {
+          if (!MODES.includes(next)) {
+            throw new Error(`modo inválido: ${String(next)} (use ${MODES.join(' | ')})`);
+          }
+          mode = next;
+        },
+        close() {
+          for (const t of timers) clearTimeout(t);
+          timers.clear();
+          return new Promise((done) => {
+            server.close(() => {
+              done();
+            });
+            server.closeAllConnections();
+          });
+        },
+      });
+    });
+  });
+}
+
+// Execucao direta: node scripts/fixture-api.mjs
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const port = Number.parseInt(process.env.FIXTURE_PORT ?? '3999', 10);
+  const initialMode = process.env.FIXTURE_MODE ?? 'ok';
+  const api = await startFixtureApi({ port });
+  api.setMode(initialMode);
+  console.log(`fixture API em http://localhost:${String(port)} (modo: ${initialMode})`);
+  const stop = () => {
+    void api.close().then(() => process.exit(0));
+  };
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
+}

@@ -1,0 +1,463 @@
+// Captura screenshots do frontend contra a fixture API, sem backend real.
+//
+//   npm run shots           -> web/.screens/<tela>-<estado>-<desktop|tablet|mobile>.png
+//
+// Sobe em processo: fixture API (porta 3999) e Vite (porta 5199). Usa playwright (chromium headless).
+// A fixture e reiniciada a cada viewport: salvar o perfil (PUT) re-pontua as vagas e muda o estado,
+// entao o passo "salvo" roda por ultimo em cada viewport.
+// Alem das imagens, imprime uma auditoria de DOM (overflow horizontal, texto proibido, alvos de toque).
+
+import { mkdir, readdir, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+import { startFixtureApi } from './fixture-api.mjs';
+
+const WEB_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT_DIR = path.join(WEB_ROOT, '.screens');
+const API_PORT = 3999;
+const APP_PORT = 5199;
+const APP_URL = `http://localhost:${String(APP_PORT)}/`;
+const API_URL = `http://localhost:${String(API_PORT)}`;
+const TOTAL_TIMEOUT_MS = 6 * 60 * 1000;
+const ACTION_TIMEOUT_MS = 15000;
+
+const VIEWPORTS = [
+  { name: 'desktop', width: 1440, height: 900, kind: 'wide' },
+  { name: 'tablet', width: 1100, height: 800, kind: 'tablet' },
+  { name: 'mobile', width: 390, height: 844, kind: 'mobile' },
+  { name: 'estreito', width: 360, height: 780, kind: 'narrow' },
+];
+
+const files = [];
+const warnings = [];
+const consoleIssues = [];
+const audit = [];
+const apiRequests = { count: 0 };
+
+const warn = (msg) => {
+  warnings.push(msg);
+  console.warn(`[aviso] ${msg}`);
+};
+
+/** Roda `fn`, transformando qualquer erro em aviso (nao derruba a execucao). */
+async function soft(label, fn) {
+  try {
+    return await fn();
+  } catch (err) {
+    warn(`${label}: ${err instanceof Error ? err.message.split('\n')[0] : String(err)}`);
+    return undefined;
+  }
+}
+
+async function settle(page, { idle = true } = {}) {
+  if (idle) await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(300);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** Pagina inteira. Elementos fixos (barra de salvar) ficam certos porque o viewport vira a altura do documento. */
+async function shot(page, name, viewport, { overlay = false } = {}) {
+  const file = path.join(OUT_DIR, `${name}-${viewport.name}.png`);
+  if (overlay) {
+    await page.screenshot({ path: file });
+  } else {
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    const capped = Math.min(Math.max(height, viewport.height), 4000);
+    await page.setViewportSize({ width: viewport.width, height: capped });
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: file });
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+  }
+  files.push(file);
+  console.log(`  ok  ${path.basename(file)}`);
+}
+
+const nav = (page) => page.getByRole('navigation', { name: 'Seções' });
+
+async function openTab(page, name) {
+  await nav(page).getByRole('button', { name }).click();
+  await settle(page);
+}
+
+/** Abre o app em Vagas e espera a lista (ou o estado que a substitui) aparecer. */
+async function loadApp(page, { idle = true } = {}) {
+  await page.goto(APP_URL, { waitUntil: idle ? 'networkidle' : 'load' });
+  if (idle) await settle(page);
+}
+
+const firstRow = (page) => page.locator('main ul button[type="button"]').first();
+
+/** Auditoria rapida do DOM atual. */
+async function auditPage(page, label, viewport) {
+  const result = await page.evaluate((isMobile) => {
+    const issues = [];
+    const doc = document.documentElement;
+    if (doc.scrollWidth > window.innerWidth + 1) {
+      issues.push(`rolagem horizontal (${String(doc.scrollWidth)} > ${String(window.innerWidth)})`);
+    }
+    const text = document.body.innerText;
+    const dash = String.fromCharCode(0x2014);
+    const half = String.fromCharCode(0x2013);
+    const banned = [dash, half, ' techs', ' keywords', 'n/d', 'API respondeu', 'vaga: '];
+    for (const bad of banned) {
+      if (text.includes(bad)) issues.push(`texto proibido: "${bad}"`);
+    }
+    if (/perfil: (junior|mid|senior|remoto|presencial)/.test(text)) {
+      issues.push('detail cru do backend na tela');
+    }
+    for (const el of document.querySelectorAll('[class*="chips"]')) {
+      if (el.scrollWidth > el.clientWidth + 1) issues.push('linha de chips transborda');
+    }
+    if (isMobile) {
+      const small = [];
+      for (const el of document.querySelectorAll('button, a[href], select, input[type="range"]')) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        if (getComputedStyle(el).visibility === 'hidden') continue;
+        // area de clique efetiva do "x" do chip inclui o ::after
+        const cls = el.className.toString();
+        const after = getComputedStyle(el, '::after');
+        let h = r.height;
+        let w = r.width;
+        if (after.content !== 'none' && after.position === 'absolute') {
+          h += parseFloat(after.top) * -2 || 0;
+          w += parseFloat(after.left) * -2 || 0;
+        }
+        if (h < 40 || w < 40) {
+          small.push(`${el.tagName.toLowerCase()}.${cls.split(' ')[0]} ${String(Math.round(w))}x${String(Math.round(h))} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 24)}"`);
+        }
+      }
+      if (small.length) issues.push(`alvos de toque < 40px: ${small.join(' | ')}`);
+    }
+    return issues;
+  }, viewport.kind === 'mobile' || viewport.kind === 'narrow');
+  for (const issue of result) audit.push(`[${label}/${viewport.name}] ${issue}`);
+}
+
+async function runViewport(browser, viewport) {
+  console.log(`\n== ${viewport.name} (${String(viewport.width)}x${String(viewport.height)})`);
+  const fixture = await startFixtureApi({ port: API_PORT });
+  const context = await browser.newContext({
+    viewport: { width: viewport.width, height: viewport.height },
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(ACTION_TIMEOUT_MS);
+
+  let stateLabel = 'init';
+  const tag = () => `[${stateLabel}/${viewport.name}]`;
+  page.on('console', (msg) => {
+    if (msg.type() === 'error' || msg.type() === 'warning') {
+      consoleIssues.push(`${tag()} console.${msg.type()}: ${msg.text()}`);
+    }
+  });
+  page.on('pageerror', (err) => {
+    consoleIssues.push(`${tag()} pageerror: ${err.message}`);
+  });
+  page.on('request', (req) => {
+    if (req.url().startsWith(API_URL)) apiRequests.count += 1;
+  });
+
+  const step = async (label, mode, fn) => {
+    stateLabel = label;
+    fixture.setMode(mode);
+    await soft(`${label} (${viewport.name})`, fn);
+  };
+  const capture = (label, fn) => soft(`${label} (${viewport.name})`, fn);
+
+  const isWide = viewport.kind === 'wide';
+  const isMobile = viewport.kind === 'mobile' || viewport.kind === 'narrow';
+  const withTabs = viewport.kind === 'wide' || viewport.kind === 'mobile'; // tablet (1100) e estreito (360) cobrem so Vagas
+
+  try {
+    await step('ok', 'ok', async () => {
+      // Vagas: no desktop larga a melhor vaga ja vem aberta no detalhe.
+      await capture('vagas', async () => {
+        await loadApp(page);
+        await firstRow(page).waitFor();
+        await shot(page, isWide ? 'vagas-melhor-vaga' : 'vagas-lista', viewport);
+        await auditPage(page, 'vagas', viewport);
+        const listWidth = await firstRow(page).evaluate((el) => Math.round(el.getBoundingClientRect().width));
+        audit.push(`[info/${viewport.name}] largura da linha de vaga: ${String(listWidth)}px`);
+      });
+
+      if (!isWide) {
+        await capture('vagas-detalhe', async () => {
+          await firstRow(page).click();
+          await page.getByRole('button', { name: 'Voltar para a lista' }).waitFor();
+          await settle(page, { idle: false });
+          await shot(page, 'vagas-detalhe', viewport, { overlay: true });
+          await auditPage(page, 'vagas-detalhe', viewport);
+          await page.keyboard.press('Escape');
+          await page.waitForTimeout(150);
+        });
+      }
+
+      if (isMobile) {
+        await capture('vagas-filtros', async () => {
+          await page.getByRole('button', { name: /^Filtros/ }).click();
+          await page.waitForTimeout(450);
+          await shot(page, 'vagas-filtros', viewport, { overlay: true });
+          await auditPage(page, 'vagas-filtros', viewport);
+          await page.keyboard.press('Escape');
+          await page.waitForTimeout(300);
+        });
+      }
+
+      await capture('vagas-vazio', async () => {
+        await loadApp(page);
+        await firstRow(page).waitFor();
+        if (isMobile) await page.getByRole('button', { name: /^Filtros/ }).click();
+        await page.waitForTimeout(450);
+        const slider = page.getByRole('slider', { name: 'Nota mínima' });
+        await slider.focus();
+        await page.keyboard.press('End');
+        const response = page.waitForResponse((r) => r.url().includes('minScore=95') && r.url().includes('pageSize=100'));
+        await page.keyboard.press('ArrowLeft');
+        await response;
+        if (isMobile) {
+          await page.keyboard.press('Escape');
+          await page.waitForTimeout(400);
+        }
+        await page.getByText('Nenhuma vaga com nota 95 ou mais').waitFor();
+        await settle(page);
+        await shot(page, 'vagas-vazio', viewport);
+        await auditPage(page, 'vagas-vazio', viewport);
+      });
+
+      // Nota minima 0: entram as vagas ainda em analise (ultimas da lista). Antes de qualquer PUT,
+      // porque salvar o perfil pontua essas vagas e o estado some.
+      await capture('vagas-em-analise', async () => {
+        await loadApp(page);
+        await firstRow(page).waitFor();
+        if (isMobile) {
+          await page.getByRole('button', { name: /^Filtros/ }).click();
+          await page.waitForTimeout(450);
+        }
+        await page.getByRole('slider', { name: 'Nota mínima' }).focus();
+        const response = page.waitForResponse(
+          (r) => r.url().includes('/jobs?') && !r.url().includes('minScore') && r.url().includes('pageSize=100'),
+        );
+        await page.keyboard.press('Home');
+        await response;
+        if (isMobile) {
+          await page.keyboard.press('Escape');
+          await page.waitForTimeout(400);
+        }
+        await page.getByRole('heading', { name: '42 vagas' }).waitFor();
+        await settle(page, { idle: false });
+        const rows = page.locator('main ul > li > button');
+        const last = rows.last();
+        await last.scrollIntoViewIfNeeded();
+        if (isWide) await last.click();
+        await page.waitForTimeout(200);
+        await shot(page, 'vagas-em-analise', viewport, { overlay: true });
+        await auditPage(page, 'vagas-em-analise', viewport);
+        if (!isWide) {
+          await last.click();
+          await page.getByRole('button', { name: 'Voltar para a lista' }).waitFor();
+          await settle(page, { idle: false });
+          await shot(page, 'vagas-em-analise-detalhe', viewport, { overlay: true });
+          await page.keyboard.press('Escape');
+          await page.waitForTimeout(150);
+        }
+      });
+
+      if (!withTabs) return;
+
+      await capture('perfil-limpo', async () => {
+        await loadApp(page);
+        await openTab(page, 'Perfil');
+        await page.getByRole('heading', { name: 'Seu perfil' }).waitFor();
+        await page.getByText('Tecnologias que você usa').waitFor();
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-limpo', viewport);
+        await auditPage(page, 'perfil-limpo', viewport);
+      });
+
+      await capture('perfil-alterado', async () => {
+        // altera sem salvar: uma tecnologia nova e outra senioridade
+        const input = page.getByRole('textbox', { name: 'Tecnologias que você usa' });
+        await input.fill('Kubernetes');
+        await input.press('Enter');
+        await page.getByRole('radio', { name: 'Pleno' }).check({ force: true });
+        await page.getByText('Você tem alterações não salvas.').waitFor();
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-alterado', viewport);
+        await auditPage(page, 'perfil-alterado', viewport);
+      });
+
+      await capture('analise', async () => {
+        // o rascunho do perfil fica guardado ao trocar de aba
+        await openTab(page, 'Análise');
+        await page.getByText('Vagas coletadas').first().waitFor();
+        await settle(page, { idle: false });
+        await shot(page, 'analise', viewport);
+        await auditPage(page, 'analise', viewport);
+      });
+    });
+
+    if (withTabs) {
+      await step('empty', 'empty', async () => {
+        await capture('vagas-sem-coleta', async () => {
+          await loadApp(page);
+          await page.getByText('Ainda não há vagas coletadas').waitFor();
+          await shot(page, 'vagas-sem-coleta', viewport);
+          await auditPage(page, 'vagas-sem-coleta', viewport);
+        });
+        await capture('analise-vazia', async () => {
+          await openTab(page, 'Análise');
+          await page.getByText('Ainda não há dados para analisar').waitFor();
+          await shot(page, 'analise-vazia', viewport);
+          await auditPage(page, 'analise-vazia', viewport);
+        });
+      });
+
+      await step('error', 'error', async () => {
+        await capture('vagas-erro', async () => {
+          await loadApp(page);
+          await page.getByText('Não conseguimos carregar as vagas').waitFor();
+          await shot(page, 'vagas-erro', viewport);
+          await auditPage(page, 'vagas-erro', viewport);
+        });
+        await capture('perfil-erro', async () => {
+          await openTab(page, 'Perfil');
+          await page.getByText('Não conseguimos carregar o seu perfil').waitFor();
+          await shot(page, 'perfil-erro', viewport);
+          await auditPage(page, 'perfil-erro', viewport);
+        });
+        await capture('analise-erro', async () => {
+          await openTab(page, 'Análise');
+          await page.getByText('Não conseguimos carregar a análise').waitFor();
+          await shot(page, 'analise-erro', viewport);
+          await auditPage(page, 'analise-erro', viewport);
+        });
+      });
+
+      await step('slow', 'slow', async () => {
+        // a fixture responde so depois de 8s: captura aos ~3,5s, ja com a linha "demorando"
+        await capture('vagas-carregando', async () => {
+          await loadApp(page, { idle: false });
+          await page.waitForTimeout(3500);
+          await page.evaluate(() => document.fonts.ready);
+          await shot(page, 'vagas-carregando', viewport);
+          await auditPage(page, 'vagas-carregando', viewport);
+        });
+        await capture('perfil-carregando', async () => {
+          await nav(page).getByRole('button', { name: 'Perfil' }).click();
+          await page.waitForTimeout(800);
+          await shot(page, 'perfil-carregando', viewport);
+        });
+        await capture('analise-carregando', async () => {
+          await nav(page).getByRole('button', { name: 'Análise' }).click();
+          await page.waitForTimeout(800);
+          await shot(page, 'analise-carregando', viewport);
+        });
+      });
+
+      // Por ultimo: o PUT re-pontua as vagas e muda o estado da fixture.
+      await step('save', 'ok', async () => {
+        await capture('perfil-salvo', async () => {
+          await loadApp(page);
+          await openTab(page, 'Perfil');
+          await page.getByText('Tecnologias que você usa').waitFor();
+          const input = page.getByRole('textbox', { name: 'Tecnologias que você usa' });
+          await input.fill('Kubernetes');
+          await input.press('Enter');
+          await page.getByRole('button', { name: 'Salvar alterações' }).click();
+          await page.getByText(/^Salvo\./).waitFor();
+          await page.waitForTimeout(250);
+          await shot(page, 'perfil-salvo', viewport);
+          await auditPage(page, 'perfil-salvo', viewport);
+        });
+        await capture('vagas-apos-salvar', async () => {
+          await openTab(page, 'Vagas');
+          await page.waitForTimeout(500);
+          await settle(page);
+          await shot(page, 'vagas-apos-salvar', viewport);
+        });
+      });
+    }
+  } finally {
+    await context.close().catch(() => undefined);
+    await fixture.close().catch(() => undefined);
+  }
+}
+
+async function main() {
+  await rm(OUT_DIR, { recursive: true, force: true });
+  await mkdir(OUT_DIR, { recursive: true });
+
+  let vite;
+  let browser;
+  try {
+    // Vite expoe ao app as variaveis VITE_* de process.env (tem precedencia sobre .env).
+    process.env.VITE_API_URL = API_URL;
+    vite = await createServer({
+      root: WEB_ROOT,
+      logLevel: 'warn',
+      clearScreen: false,
+      server: { port: APP_PORT, strictPort: true, host: 'localhost', open: false },
+    });
+    await vite.listen();
+    console.log(`vite em ${APP_URL} (fixture API em ${API_URL}, reiniciada a cada viewport)`);
+
+    browser = await chromium.launch({ headless: true });
+
+    const work = async () => {
+      for (const viewport of VIEWPORTS) {
+        await runViewport(browser, viewport);
+      }
+    };
+    let timer;
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error(`timeout total de ${String(TOTAL_TIMEOUT_MS / 1000)}s excedido`));
+      }, TOTAL_TIMEOUT_MS);
+    });
+    try {
+      await Promise.race([work(), deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (apiRequests.count === 0) {
+      warn(
+        `nenhuma requisicao chegou em ${API_URL}: VITE_API_URL pode nao estar chegando ao app (ou o app nao compilou)`,
+      );
+    }
+  } finally {
+    await browser?.close().catch(() => undefined);
+    await vite?.close().catch(() => undefined);
+  }
+}
+
+let exitCode = 0;
+try {
+  await main();
+} catch (err) {
+  console.error(`\nFALHA FATAL: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
+  exitCode = 1;
+}
+
+const generated = (await readdir(OUT_DIR).catch(() => [])).sort();
+console.log(`\n== arquivos gerados (${String(generated.length)}) em ${OUT_DIR}`);
+for (const f of generated) console.log(`  ${f}`);
+
+console.log(`\n== auditoria de DOM (${String(audit.length)})`);
+for (const a of audit) console.log(`  ${a}`);
+
+console.log(`\n== erros de console / pageerror (${String(consoleIssues.length)})`);
+const uniqueIssues = [...new Set(consoleIssues)];
+for (const issue of uniqueIssues) console.log(`  ${issue}`);
+if (uniqueIssues.length !== consoleIssues.length) {
+  console.log(`  (${String(consoleIssues.length - uniqueIssues.length)} repetidos omitidos)`);
+}
+console.log('  nota: erros em [error/*] (HTTP 500 da fixture) sao esperados.');
+
+console.log(`\n== avisos (${String(warnings.length)})`);
+for (const w of warnings) console.log(`  ${w}`);
+console.log(`\nrequisicoes a fixture API: ${String(apiRequests.count)}`);
+
+process.exit(exitCode);
