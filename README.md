@@ -216,6 +216,10 @@ Lacunas conscientes: o envio real ao Telegram e os _entrypoints_ de longa duraç
 (`worker`/`api`) não têm teste automatizado — a lógica que eles orquestram é
 testada; o _wiring_ é validado manualmente (e2e).
 
+## Planos futuros
+
+- **Termos a evitar no perfil.** Uma lista de termos (ex.: PHP, Estágio, SAP) que derrubam a nota: cada termo citado pela vaga tira pontos (proposta inicial: 10 por termo), e a penalidade aparece como uma linha própria na explicação da nota. Exige campo novo em `Profile`, regra nova no scorer e um campo na tela Perfil do dashboard. Esboço visual na seção "Termos a evitar" de `web/design/mockup-aprovado.html`.
+
 ## Licença
 
 [MIT](./LICENSE)

@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile Match</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F6F6F3; --surface:#fff; --line:#E4E3DE; --text:#1C1C1A; --muted:#6B6A65;
+  --green:#1D6B4F; --green-soft:#E3F1EA; --amber:#8A5A00; --amber-soft:#FBF1DC; --gray-soft:#EFEEEA;
+  --radius:8px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.5 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,ul{margin:0;padding:0}
+ul{list-style:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--green)}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.muted{color:var(--muted)}
+
+/* barra superior */
+.topbar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1440px;margin:0 auto;padding:0 32px;display:flex;align-items:stretch;gap:40px;height:56px}
+.brand{display:flex;align-items:center;font-size:16px;font-weight:600;letter-spacing:-.005em}
+.tabs{display:flex;gap:4px}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:0 14px;font-size:14px;font-weight:500;color:var(--muted);margin-bottom:-1px}
+.tab:hover{color:var(--text)}
+.tab[aria-current="page"]{color:var(--green);border-bottom-color:var(--green)}
+
+main{max-width:1440px;margin:0 auto;padding:28px 32px 64px}
+.view[hidden]{display:none}
+
+/* botoes */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);font-size:14px;font-weight:500;text-decoration:none;color:var(--text)}
+.btn:hover{background:#FAFAF8;border-color:#D3D2CB}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn.primary:hover{background:#185A42;border-color:#185A42}
+.link{background:none;border:0;padding:0;color:var(--green);font-weight:500;text-decoration:underline;text-underline-offset:3px}
+
+/* controle segmentado */
+.seg{display:inline-flex;background:var(--gray-soft);border-radius:var(--radius);padding:3px;gap:2px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:flex;align-items:center;height:34px;padding:0 14px;border-radius:6px;font-weight:500;color:var(--muted);white-space:nowrap}
+.seg input:checked + span{background:var(--surface);color:var(--green);box-shadow:inset 0 0 0 1px var(--line);font-weight:600}
+.seg input:focus-visible + span{outline:2px solid var(--green);outline-offset:1px}
+.seg.big span{height:40px;padding:0 20px}
+
+/* VAGAS */
+.jobs-layout{display:grid;grid-template-columns:260px minmax(0,1fr) 420px;gap:24px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+
+.filters{padding:20px;position:sticky;top:84px}
+.filters-head,.filters-foot{display:none}
+.f-group + .f-group{margin-top:24px;padding-top:24px;border-top:1px solid var(--line)}
+.f-title{font-size:14px;font-weight:600;margin-bottom:4px;display:block}
+.f-help{font-size:13px;color:var(--muted);margin-top:8px}
+.f-big{font-size:14px;margin-top:8px}
+.range{width:100%;height:40px;margin:4px 0 0;accent-color:var(--green)}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:-4px}
+.radio-list{display:grid;gap:2px;margin:8px -8px 0}
+.radio{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 8px;border-radius:6px;cursor:pointer}
+.radio:hover{background:#F6F6F3}
+.radio input{accent-color:var(--green);width:16px;height:16px;margin:0}
+.radio .n{margin-left:auto;color:var(--muted);font-size:13px}
+.select{width:100%;height:40px;border:1px solid var(--line);border-radius:var(--radius);padding:0 10px;background:var(--surface);margin-top:8px}
+.filters-note{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+
+.list-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.list-head h1{font-size:20px;font-weight:600;line-height:1.3}
+.list-head p{color:var(--muted);margin-top:2px}
+.list-head p strong{color:var(--text);font-weight:600}
+.mobile-bar{display:none}
+.rows{overflow:hidden}
+.rows li + li{border-top:1px solid var(--line)}
+.row{display:flex;width:100%;gap:16px;align-items:center;justify-content:space-between;text-align:left;background:none;border:0;padding:16px 20px;position:relative}
+.row:hover{background:#FAFAF8}
+.row[aria-current="true"]{background:#F1F7F4}
+.row[aria-current="true"]::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--green)}
+.row:focus-visible{outline-offset:-2px}
+.row-main{display:block;min-width:0;flex:1}
+.best{display:block;font-size:13px;font-weight:600;color:var(--green);margin-bottom:2px}
+.row-title{display:-webkit-box;font-size:16px;font-weight:500;line-height:1.35;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row-meta{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.row-meta b{color:var(--green);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;background:var(--gray-soft);font-size:13px;color:var(--text)}
+.chip.none{background:none;padding:0;color:var(--muted)}
+.chip.more{display:none;background:none;padding:0 2px;color:var(--muted)}
+
+.score{flex:none;width:84px;height:68px;border-radius:var(--radius);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.score .n{font-size:28px;font-weight:600}
+.score .l{font-size:13px;font-weight:500;margin-top:3px}
+.score.ot{background:var(--green-soft);color:var(--green)}
+.score.bo{background:var(--amber-soft);color:var(--amber)}
+.score.fr{background:var(--gray-soft);color:var(--muted)}
+.score.an{background:none;border:1px dashed #A9A8A1;color:var(--muted)}
+.score.an .l{margin:0}
+
+.empty{padding:56px 24px;text-align:center}
+.empty h2{font-size:20px;font-weight:600;line-height:1.3}
+.empty p{color:var(--muted);margin:8px auto 20px;max-width:400px;font-size:16px}
+
+/* detalhe */
+.detail{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto}
+.detail-pad{padding:24px}
+.detail-back{display:none}
+.d-title{font-size:20px;font-weight:600;line-height:1.3}
+.d-meta{color:var(--muted);margin-top:6px}
+.d-score{display:flex;gap:16px;align-items:center;margin-top:20px}
+.d-score .score{width:96px;height:80px}
+.d-score p{font-size:14px}
+.d-score p strong{display:block;font-size:16px;font-weight:600;margin-bottom:2px}
+.d-section{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.d-section h2{font-size:14px;font-weight:600;margin-bottom:14px}
+.crit + .crit{margin-top:18px}
+.crit-top{display:flex;justify-content:space-between;gap:12px;font-weight:500}
+.crit-top span:last-child{color:var(--muted);font-weight:400;font-size:13px}
+.bar{height:6px;border-radius:3px;background:var(--gray-soft);margin:7px 0;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green);border-radius:3px}
+.crit p{font-size:14px}
+.crit .sub{font-size:13px;color:var(--muted);margin-top:2px}
+.d-total{display:flex;justify-content:space-between;margin-top:18px;padding-top:14px;border-top:1px dashed #CFCEC7;font-weight:600}
+.d-actions{margin-top:24px;display:flex;gap:12px}
+.d-actions .btn{flex:1}
+.d-empty{padding:40px 24px;text-align:center;color:var(--muted)}
+.d-empty strong{display:block;color:var(--text);font-size:16px;font-weight:500;margin-bottom:4px}
+
+/* PERFIL */
+.page-narrow{max-width:720px;margin:0 auto}
+.page-head h1{font-size:28px;font-weight:600;line-height:1.2;letter-spacing:-.01em}
+.page-head p{font-size:16px;color:var(--muted);margin-top:6px}
+.sections{display:grid;gap:16px;margin-top:24px}
+.section{padding:24px}
+.section h2{font-size:16px;font-weight:600}
+.section .help{color:var(--muted);margin:2px 0 14px}
+.tagbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;border:1px solid #CFCEC7;border-radius:var(--radius);background:var(--surface);min-height:52px}
+.tagbox:focus-within{outline:2px solid var(--green);outline-offset:1px;border-color:var(--green)}
+.tagbox .chips-here{display:contents}
+.tagbox .chip{height:32px;padding:0 4px 0 12px;gap:2px;font-size:14px}
+.tagbox .chip button{width:28px;height:28px;border:0;background:none;border-radius:50%;color:var(--muted);display:grid;place-items:center;padding:0}
+.tagbox .chip button:hover{background:#DEDDD7;color:var(--text)}
+.tagbox input{flex:1;min-width:140px;height:32px;border:0;outline:0;background:none;padding:0 6px}
+.tag-add{display:none}
+.weights{display:grid;gap:22px}
+.w-top{display:flex;justify-content:space-between;align-items:baseline}
+.w-top label{font-weight:500}
+.w-top output{font-size:16px;font-weight:600}
+.w-note{font-size:13px;color:var(--muted);margin-top:0}
+.weights .range{height:32px;margin:2px 0}
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);padding:12px 32px}
+.savebar[hidden]{display:none}
+.savebar-in{max-width:720px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.savebar-msg{font-weight:500}
+.savebar-msg.ok{color:var(--green)}
+.savebar-btns{display:flex;gap:8px}
+.perfil-pad{height:88px}
+
+/* ANALISE */
+.page-wide{max-width:1040px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:24px}
+.stat{padding:20px}
+.stat .k{color:var(--muted);font-size:14px}
+.stat .v{font-size:28px;font-weight:600;line-height:1.2;margin-top:4px}
+.stat .c{font-size:13px;color:var(--muted);margin-top:4px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.chart{padding:24px}
+.chart h2{font-size:16px;font-weight:600;line-height:1.35}
+.chart .sub{color:var(--muted);font-size:13px;margin-top:2px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:190px;margin-top:20px;border-bottom:1px solid #CFCEC7}
+.col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
+.col .val{font-size:13px;font-weight:500;margin-bottom:4px;height:20px;line-height:20px}
+.col .b{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--green)}
+.col .b.fr{background:#8D8C86}.col .b.bo{background:#B07A0F}
+.axis{display:flex;gap:10px;margin-top:6px;font-size:13px;color:var(--muted)}
+.axis span{flex:1;text-align:center;min-width:0}
+.groups{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px;font-size:13px;font-weight:500}
+.groups span{border-top:2px solid;padding-top:4px;text-align:center}
+.groups .fr{grid-column:span 3}
+.groups .fr{color:var(--muted);border-color:#8D8C86}.groups .bo{color:var(--amber);border-color:#B07A0F}.groups .ot{color:var(--green);border-color:var(--green)}
+.table-card{margin-top:16px;padding:24px}
+.table-card h2{font-size:16px;font-weight:600}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{padding:12px 8px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th{font-size:13px;font-weight:500;color:var(--muted)}
+td:first-child{font-weight:500}
+tr:last-child td{border-bottom:0}
+
+/* ---------- mobile e tablet ---------- */
+.backdrop{display:none}
+@media (max-width:1023px){
+  .topbar-in{padding:0 16px;flex-direction:column;gap:0;height:auto}
+  .brand{height:48px}
+  .tabs{gap:0;margin:0 -16px;padding:0 8px}
+  .tab{flex:1;height:44px}
+  main{padding:16px 16px 56px}
+  .jobs-layout{display:block}
+  .mobile-bar{display:flex;gap:12px;margin-bottom:16px;align-items:center}
+  .mobile-bar .btn{height:44px}
+  .list-head{margin-bottom:12px}
+  .seg span{height:38px}
+  .row{padding:14px 16px;gap:12px}
+  .score{width:72px;height:64px}
+  .rows .chips{margin-top:8px}
+  .rows .chip:nth-child(n+4):not(.more){display:none}
+  .rows .chip.more{display:inline-flex}
+
+  .filters{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:50;max-height:88vh;overflow:auto;border-radius:12px 12px 0 0;padding:0;transform:translateY(100%);visibility:hidden;transition:transform .2s ease, visibility 0s .2s}
+  .filters.open{transform:none;visibility:visible;transition:transform .2s ease}
+  .filters-head{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+  .filters-head h2{font-size:20px;font-weight:600}
+  .filters-body{padding:20px}
+  .filters-foot{display:block;position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:12px 20px}
+  .filters-foot .btn{width:100%;height:48px}
+  .backdrop{display:block;position:fixed;inset:0;background:rgba(28,28,26,.4);z-index:40;opacity:0;visibility:hidden;transition:opacity .2s}
+  .backdrop.open{opacity:1;visibility:visible}
+  .range,.weights .range{height:44px}
+  .radio{min-height:44px}
+  .select{height:44px}
+  .filters-note{display:none}
+
+  .detail{display:none;position:fixed;inset:0;z-index:60;max-height:none;border:0;border-radius:0;background:var(--bg);overflow:auto}
+  .detail.open{display:block}
+  .detail-pad{padding:0 16px 24px}
+  .detail-back{display:flex;align-items:center;gap:6px;height:56px;margin:0 -16px 4px;padding:0 16px;background:var(--surface);border:0;border-bottom:1px solid var(--line);width:calc(100% + 32px);font-size:16px;font-weight:500;color:var(--green);position:sticky;top:0;z-index:2}
+  .d-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-top:12px}
+  .d-actions{position:sticky;bottom:0;background:var(--bg);margin:16px -16px -24px;padding:12px 16px;border-top:1px solid var(--line)}
+  .d-actions .btn{height:48px}
+
+  .section{padding:20px}
+  .tagbox .chip{height:36px}
+  .tagbox .chip button{width:36px;height:36px}
+  .tagbox input{height:40px}
+  .tag-add{display:inline-flex}
+  .seg.big{display:flex;width:100%}
+  .seg.big label{flex:1}
+  .seg.big span{justify-content:center;height:44px;padding:0 8px}
+  .savebar{padding:12px 16px}
+  .savebar-in{flex-direction:column;align-items:stretch;gap:10px}
+  .savebar-btns .btn{flex:1;height:44px}
+
+  .stats{grid-template-columns:1fr 1fr;gap:12px}
+  .stat{padding:16px}
+  .charts{grid-template-columns:1fr}
+  .chart,.table-card{padding:20px}
+  .bars{gap:6px}.axis{gap:6px}
+  th,td{padding:12px 4px}
+  .hide-sm{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">Profile Match</div>
+    <nav class="tabs" aria-label="Seções">
+      <button class="tab" data-tab="vagas">Vagas</button>
+      <button class="tab" data-tab="perfil">Perfil</button>
+      <button class="tab" data-tab="analise">Análise</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- VAGAS -->
+  <section class="view" id="view-vagas" aria-label="Vagas">
+    <div class="jobs-layout">
+      <aside class="card filters" id="filters" aria-label="Filtros">
+        <div class="filters-head">
+          <h2>Filtros</h2>
+          <button class="btn" id="closeFilters" type="button">Fechar</button>
+        </div>
+        <div class="filters-body" id="filtersBody"></div>
+        <div class="filters-foot"><button class="btn primary" id="applyFilters" type="button"></button></div>
+      </aside>
+
+      <div>
+        <div class="mobile-bar">
+          <button class="btn" id="openFilters" type="button">Filtros</button>
+          <span class="muted" id="filterSummary" style="font-size:13px"></span>
+        </div>
+        <div class="list-head">
+          <div>
+            <h1 id="listCount"></h1>
+            <p id="listSummary"></p>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Ordenar vagas">
+            <label><input type="radio" name="sort" value="best" checked><span>Melhor nota</span></label>
+            <label><input type="radio" name="sort" value="recent"><span>Mais recentes</span></label>
+          </div>
+        </div>
+        <div id="listBody"></div>
+      </div>
+
+      <aside class="card detail" id="detail" aria-label="Detalhe da vaga"></aside>
+    </div>
+    <div class="backdrop" id="backdrop"></div>
+  </section>
+
+  <!-- PERFIL -->
+  <section class="view" id="view-perfil" aria-label="Perfil" hidden>
+    <div class="page-narrow">
+      <div class="page-head">
+        <h1>Seu perfil</h1>
+        <p>Diga o que você procura. A nota de cada vaga é calculada com base nisso.</p>
+      </div>
+      <div class="sections" id="perfilBody"></div>
+      <div class="perfil-pad"></div>
+    </div>
+    <div class="savebar" id="savebar" hidden>
+      <div class="savebar-in">
+        <span class="savebar-msg" id="saveMsg" role="status">Você tem alterações não salvas.</span>
+        <span class="savebar-btns">
+          <button class="btn" id="discardBtn" type="button">Descartar</button>
+          <button class="btn primary" id="saveBtn" type="button">Salvar alterações</button>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANALISE -->
+  <section class="view" id="view-analise" aria-label="Análise" hidden>
+    <div class="page-wide">
+      <div class="page-head">
+        <h1>Análise</h1>
+        <p>Um retrato das vagas que já foram coletadas.</p>
+      </div>
+      <div id="analiseBody"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ---------- dados (42 vagas ficticias, baseadas em web/scripts/fixture-api.mjs) ---------- */
+const TECH = {T:'TypeScript', R:'React', N:'Node.js', P:'PostgreSQL', D:'Docker'};
+const KW = {b:'backend', a:'api', m:'microservices'};
+const SRC = {remotive:'Remotive', weworkremotely:'We Work Remotely', greenhouse:'Greenhouse'};
+const SEN = {senior:'Sênior', mid:'Pleno', junior:'Júnior'};
+// titulo, empresa, local, fonte, techs que a vaga cita, palavras-chave que a vaga cita, senioridade da vaga, remota?, termos a evitar
+const RAW = [
+ ['Senior Full Stack Engineer (TypeScript / React / Node.js)','Lumenwave','Remote','remotive','TRNPD','a','senior',1,[]],
+ ['Desenvolvedor(a) Backend Sênior - Node.js e PostgreSQL','Brisa Digital','Brasil (remoto)','greenhouse','NPTD','bam','senior',1,[]],
+ ['Staff Software Engineer, Platform Infrastructure and Developer Experience (Remote, Americas)','Quartzly','Remote (Americas)','greenhouse','DNPT','bm','senior',1,[]],
+ ['Senior Frontend Engineer','Pixelmoor','Worldwide','weworkremotely','TR','a','senior',1,[]],
+ ['Engenheiro de Software Pleno - APIs e Microsserviços','Ventura Labs','São Paulo, SP (remoto)','greenhouse','TNPD','am','mid',1,[]],
+ ['Backend Engineer (Node.js, TypeScript)','Orbita Soft','LATAM','remotive','NTPD','bam','',1,[]],
+ ['Tech Lead - Plataforma de Pagamentos e Conciliação Bancária Distribuída','Cobalt Harbor','Brasil','greenhouse','NPD','bm','senior',0,[]],
+ ['Senior React Developer','Tessera Systems',null,'weworkremotely','TRD','a','senior',0,[]],
+ ['Full Stack Developer - React + Node','Aurora Stack','Remote - EMEA','remotive','NRTP','a','',1,[]],
+ ['Desenvolvedor Full Stack Pleno','Maré Alta Software','Remoto (Brasil)','greenhouse','TRN','ba','mid',1,[]],
+ ['Principal Engineer, Distributed Systems','Granite Peak Labs','Remote (US timezones)','greenhouse','NPD','bm','senior',1,[]],
+ ['Senior Platform Engineer (Kubernetes, Docker, Terraform)','Vela Cloud','Europe','weworkremotely','D','m','senior',1,[]],
+ ['Software Engineer II, Growth','Nimbus Forge','Remote','remotive','TR','a','mid',1,[]],
+ ['Analista de Dados Pleno - Engenharia de Dados e Pipelines em Cloud','Fogueira Tech','Brasil','greenhouse','P','a','mid',0,[]],
+ ['Frontend Developer (Vue.js)','Kestrel Works','Worldwide','weworkremotely','T','a','',1,[]],
+ ['Engenheiro DevOps Sênior','Sagrado Byte','Belo Horizonte, MG (híbrido)','greenhouse','D','m','senior',0,[]],
+ ['Backend Developer, Python / Django','Ardent Pixel','Remote','remotive','P','bam','',1,[]],
+ ['Mobile Engineer (React Native)','Lumenwave',null,'weworkremotely','R','a','',0,[]],
+ ['Site Reliability Engineer - Observability, Incident Response and Capacity Planning','Quartzly','Remote (EMEA)','greenhouse','DP','bm','',1,[]],
+ ['Desenvolvedor Java Pleno','Brisa Digital','São Paulo, SP','greenhouse','P','ba','mid',0,[]],
+ ['Product Engineer','Pixelmoor','Remote','remotive','TRN','a','',1,[]],
+ ['Senior Data Engineer (Spark, Airflow)','Ventura Labs','Americas','weworkremotely','P','a','senior',1,[]],
+ ['QA Automation Engineer','Orbita Soft','Brasil','greenhouse','TN','','',0,[]],
+ ['Engenheiro de Machine Learning','Cobalt Harbor',null,'remotive','P','','',0,[]],
+ ['Security Engineer, Application Security','Tessera Systems','Remote - Worldwide','greenhouse','N','a','',1,[]],
+ ['Desenvolvedor PHP / Laravel','Aurora Stack','Curitiba, PR (remoto)','weworkremotely','','ba','',1,['PHP']],
+ ['Go Developer, Payments Infrastructure','Maré Alta Software','Remote (Europe)','remotive','P','m','',1,[]],
+ ['Gerente de Engenharia - Times de Produto e Plataforma em Escala Regional','Granite Peak Labs','Brasil','greenhouse','','','senior',0,[]],
+ ['iOS Developer (Swift)','Vela Cloud','Remote','weworkremotely','','a','',1,[]],
+ ['Rust Systems Engineer','Nimbus Forge','Worldwide','remotive','D','','',1,[]],
+ ['Junior Web Developer','Fogueira Tech','Remote','weworkremotely','TR','','junior',1,[]],
+ ['Technical Writer, Developer Documentation','Kestrel Works',null,'greenhouse','','a','',0,[]],
+ ['Estagiário(a) em Desenvolvimento de Software','Sagrado Byte','Porto Alegre, RS','greenhouse','T','','junior',0,['Estágio']],
+ ['Salesforce Developer','Ardent Pixel','Remote (US only)','remotive','','','',1,[]],
+ ['Embedded C++ Engineer','Lumenwave','Munich, Germany','greenhouse','','','',0,[]],
+ ['Analista de Suporte Técnico N2','Brisa Digital','Rio de Janeiro, RJ','greenhouse','','','',0,[]],
+ ['SAP ABAP Consultant','Quartzly','Remote','weworkremotely','','','',1,['SAP']],
+ ['Game Developer (Unity)','Pixelmoor','Remote','remotive','','','',1,[]],
+ ['Customer Success Engineer','Orbita Soft','Remote (LATAM)','remotive','','a','',1,[]],
+ // ainda sem nota
+ ['Senior Software Engineer, Backend (TypeScript)','Ventura Labs','Remote','greenhouse','TN','b','senior',1,[]],
+ ['Desenvolvedor Frontend Sênior - Design System e Acessibilidade para Produtos Financeiros','Cobalt Harbor','Brasil','greenhouse','TR','','senior',0,[]],
+ ['Fullstack Engineer','Tessera Systems',null,'weworkremotely','TRN','','',0,[]],
+];
+const ANALYSING = new Set([39,40,41]);
+const NOTIFIED = new Set([0,1,2,5,10]);
+const NOW = Date.now();
+const HOUR = 3600e3;
+const JOBS = RAW.map((r,i)=>({
+  id:'fx-'+String(i+1).padStart(3,'0'), title:r[0], company:r[1], loc:r[2], src:r[3],
+  stack:[...r[4]].map(c=>TECH[c]), kw:[...r[5]].map(c=>KW[c]), sen:r[6]||null, rem:!!r[7], terms:r[8],
+  analysing:ANALYSING.has(i), notified:NOTIFIED.has(i),
+  firstSeen:NOW-(i*7+((i*i)%5)*2)*HOUR,
+  url:'https://jobs.example.com/'+r[1].toLowerCase().replace(/[^a-z0-9]+/g,'-')+'/'+(1000+i),
+  score:null, detail:null,
+}));
+
+/* ---------- perfil e pontuacao ---------- */
+const clone = o => JSON.parse(JSON.stringify(o));
+let profile = {
+  stack:['TypeScript','React','Node.js','PostgreSQL','Docker'],
+  keywords:['backend','api','microservices'],
+  avoid:['PHP','Estágio','SAP'],
+  seniority:'senior', remote:true,
+  weights:{stack:40, keywords:25, seniority:20, remote:15},
+};
+let draft = clone(profile);
+const PENALTY = 10;
+const CRIT = [['stack','Stack'],['keywords','Palavras-chave'],['seniority','Senioridade'],['remote','Remoto']];
+
+function shares(w){
+  const keys = CRIT.map(c=>c[0]); const sum = keys.reduce((a,k)=>a+w[k],0);
+  const raw = keys.map(k=> sum ? w[k]/sum*100 : 25);
+  const out = raw.map(Math.floor); let left = 100-out.reduce((a,b)=>a+b,0);
+  raw.map((v,i)=>[v-Math.floor(v),i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){out[i]++;left--;} });
+  return Object.fromEntries(keys.map((k,i)=>[k,out[i]]));
+}
+const lc = s => s.toLowerCase();
+const listPt = a => a.length<2 ? a.join('') : a.slice(0,-1).join(', ')+' e '+a[a.length-1];
+
+function scoreJob(j,p){
+  const pct = shares(p.weights);
+  const sHits = p.stack.filter(t=>j.stack.some(x=>lc(x)===lc(t)));
+  const kHits = p.keywords.filter(t=>j.kw.some(x=>lc(x)===lc(t)));
+  const s = {
+    stack: p.stack.length ? sHits.length/p.stack.length : 0,
+    keywords: p.keywords.length ? kHits.length/p.keywords.length : 0,
+    seniority: !p.seniority ? 1 : !j.sen ? .5 : j.sen===p.seniority ? 1 : 0,
+    remote: !p.remote ? 1 : j.rem ? 1 : 0,
+  };
+  const raw = CRIT.map(([k])=>s[k]*pct[k]);
+  const base = Math.round(raw.reduce((a,b)=>a+b,0));
+  const pts = raw.map(Math.floor); let left = base-pts.reduce((a,b)=>a+b,0);
+  raw.map((v,i)=>[v-Math.floor(v),i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){pts[i]++;left--;} });
+  const avoided = (p.avoid||[]).filter(t=>j.terms.some(x=>lc(x)===lc(t)));
+  const texts = {
+    stack: !p.stack.length ? 'Você ainda não informou tecnologias no perfil.'
+      : sHits.length ? `${sHits.length} de ${p.stack.length} tecnologias que você usa (${sHits.join(', ')})`
+      : `Nenhuma das ${p.stack.length} tecnologias que você usa aparece na vaga.`,
+    keywords: !p.keywords.length ? 'Você ainda não informou palavras-chave no perfil.'
+      : kHits.length ? `${kHits.length} de ${p.keywords.length} palavras-chave suas (${kHits.join(', ')})`
+      : `Nenhuma das suas palavras-chave aparece na vaga.`,
+    seniority: !p.seniority ? 'Você não escolheu uma senioridade, então qualquer nível serve.'
+      : !j.sen ? 'A vaga não informa a senioridade. Conta meio ponto.'
+      : j.sen===p.seniority ? `A vaga é para ${SEN[j.sen]}, igual ao seu perfil.`
+      : `A vaga pede ${SEN[j.sen]}; você busca ${SEN[p.seniority]}.`,
+    remote: !p.remote ? 'Você aceita remoto ou presencial, então qualquer vaga serve.'
+      : j.rem ? 'Vaga remota, como você prefere.' : 'A vaga não diz que é remota.',
+  };
+  const subs = {
+    stack: sHits.length && sHits.length<p.stack.length ? 'Não aparece: '+p.stack.filter(t=>!sHits.includes(t)).join(', ') : '',
+    keywords: kHits.length && kHits.length<p.keywords.length ? 'Não aparece: '+p.keywords.filter(t=>!kHits.includes(t)).join(', ') : '',
+  };
+  return {
+    score: Math.max(0, base-PENALTY*avoided.length),
+    items: CRIT.map(([k,label],i)=>({k,label,s:s[k],pts:pts[i],max:pct[k],text:texts[k],sub:subs[k]||''})),
+    avoided, matchedStack: sHits,
+  };
+}
+function rescore(){ JOBS.forEach(j=>{ if(j.analysing){j.score=null;j.detail=null;return;} const r=scoreJob(j,profile); j.score=r.score; j.detail=r; }); }
+rescore();
+
+const tone = s => s===null?'an' : s>=80?'ot' : s>=60?'bo' : 'fr';
+const toneLabel = s => s===null?'Em análise' : s>=80?'Ótima' : s>=60?'Boa' : 'Fraca';
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ago(t){
+  const h = Math.floor((NOW-t)/HOUR);
+  if(h<1) return 'agora há pouco';
+  if(h<24) return `há ${h} ${h===1?'hora':'horas'}`;
+  const d = Math.floor(h/24); return `há ${d} ${d===1?'dia':'dias'}`;
+}
+const isNew = j => NOW-j.firstSeen < 24*HOUR;
+const locText = j => j.loc || 'Local não informado';
+
+/* ---------- estado ---------- */
+const params = new URLSearchParams(location.search);
+const isDesktop = () => matchMedia('(min-width:1024px)').matches;
+const state = {
+  tab: ['vagas','perfil','analise'].includes(params.get('tab')) ? params.get('tab') : 'vagas',
+  min: params.has('min') ? Math.max(0,Math.min(100,+params.get('min')||0)) : 60,
+  source: params.get('source') || '',
+  stack: params.get('stack') || '',
+  sort: params.get('sort')==='recent' ? 'recent' : 'best',
+  selected: null, detailOpen:false,
+};
+const $ = s => document.querySelector(s);
+
+function filtered(ignore){
+  return JOBS.filter(j=>{
+    if(state.min>0 && (j.score===null || j.score<state.min)) return false;
+    if(ignore!=='source' && state.source && j.src!==state.source) return false;
+    if(state.stack && !j.stack.some(t=>t===state.stack)) return false;
+    return true;
+  });
+}
+function sorted(list){
+  return [...list].sort((a,b)=>{
+    if(state.sort==='recent') return b.firstSeen-a.firstSeen;
+    if(a.score===null&&b.score===null) return b.firstSeen-a.firstSeen;
+    if(a.score===null) return 1; if(b.score===null) return -1;
+    return b.score-a.score || b.firstSeen-a.firstSeen;
+  });
+}
+
+/* ---------- filtros ---------- */
+function minText(){
+  return state.min===0 ? 'Mostrando vagas de qualquer nota, inclusive as em análise' : `Mostrando vagas com nota ${state.min} ou mais`;
+}
+function renderFilters(){
+  const bySrc = {}; Object.keys(SRC).forEach(s=>bySrc[s]=0);
+  const base = filtered('source'); base.forEach(j=>bySrc[j.src]++);
+  const analysing = JOBS.filter(j=>j.analysing).length;
+  $('#filtersBody').innerHTML = `
+    <div class="f-group">
+      <label class="f-title" for="minScore">Nota mínima</label>
+      <input class="range" id="minScore" type="range" min="0" max="100" step="5" value="${state.min}" aria-describedby="minText">
+      <div class="ticks" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
+      <p class="f-big" id="minText">${minText()}</p>
+      ${state.min>0 && analysing ? `<p class="f-help">${analysing} vagas ainda em análise ficam de fora.</p>`:''}
+    </div>
+    <div class="f-group">
+      <span class="f-title" id="srcLabel">Fonte</span>
+      <div class="radio-list" role="radiogroup" aria-labelledby="srcLabel">
+        <label class="radio"><input type="radio" name="source" value="" ${!state.source?'checked':''}> Todas <span class="n">${base.length}</span></label>
+        ${Object.keys(SRC).map(s=>`<label class="radio"><input type="radio" name="source" value="${s}" ${state.source===s?'checked':''}> ${SRC[s]} <span class="n">${bySrc[s]}</span></label>`).join('')}
+      </div>
+    </div>
+    <div class="f-group">
+      <label class="f-title" for="stackSel">Tecnologia</label>
+      <select class="select" id="stackSel">
+        <option value="">Qualquer tecnologia</option>
+        ${profile.stack.map(t=>`<option ${state.stack===t?'selected':''}>${esc(t)}</option>`).join('')}
+      </select>
+      <p class="f-help">Só vagas que citam a tecnologia escolhida.</p>
+    </div>
+    <p class="filters-note">As notas usam o seu perfil. <button class="link" type="button" data-goto="perfil">Editar perfil</button></p>`;
+}
+function filterCount(){ return (state.min!==60?1:0)+(state.source?1:0)+(state.stack?1:0); }
+
+/* ---------- lista ---------- */
+function renderList(){
+  const list = sorted(filtered());
+  if(state.selected && !list.some(j=>j.id===state.selected)){ state.selected=null; state.detailOpen=false; }
+  const n = list.length;
+  $('#listCount').textContent = n===1 ? '1 vaga' : `${n} vagas`;
+  const nNew = list.filter(isNew).length, nBest = list.filter(j=>j.score!==null&&j.score>=80).length;
+  const parts = [];
+  parts.push(nNew ? `<strong>${nNew}</strong> ${nNew===1?'nova':'novas'} desde ontem` : 'Nenhuma nova desde ontem');
+  parts.push(`<strong>${nBest}</strong> ${nBest===1?'ótima':'ótimas'}`);
+  $('#listSummary').innerHTML = n ? parts.join(' · ') : 'Sem resultados com os filtros atuais';
+  const fc = filterCount();
+  $('#openFilters').textContent = fc ? `Filtros (${fc})` : 'Filtros';
+  $('#filterSummary').textContent = state.min>0 ? `Nota ${state.min} ou mais` : 'Qualquer nota';
+  $('#applyFilters').textContent = n===1 ? 'Ver 1 vaga' : `Ver ${n} vagas`;
+
+  if(!n){ $('#listBody').innerHTML = emptyHtml(); }
+  else {
+    $('#listBody').innerHTML = `<ul class="card rows">${list.map((j,i)=>rowHtml(j,i===0&&state.sort==='best'&&j.score>=80)).join('')}</ul>`;
+  }
+  renderDetail();
+  $('#detail').style.visibility = n ? '' : 'hidden';
+}
+function rowHtml(j,best){
+  const chips = j.detail ? j.detail.matchedStack : [];
+  return `<li><button class="row" type="button" data-job="${j.id}" aria-current="${state.selected===j.id}">
+    <span class="row-main">
+      ${best?'<span class="best">Melhor combinação</span>':''}
+      <span class="row-title">${esc(j.title)}</span>
+      <span class="row-meta">${esc(j.company)} · ${esc(locText(j))} · ${SRC[j.src]} · ${isNew(j)?'<b>Nova</b> ':''}${ago(j.firstSeen)}</span>
+      ${j.analysing ? '' : `<span class="chips">${chips.length ? chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')+(chips.length>3?`<span class="chip more">+${chips.length-3}</span>`:'') : '<span class="chip none">Nenhuma das suas tecnologias</span>'}</span>`}
+    </span>
+    <span class="score ${tone(j.score)}">${j.score===null ? '<span class="l">Em análise</span>' : `<span class="n">${j.score}</span><span class="l">${toneLabel(j.score)}</span>`}</span>
+  </button></li>`;
+}
+function emptyHtml(){
+  const withoutMin = JOBS.filter(j=>{
+    if(state.source && j.src!==state.source) return false;
+    if(state.stack && !j.stack.includes(state.stack)) return false;
+    return j.score!==null;
+  });
+  const best = withoutMin.reduce((m,j)=>Math.max(m,j.score),-1);
+  const who = state.source ? ` do ${SRC[state.source]}` : '';
+  const tech = state.stack ? ` com ${state.stack}` : '';
+  if(state.min>0 && best>=0 && best<state.min){
+    const target = Math.floor(best/5)*5;
+    return `<div class="card empty"><h2>Nenhuma vaga${who}${tech} com nota ${state.min} ou mais</h2>
+      <p>Tente baixar a nota mínima. A melhor nota${who||tech?' com esses filtros':''} hoje é ${best}.</p>
+      <button class="btn primary" type="button" data-setmin="${target}">Mostrar vagas com nota ${target} ou mais</button></div>`;
+  }
+  return `<div class="card empty"><h2>Nenhuma vaga com esses filtros</h2>
+    <p>Tire algum filtro para ver mais vagas.</p>
+    <button class="btn primary" type="button" data-clear="1">Limpar filtros</button></div>`;
+}
+
+/* ---------- detalhe ---------- */
+const chevron = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>';
+const ext = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h5v5M14 2 7 9M12 10v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/></svg>';
+function renderDetail(){
+  const el = $('#detail');
+  const j = JOBS.find(x=>x.id===state.selected);
+  el.classList.toggle('open', !!j && state.detailOpen);
+  document.body.style.overflow = ((j && state.detailOpen && !isDesktop()) || $('#filters').classList.contains('open')) ? 'hidden' : '';
+  if(!j){
+    el.innerHTML = `<div class="d-empty"><strong>Escolha uma vaga</strong>Clique em uma vaga da lista para ver por que ela recebeu essa nota.</div>`;
+    return;
+  }
+  const head = `<button class="detail-back" type="button" id="backBtn">${chevron} Voltar para a lista</button>`;
+  const title = `<h2 class="d-title">${esc(j.title)}</h2>
+    <p class="d-meta">${esc(j.company)} · ${esc(locText(j))} · ${SRC[j.src]} · ${ago(j.firstSeen)}</p>`;
+  const cta = `<div class="d-actions"><a class="btn primary" href="${j.url}" target="_blank" rel="noopener noreferrer">Ver vaga ${ext}</a></div>`;
+  if(j.analysing){
+    el.innerHTML = `<div class="detail-pad">${head}<div class="d-card">${title}
+      <div class="d-score"><span class="score an"><span class="l">Em análise</span></span><p><strong>Ainda sem nota</strong>Estamos comparando esta vaga com o seu perfil. Volte em alguns minutos.</p></div>
+      </div>${cta}</div>`;
+    return;
+  }
+  const d = j.detail, t = tone(j.score);
+  const strong = d.items.filter(i=>i.max>0&&i.s>=.75).map(i=>lc(i.label));
+  const weak = d.items.filter(i=>i.max>0&&i.s<=.34).map(i=>lc(i.label));
+  const headline = {ot:'Combina muito com o seu perfil.', bo:'Combina em parte com o seu perfil.', fr:'Combina pouco com o seu perfil.'}[t];
+  const why = [strong.length?`Vai bem em ${listPt(strong)}.`:'', weak.length?`Vai mal em ${listPt(weak)}.`:'', d.avoided.length?'Tem um termo que você quer evitar.':''].filter(Boolean).join(' ');
+  const crit = d.items.map(i=>`<div class="crit">
+      <div class="crit-top"><span>${i.label}</span><span>${i.pts} de ${i.max} pontos</span></div>
+      <div class="bar" role="img" aria-label="${Math.round(i.s*100)}% de acerto"><i style="width:${Math.round(i.s*100)}%"></i></div>
+      <p>${esc(i.text)}</p>${i.sub?`<p class="sub">${esc(i.sub)}</p>`:''}</div>`).join('')
+    + d.avoided.map(a=>`<div class="crit"><div class="crit-top"><span>Termo a evitar</span><span>menos ${PENALTY} pontos</span></div>
+      <p>A vaga cita “${esc(a)}”, que você quer evitar.</p></div>`).join('');
+  el.innerHTML = `<div class="detail-pad">${head}
+    <div class="d-card">${title}
+      <div class="d-score"><span class="score ${t}"><span class="n">${j.score}</span><span class="l">${toneLabel(j.score)}</span></span>
+        <p><strong>${headline}</strong>${esc(why||'Nenhum critério se destaca.')}</p></div>
+      <div class="d-section"><h2>Por que essa nota</h2>${crit}
+        <div class="d-total"><span>Nota final</span><span>${j.score} de 100</span></div></div>
+    </div>${cta}</div>`;
+}
+function selectJob(id){
+  state.selected = id; state.detailOpen = true;
+  renderList();
+  if(!isDesktop()){ $('#detail').scrollTop = 0; const b=$('#backBtn'); if(b) b.focus(); }
+}
+
+/* ---------- PERFIL ---------- */
+const tagFields = {
+  stack:{title:'Tecnologias que você usa', help:'Vagas que citam essas tecnologias ganham pontos. Quanto mais batem, melhor a nota.', ph:'Digite e aperte Enter'},
+  keywords:{title:'Palavras-chave', help:'Termos que descrevem o trabalho que você quer, como “backend” ou “api”. Aparecer no texto da vaga dá pontos.', ph:'Digite e aperte Enter'},
+  avoid:{title:'Termos a evitar', help:`Vagas que citam algum desses termos perdem ${PENALTY} pontos cada.`, ph:'Digite e aperte Enter'},
+};
+const wDefs = {
+  stack:['Stack','Quanto mais das suas tecnologias a vaga cita, mais pontos.'],
+  keywords:['Palavras-chave','Premia vagas que falam do trabalho que você procura.'],
+  seniority:['Senioridade','Premia vagas para o seu nível e penaliza as de outro nível.'],
+  remote:['Remoto','Premia vagas remotas quando você prefere trabalhar de casa.'],
+};
+function tagSection(f){
+  const d = tagFields[f];
+  return `<section class="card section"><h2 id="h-${f}">${d.title}</h2><p class="help">${d.help}</p>
+    <div class="tagbox" data-field="${f}"><span class="chips-here"></span>
+      <input type="text" aria-labelledby="h-${f}" placeholder="${d.ph}" autocomplete="off">
+      <button class="btn tag-add" type="button" data-add="${f}">Adicionar</button></div></section>`;
+}
+function renderPerfil(){
+  const p = draft, sh = shares(p.weights);
+  $('#perfilBody').innerHTML = tagSection('stack') + tagSection('keywords') + tagSection('avoid') + `
+    <section class="card section"><h2 id="h-sen">Senioridade</h2><p class="help">O nível que você procura. Vagas para outro nível perdem pontos neste critério.</p>
+      <div class="seg big" role="radiogroup" aria-labelledby="h-sen">
+        ${Object.keys(SEN).map(k=>`<label><input type="radio" name="seniority" value="${k}" ${p.seniority===k?'checked':''}><span>${SEN[k]}</span></label>`).join('')}
+      </div></section>
+    <section class="card section"><h2 id="h-rem">Trabalho remoto</h2><p class="help">Escolhendo “Só remoto”, vagas que não são remotas perdem os pontos deste critério.</p>
+      <div class="seg big" role="radiogroup" aria-labelledby="h-rem">
+        <label><input type="radio" name="remote" value="1" ${p.remote?'checked':''}><span>Só remoto</span></label>
+        <label><input type="radio" name="remote" value="0" ${!p.remote?'checked':''}><span>Tanto faz</span></label>
+      </div></section>
+    <section class="card section"><h2>O que pesa mais na nota</h2><p class="help">Mova os controles para dar mais importância a um critério. Os pesos são relativos: o total sempre vira 100%.</p>
+      <div class="weights">${CRIT.map(([k])=>`<div>
+        <div class="w-top"><label for="w-${k}">${wDefs[k][0]}</label><output id="o-${k}" for="w-${k}">${sh[k]}%</output></div>
+        <input class="range" id="w-${k}" data-w="${k}" type="range" min="0" max="100" step="5" value="${p.weights[k]}" aria-describedby="n-${k}">
+        <p class="w-note" id="n-${k}">${wNote(k,sh[k])}</p></div>`).join('')}</div></section>`;
+  ['stack','keywords','avoid'].forEach(renderChips);
+}
+function wNote(k,pct){ return pct===0 ? 'Ignorado: não muda a nota.' : `Vale ${pct}% da nota. ${wDefs[k][1]}`; }
+function renderChips(f){
+  const box = document.querySelector(`.tagbox[data-field="${f}"] .chips-here`);
+  if(!box) return;
+  box.innerHTML = draft[f].map((t,i)=>`<span class="chip">${esc(t)}<button type="button" data-rm="${f}:${i}" aria-label="Remover ${esc(t)}"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></span>`).join('');
+}
+function addTag(f,input){
+  const v = input.value.trim().replace(/,$/,'').trim();
+  if(!v) return;
+  if(!draft[f].some(x=>lc(x)===lc(v))) draft[f].push(v);
+  input.value=''; renderChips(f); markDirty();
+}
+let saveTimer;
+const isDirty = () => JSON.stringify(draft)!==JSON.stringify(profile);
+function markDirty(){
+  clearTimeout(saveTimer);
+  const m = $('#saveMsg'); m.className='savebar-msg'; m.textContent='Você tem alterações não salvas.';
+  $('.savebar-btns').style.display='';
+  $('#savebar').hidden = !isDirty();
+}
+function save(){
+  profile = clone(draft); rescore();
+  if(state.stack && !profile.stack.includes(state.stack)) state.stack='';
+  renderFilters(); renderList(); renderAnalise();
+  const m = $('#saveMsg'); m.className='savebar-msg ok'; m.textContent=`Salvo. ${JOBS.length} vagas recalculadas.`;
+  $('.savebar-btns').style.display='none';
+  clearTimeout(saveTimer); saveTimer=setTimeout(()=>{ $('#savebar').hidden = true; },3500);
+}
+
+/* ---------- ANALISE ---------- */
+const BUCKETS = [['0-19',0,20,'0 a 19'],['20-39',20,40,'20 a 39'],['40-59',40,60,'40 a 59'],['60-79',60,80,'60 a 79'],['80-100',80,101,'80 a 100']];
+function renderAnalise(){
+  const total = JOBS.length, scored = JOBS.filter(j=>j.score!==null);
+  const great = scored.filter(j=>j.score>=80).length;
+  const avg = scored.length ? Math.round(scored.reduce((a,j)=>a+j.score,0)/scored.length) : 0;
+  const notified = JOBS.filter(j=>j.notified).length;
+  const analysing = total-scored.length;
+  const counts = BUCKETS.map(b=>scored.filter(j=>j.score>=b[1]&&j.score<b[2]).length);
+  const maxC = Math.max(...counts,1), topI = counts.indexOf(Math.max(...counts));
+  const topB = BUCKETS[topI];
+  const distTitle = !scored.length ? 'Ainda não há vagas com nota' : counts[topI]/scored.length>.5 ? `A maioria das vagas fica entre ${topB[3].replace(' a ',' e ')}` : `A faixa mais comum é de ${topB[3]}, com ${counts[topI]} de ${scored.length} vagas`;
+  const days = []; const dayMs = 24*HOUR;
+  const key = d => d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();
+  for(let d=13; d>=0; d--) days.push(new Date(NOW-d*dayMs));
+  const dayCounts = days.map(dt=>JOBS.filter(j=>key(new Date(j.firstSeen))===key(dt)).length);
+  const sum14 = dayCounts.reduce((a,b)=>a+b,0), maxD = Math.max(...dayCounts,1);
+  const avgDay = (sum14/14).toFixed(1).replace('.',',').replace(',0','');
+  const today = dayCounts[13];
+  const srcRows = Object.keys(SRC).map(s=>{
+    const js = JOBS.filter(j=>j.src===s), sc = js.filter(j=>j.score!==null);
+    return {s, n:js.length, great:sc.filter(j=>j.score>=80).length, best:sc.length?Math.max(...sc.map(j=>j.score)):null,
+      avg: sc.length?Math.round(sc.reduce((a,j)=>a+j.score,0)/sc.length):null};
+  });
+  const mostN = [...srcRows].sort((a,b)=>b.n-a.n)[0], bestS = [...srcRows].sort((a,b)=>(b.best??-1)-(a.best??-1))[0];
+  const srcTitle = mostN.s===bestS.s ? `${SRC[mostN.s]} lidera em quantidade e na melhor nota`
+    : `${SRC[mostN.s]} traz mais vagas, mas a melhor nota vem do ${SRC[bestS.s]}`;
+  $('#analiseBody').innerHTML = `
+    <div class="stats">
+      <div class="card stat"><div class="k">Vagas coletadas</div><div class="v">${total}</div><div class="c">${today} ${today===1?'chegou':'chegaram'} hoje${analysing?`, ${analysing} em análise`:''}.</div></div>
+      <div class="card stat"><div class="k">Vagas ótimas</div><div class="v">${great}</div><div class="c">Nota 80 ou mais, ${scored.length?Math.round(great/scored.length*100):0}% das vagas com nota.</div></div>
+      <div class="card stat"><div class="k">Nota média</div><div class="v">${avg}</div><div class="c">${avg>=60?'Uma vaga típica combina bem com você.':avg>=40?'Uma vaga típica combina pouco com você.':'A maioria das vagas combina pouco com você.'}</div></div>
+      <div class="card stat"><div class="k">Avisos enviados</div><div class="v">${notified}</div><div class="c">Vagas que já chegaram até você por aviso.</div></div>
+    </div>
+    <div class="charts">
+      <section class="card chart"><h2>${distTitle}</h2><p class="sub">Quantas vagas há em cada faixa de nota.</p>
+        <div class="bars" role="img" aria-label="${BUCKETS.map((b,i)=>`faixa ${b[3]}: ${counts[i]} vagas`).join('; ')}">
+          ${counts.map((c,i)=>`<div class="col"><span class="val">${c}</span><span class="b ${i<3?'fr':i===3?'bo':''}" style="height:${c/maxC*150}px;min-height:${c?4:2}px"></span></div>`).join('')}
+        </div>
+        <div class="axis">${BUCKETS.map(b=>`<span>${b[3]}</span>`).join('')}</div>
+        <div class="groups"><span class="fr">Fraca</span><span class="bo">Boa</span><span class="ot">Ótima</span></div>
+      </section>
+      <section class="card chart"><h2>Chegaram ${sum14} vagas nos últimos 14 dias</h2><p class="sub">Cerca de ${avgDay} por dia. Hoje: ${today}.</p>
+        <div class="bars" role="img" aria-label="Vagas por dia, dos últimos 14 dias">
+          ${dayCounts.map(c=>`<div class="col"><span class="val">${c||''}</span><span class="b" style="height:${c/maxD*150}px;min-height:${c?4:0}px"></span></div>`).join('')}
+        </div>
+        <div class="axis">${days.map((d,i)=>`<span>${i===13?'hoje':d.getDate()}</span>`).join('')}</div>
+      </section>
+    </div>
+    <section class="card table-card"><h2>${srcTitle}</h2>
+      <table><thead><tr><th scope="col">Fonte</th><th scope="col">Vagas</th><th scope="col">Ótimas</th><th scope="col" class="hide-sm">Nota média</th><th scope="col">Melhor nota</th></tr></thead>
+        <tbody>${srcRows.map(r=>`<tr><td>${SRC[r.s]}</td><td>${r.n}</td><td>${r.great}</td><td class="hide-sm">${r.avg??'-'}</td><td>${r.best??'-'}</td></tr>`).join('')}</tbody></table>
+    </section>`;
+}
+
+/* ---------- navegacao e eventos ---------- */
+function showTab(t){
+  state.tab = t;
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-current', b.dataset.tab===t?'page':'false'));
+  ['vagas','perfil','analise'].forEach(v=>$('#view-'+v).hidden = v!==t);
+  try{ const u = new URL(location.href); u.searchParams.set('tab',t); history.replaceState(null,'',u); }catch(e){}
+  window.scrollTo(0,0);
+}
+function setMin(v){ state.min=+v; renderFilters(); renderList(); }
+function openSheet(open){
+  $('#filters').classList.toggle('open',open); $('#backdrop').classList.toggle('open',open);
+  document.body.style.overflow = open ? 'hidden' : '';
+  if(open) $('#closeFilters').focus(); else $('#openFilters').focus();
+}
+document.addEventListener('click',e=>{
+  const t = e.target.closest('[data-tab],[data-job],[data-setmin],[data-clear],[data-goto],[data-rm],[data-add],#backBtn,#openFilters,#closeFilters,#applyFilters,#backdrop,#saveBtn,#discardBtn');
+  if(!t) return;
+  if(t.dataset.tab) showTab(t.dataset.tab);
+  else if(t.dataset.goto) showTab(t.dataset.goto);
+  else if(t.dataset.job) selectJob(t.dataset.job);
+  else if(t.dataset.setmin!==undefined) setMin(t.dataset.setmin);
+  else if(t.dataset.clear){ state.min=60; state.source=''; state.stack=''; renderFilters(); renderList(); }
+  else if(t.dataset.rm){ const [f,i]=t.dataset.rm.split(':'); draft[f].splice(+i,1); renderChips(f); markDirty(); }
+  else if(t.dataset.add){ const inp=document.querySelector(`.tagbox[data-field="${t.dataset.add}"] input`); addTag(t.dataset.add,inp); inp.focus(); }
+  else if(t.id==='backBtn'){ state.detailOpen=false; renderDetail(); const r=document.querySelector(`[data-job="${state.selected}"]`); if(r) r.focus(); }
+  else if(t.id==='openFilters') openSheet(true);
+  else if(t.id==='closeFilters'||t.id==='applyFilters'||t.id==='backdrop') openSheet(false);
+  else if(t.id==='saveBtn') save();
+  else if(t.id==='discardBtn'){ draft=clone(profile); renderPerfil(); markDirty(); }
+});
+document.addEventListener('input',e=>{
+  const t = e.target;
+  if(t.id==='minScore'){ state.min=+t.value; $('#minText').textContent=minText(); renderList(); refreshCounts(); }
+  else if(t.dataset.w){
+    draft.weights[t.dataset.w]=+t.value; const sh=shares(draft.weights);
+    CRIT.forEach(([k])=>{ $('#o-'+k).textContent=sh[k]+'%'; $('#n-'+k).textContent=wNote(k,sh[k]); });
+    markDirty();
+  }
+});
+document.addEventListener('change',e=>{
+  const t = e.target;
+  if(t.name==='sort'){ state.sort=t.value; renderList(); }
+  else if(t.name==='source'){ state.source=t.value; renderFilters(); renderList(); }
+  else if(t.id==='stackSel'){ state.stack=t.value; renderFilters(); renderList(); }
+  else if(t.name==='seniority'){ draft.seniority=t.value; markDirty(); }
+  else if(t.name==='remote'){ draft.remote=t.value==='1'; markDirty(); }
+});
+document.addEventListener('keydown',e=>{
+  const t = e.target;
+  if(t.closest && t.closest('.tagbox') && t.tagName==='INPUT'){
+    const f = t.closest('.tagbox').dataset.field;
+    if(e.key==='Enter'||e.key===','){ e.preventDefault(); addTag(f,t); }
+    else if(e.key==='Backspace' && !t.value && draft[f].length){ draft[f].pop(); renderChips(f); markDirty(); }
+  }
+  if(e.key==='Escape'){
+    if($('#filters').classList.contains('open')) openSheet(false);
+    else if(state.detailOpen && !isDesktop()){ state.detailOpen=false; renderDetail(); }
+  }
+});
+// atualiza contagens da barra lateral sem recriar o slider (mantem o foco durante o arrasto)
+function refreshCounts(){
+  const bySrc={}; Object.keys(SRC).forEach(s=>bySrc[s]=0);
+  const base=filtered('source'); base.forEach(j=>bySrc[j.src]++);
+  const radios=document.querySelectorAll('#filtersBody .radio .n');
+  radios[0].textContent=base.length; Object.keys(SRC).forEach((s,i)=>radios[i+1].textContent=bySrc[s]);
+  const analysing=JOBS.filter(j=>j.analysing).length, g=$('#filtersBody .f-group');
+  let h=g.querySelector('.f-help');
+  if(state.min>0&&analysing){ if(!h){h=document.createElement('p');h.className='f-help';g.appendChild(h);} h.textContent=`${analysing} vagas ainda em análise ficam de fora.`; }
+  else if(h) h.remove();
+}
+
+/* ---------- inicio ---------- */
+document.querySelectorAll('input[name=sort]').forEach(r=>r.checked = r.value===state.sort);
+renderFilters(); renderPerfil(); renderAnalise();
+const want = params.get('job');
+if(want && JOBS.some(j=>j.id===want)){ state.selected=want; state.detailOpen = !isDesktop() && params.get('open')==='1'; }
+renderList();
+if(!state.selected && isDesktop()){
+  const first = sorted(filtered())[0];
+  if(first){ state.selected=first.id; renderList(); }
+}
+showTab(state.tab);
+if(params.get('sheet')==='1') openSheet(true);
+</script>
+</body>
+</html>

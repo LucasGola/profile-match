@@ -1,0 +1,25 @@
+:root {
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --text: #1c1c1a;
+  --muted: #6b6a65;
+  --line: #e4e3de;
+  --line-strong: #cfcec7;
+  --graphic-gray: #8d8c86;
+  --hover: #fafaf8;
+  --hover-line: #d3d2cb;
+  --chip-hover: #deddd7;
+  --gray-soft: #efeeea;
+  --green: #1d6b4f;
+  --green-hover: #185a42;
+  --green-soft: #e3f1ea;
+  --green-tint: #f1f7f4;
+  --amber: #8a5a00;
+  --amber-soft: #fbf1dc;
+  --amber-graphic: #b07a0f;
+  --red: #b42318;
+  --on-green: #ffffff;
+  --scrim: rgba(28, 28, 26, 0.4);
+  --sheet-shadow: 0 -8px 24px rgba(28, 28, 26, 0.12);
+  --radius: 8px;
+}

@@ -1,0 +1,319 @@
+import { useId } from 'react';
+import { PageHeader } from '../components/PageHeader';
+import { Segmented } from '../components/Segmented';
+import { Skeleton } from '../components/Skeleton';
+import { Slider } from '../components/Slider';
+import { StateCard } from '../components/StateCard';
+import { TagField } from '../components/TagField';
+import { displayTerm, largestRemainder, plural } from '../lib/format';
+import type { ProfileState } from '../lib/useProfile';
+import ui from '../styles/ui.module.css';
+import type { Profile, Seniority, Weights } from '../types';
+import styles from './Perfil.module.css';
+
+type SeniorityChoice = Seniority | 'any';
+type RemoteChoice = 'remote' | 'onsite';
+
+const SENIORITY_OPTIONS: { value: SeniorityChoice; label: string }[] = [
+  { value: 'junior', label: 'Júnior' },
+  { value: 'mid', label: 'Pleno' },
+  { value: 'senior', label: 'Sênior' },
+  { value: 'any', label: 'Qualquer' },
+];
+
+const REMOTE_OPTIONS: { value: RemoteChoice; label: string }[] = [
+  { value: 'remote', label: 'Remoto' },
+  { value: 'onsite', label: 'Presencial' },
+];
+
+interface Criterion {
+  key: keyof Weights;
+  label: string;
+  help: string;
+  off: string | null;
+}
+
+const CRITERIA: Criterion[] = [
+  {
+    key: 'stack',
+    label: 'Tecnologias',
+    help: 'Quanto mais das suas tecnologias a vaga cita, mais pontos.',
+    off: 'Sem tecnologias no perfil, este critério não entra na nota.',
+  },
+  {
+    key: 'keywords',
+    label: 'Palavras-chave',
+    help: 'Premia vagas que falam do trabalho que você procura.',
+    off: 'Sem palavras-chave no perfil, este critério não entra na nota.',
+  },
+  {
+    key: 'seniority',
+    label: 'Senioridade',
+    help: 'Premia vagas para o seu nível e tira pontos das de outro nível.',
+    off: 'Sem senioridade escolhida, este critério não entra na nota.',
+  },
+  {
+    key: 'remote',
+    label: 'Trabalho remoto',
+    help: 'Premia vagas do tipo de trabalho que você escolheu.',
+    off: null,
+  },
+];
+
+function applicable(profile: Profile, key: keyof Weights): boolean {
+  if (key === 'stack') return profile.stack.length > 0;
+  if (key === 'keywords') return profile.keywords.length > 0;
+  if (key === 'seniority') return profile.seniority !== null;
+  return true;
+}
+
+function SaveBar({ state }: { state: ProfileState }) {
+  const { dirty, adjusted, savePhase, rescored } = state;
+  if (!dirty && savePhase === 'idle') return null;
+  const saving = savePhase === 'saving';
+  const success = savePhase === 'success';
+  const error = savePhase === 'error';
+
+  let message = adjusted
+    ? 'Ajustamos a escala dos pesos. Salve para aplicar.'
+    : 'Você tem alterações não salvas.';
+  if (saving) message = 'Salvando';
+  if (success) {
+    message = `Salvo. ${String(rescored)} ${plural(rescored, 'vaga recalculada', 'vagas recalculadas')}.`;
+  }
+
+  return (
+    <div className={styles.savebar} role="status">
+      <div className={styles.savebarIn}>
+        {error ? (
+          <p className={`${styles.saveMsg} ${styles.saveError}`} role="alert">
+            Não foi possível salvar. Suas alterações continuam aqui, tente de novo.
+          </p>
+        ) : (
+          <p className={`${styles.saveMsg} ${success ? styles.saveOk : ''}`}>{message}</p>
+        )}
+        {!success && (
+          <div className={styles.saveButtons}>
+            <button type="button" className={ui.btn} disabled={saving} onClick={state.discard}>
+              Descartar
+            </button>
+            <button
+              type="button"
+              className={`${ui.btn} ${ui.btnPrimary}`}
+              disabled={saving}
+              onClick={state.save}
+            >
+              {saving ? 'Salvando' : 'Salvar alterações'}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function LoadingCards() {
+  return (
+    <div role="status">
+      <span className="visually-hidden">Carregando o seu perfil</span>
+      <div className={styles.sections} aria-hidden="true">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className={`${ui.card} ${styles.section}`}>
+            <Skeleton width="40%" height={20} />
+            <Skeleton height={52} style={{ marginTop: 14, borderRadius: 8 }} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Perfil({ state }: { state: ProfileState }) {
+  const uid = useId();
+  const { draft } = state;
+
+  const header = (
+    <PageHeader
+      title="Seu perfil"
+      lead="Diga o que você procura. A nota de cada vaga é calculada com base nisso."
+    />
+  );
+
+  let content;
+  if (state.status === 'error') {
+    content = (
+      <div className={styles.sections}>
+        <StateCard
+          kind="error"
+          title="Não conseguimos carregar o seu perfil"
+          action={{ label: 'Tentar de novo', onClick: state.reload }}
+        >
+          A API não respondeu. Confira se ela está no ar e tente de novo.
+        </StateCard>
+      </div>
+    );
+  } else if (state.status === 'loading' || !draft) {
+    content = <LoadingCards />;
+  } else {
+    const stackHelpId = `${uid}-stack-help`;
+    const keywordsHelpId = `${uid}-keywords-help`;
+
+    const sum = CRITERIA.reduce(
+      (a, c) => a + (applicable(draft, c.key) ? draft.weights[c.key] : 0),
+      0,
+    );
+    const shares = largestRemainder(
+      CRITERIA.map((c) =>
+        sum > 0 && applicable(draft, c.key) ? (draft.weights[c.key] / sum) * 100 : 0,
+      ),
+      sum > 0 ? 100 : 0,
+    );
+
+    const setWeight = (key: keyof Weights, value: number) => {
+      state.edit({ ...draft, weights: { ...draft.weights, [key]: value } });
+    };
+
+    content = (
+      <div className={styles.sections}>
+        <section className={`${ui.card} ${styles.section}`} aria-labelledby={`${uid}-stack`}>
+          <h2 className={styles.title} id={`${uid}-stack`}>
+            Tecnologias que você usa
+          </h2>
+          <p className={styles.help} id={stackHelpId}>
+            Vagas que citam essas tecnologias ganham pontos. Quanto mais batem, melhor a nota.
+            {draft.stack.length === 0 && ' Sem tecnologias, este critério não entra na nota.'}
+          </p>
+          <TagField
+            value={draft.stack}
+            onChange={(stack) => {
+              state.edit({ ...draft, stack });
+            }}
+            labelledBy={`${uid}-stack`}
+            describedBy={stackHelpId}
+            formatTerm={displayTerm}
+          />
+        </section>
+
+        <section className={`${ui.card} ${styles.section}`} aria-labelledby={`${uid}-keywords`}>
+          <h2 className={styles.title} id={`${uid}-keywords`}>
+            Palavras-chave
+          </h2>
+          <p className={styles.help} id={keywordsHelpId}>
+            Termos que descrevem o trabalho que você quer, como backend ou api. Aparecer no texto
+            da vaga dá pontos.
+            {draft.keywords.length === 0 && ' Sem palavras-chave, este critério não entra na nota.'}
+          </p>
+          <TagField
+            value={draft.keywords}
+            onChange={(keywords) => {
+              state.edit({ ...draft, keywords });
+            }}
+            labelledBy={`${uid}-keywords`}
+            describedBy={keywordsHelpId}
+          />
+        </section>
+
+        <section className={`${ui.card} ${styles.section}`} aria-labelledby={`${uid}-seniority`}>
+          <h2 className={styles.title} id={`${uid}-seniority`}>
+            Senioridade
+          </h2>
+          <p className={styles.help}>
+            O nível que você procura. Vagas para outro nível perdem os pontos deste critério.
+          </p>
+          <Segmented
+            name={`${uid}-seniority`}
+            size="large"
+            ariaLabelledBy={`${uid}-seniority`}
+            options={SENIORITY_OPTIONS}
+            value={draft.seniority ?? 'any'}
+            onChange={(v) => {
+              state.edit({ ...draft, seniority: v === 'any' ? null : v });
+            }}
+          />
+        </section>
+
+        <section className={`${ui.card} ${styles.section}`} aria-labelledby={`${uid}-remote`}>
+          <h2 className={styles.title} id={`${uid}-remote`}>
+            Trabalho remoto
+          </h2>
+          <p className={styles.help}>Vagas do outro tipo perdem os pontos deste critério.</p>
+          <Segmented
+            name={`${uid}-remote`}
+            size="large"
+            ariaLabelledBy={`${uid}-remote`}
+            options={REMOTE_OPTIONS}
+            value={draft.remote ? 'remote' : 'onsite'}
+            onChange={(v) => {
+              state.edit({ ...draft, remote: v === 'remote' });
+            }}
+          />
+        </section>
+
+        <section className={`${ui.card} ${styles.section}`} aria-labelledby={`${uid}-weights`}>
+          <h2 className={styles.title} id={`${uid}-weights`}>
+            O que pesa mais na nota
+          </h2>
+          <p className={styles.help}>
+            Mova os controles para dar mais importância a um critério. Os pesos são relativos: o
+            total sempre vira 100%.
+          </p>
+          <div className={styles.weights}>
+            {CRITERIA.map((c, idx) => {
+              const on = applicable(draft, c.key);
+              const pct = shares[idx];
+              const id = `${uid}-w-${c.key}`;
+              let note: string;
+              if (!on && c.off) note = c.off;
+              else if (draft.weights[c.key] === 0) note = 'Ignorado: não muda a nota.';
+              else note = `Vale ${String(pct)}% da nota. ${c.help}`;
+              return (
+                <div key={c.key}>
+                  <div className={styles.weightTop}>
+                    <label className={styles.weightLabel} htmlFor={id}>
+                      {c.label}
+                    </label>
+                    <output className={styles.weightValue} htmlFor={id}>
+                      {on ? `${String(pct)}%` : '0%'}
+                    </output>
+                  </div>
+                  <Slider
+                    id={id}
+                    min={0}
+                    max={10}
+                    step={0.5}
+                    value={draft.weights[c.key]}
+                    onChange={(v) => {
+                      setWeight(c.key, v);
+                    }}
+                    disabled={!on}
+                    valueText={on ? `${c.label} ${String(pct)}%` : `${c.label}, não entra na nota`}
+                    describedBy={`${id}-note`}
+                  />
+                  <p className={styles.weightNote} id={`${id}-note`}>
+                    {note}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+          {sum === 0 && (
+            <p className={styles.warn}>
+              Todos os pesos estão zerados. Dê peso a pelo menos um critério.
+            </p>
+          )}
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <section aria-label="Perfil">
+      <div className={styles.page}>
+        {header}
+        {content}
+        <div className={styles.spacer} aria-hidden="true" />
+      </div>
+      <SaveBar state={state} />
+    </section>
+  );
+}

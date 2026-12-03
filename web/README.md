@@ -1,32 +1,42 @@
-# React + TypeScript + Vite
+# Profile Match: painel web
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Painel do Profile Match: lista das vagas com a nota e o motivo de cada uma, edição do perfil de pontuação e números da coleta. Consome a API Fastify da raiz do repositório.
 
-Currently, two official plugins are available:
+Stack: React 19, Vite, TypeScript e CSS Modules. Sem lib de UI e sem lib de gráfico: os gráficos são HTML/CSS feitos à mão.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+O visual segue `DESIGN.md` (ferramenta de abas com lista e painel de detalhe, IBM Plex Sans, um único verde) e o mockup aprovado em `design/mockup-aprovado.html`. Qualquer mudança visual passa pelo agente `visual-reviewer` (ver `../CLAUDE.md`).
 
-## React Compiler
+## Rodar
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Com a API real (ver README da raiz), em `web/`:
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+A URL da API vem de `VITE_API_URL` (padrão `http://localhost:3000`).
+
+Sem banco nem Redis, com a API de fixtures:
+
+```bash
+# terminal 1
+npm run fixtures            # sobe em http://localhost:3999
+
+# terminal 2 (Git Bash)
+VITE_API_URL=http://localhost:3999 npm run dev
+```
+
+No PowerShell, o terminal 2 fica `$env:VITE_API_URL='http://localhost:3999'; npm run dev`.
+
+`FIXTURE_MODE=empty|error|slow` simula lista vazia, erro 500 e resposta lenta.
+
+## Scripts
+
+| Script | O que faz |
+| --- | --- |
+| `npm run dev` | Vite em modo desenvolvimento |
+| `npm run build` | Checagem de tipos e build de produção |
+| `npm run lint` | oxlint |
+| `npm run fixtures` | API falsa com dados determinísticos (`scripts/fixture-api.mjs`) |
+| `npm run shots` | Sobe fixtures e Vite em processo e salva screenshots de todas as telas e estados em `.screens/` (desktop 1440, tablet 1100, mobile 390 e 360) e imprime uma auditoria de DOM |
