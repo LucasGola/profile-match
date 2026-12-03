@@ -1,0 +1,354 @@
+# DESIGN.md: Profile Match
+
+Fonte da verdade do visual e do texto. O `ui-builder` implementa isto; o `visual-reviewer` reprova o que desviar.
+Referência visual aprovada: `web/design/mockup-aprovado.html` (HTML navegável, abra com `?tab=vagas|perfil|analise`). Onde este documento e o mockup divergirem, vale este documento (as divergências são correções deliberadas e estão marcadas com "Correção").
+
+## 1. Princípio
+
+Uma ferramenta amigável, com padrões que o usuário já conhece: barra de abas, lista com painel de detalhe, filtros à esquerda, formulário com botão de salvar, gráfico de barras com título. A personalidade vem da execução: tipografia IBM Plex Sans, um único verde, números grandes e claros, frases curtas em português. Nada de truque visual.
+
+Teste dos 5 segundos (cada tela precisa passar, com um desconhecido olhando 5 segundos):
+- **Vagas:** ele diz qual é a melhor vaga e por que ela é boa (rótulo "Melhor combinação", nota com palavra e frase de explicação no painel).
+- **Perfil:** ele diz o que cada campo muda na nota (texto de ajuda sob cada título) e como salvar (barra "Salvar alterações" aparece assim que algo muda).
+- **Análise:** ele diz a conclusão de cada gráfico lendo só o título (o título é uma frase com a conclusão).
+
+## 2. Tokens
+
+Arquivo: `src/styles/tokens.css`. Nenhum hex fora deste arquivo.
+
+| Variável | Valor | Uso |
+| --- | --- | --- |
+| `--bg` | `#F6F6F3` | fundo da página |
+| `--surface` | `#FFFFFF` | cards, barra superior, inputs, botão secundário |
+| `--text` | `#1C1C1A` | texto principal (15,8:1 sobre `--bg`) |
+| `--muted` | `#6B6A65` | texto secundário (5,0:1 sobre `--bg`, 5,4:1 sobre `--surface`, 4,7:1 sobre `--gray-soft`) |
+| `--line` | `#E4E3DE` | divisórias e bordas de card |
+| `--line-strong` | `#CFCEC7` | só decorativo: eixo dos gráficos, linha tracejada do total |
+| `--graphic-gray` | `#8D8C86` | bordas de campos (3,4:1 sobre branco), borda tracejada de "Em análise", barras da faixa Fraca |
+| `--hover` | `#FAFAF8` | hover de linha e de botão secundário |
+| `--hover-line` | `#D3D2CB` | borda do botão secundário no hover |
+| `--chip-hover` | `#DEDDD7` | hover do "x" do chip |
+| `--gray-soft` | `#EFEEEA` | chips, trilho de barras, fundo do segmented control, selo Fraca |
+| `--green` | `#1D6B4F` | cor de marca, links, botão primário, foco, aba ativa (6,4:1 sobre branco) |
+| `--green-hover` | `#185A42` | botão primário no hover |
+| `--green-soft` | `#E3F1EA` | selo Ótima, selo Nova (5,5:1 do `--green` sobre ele) |
+| `--green-tint` | `#F1F7F4` | fundo da linha selecionada |
+| `--amber` | `#8A5A00` | texto do selo Boa (5,3:1 sobre `--amber-soft`) |
+| `--amber-soft` | `#FBF1DC` | fundo do selo Boa |
+| `--amber-graphic` | `#B07A0F` | barras da faixa Boa nos gráficos |
+| `--red` | `#B42318` | só erro (texto e filete de 3px). 6,6:1 sobre branco |
+| `--scrim` | `rgba(28,28,26,.4)` | fundo escurecido atrás da folha de filtros |
+| `--radius` | `8px` | cards, botões, campos, selos de nota |
+
+Correções em relação ao mockup: a borda de campos (caixa de tags, select) usa `--graphic-gray` (o mockup usava `#CFCEC7`, 1,6:1, abaixo dos 3:1 exigidos); o trilho do slider não destaca por cor, quem identifica o controle é o polegar verde; o contorno tracejado de "Em análise" usa `--graphic-gray` (o mockup usava `#A9A8A1`, 2,2:1).
+
+Tipografia: **IBM Plex Sans** 400, 500, 600, carregada no `index.html` com `display=swap`. Fallback `system-ui, sans-serif`. `font-variant-numeric: tabular-nums` no `body`. Escala única (px / peso / altura de linha):
+
+| Uso | Tamanho | Peso | Linha |
+| --- | --- | --- | --- |
+| Texto base, botões, campos | 14 | 400 (botões 500) | 1,5 |
+| Texto auxiliar, rótulos de eixo, metadados, chips, selos | 13 | 400 ou 500 | 1,5 |
+| Título de vaga na lista, texto de apoio de página | 16 | 500 | 1,35 |
+| Título de seção/gráfico | 16 | 600 | 1,35 |
+| Título de vaga no painel, título de lista, estado vazio | 20 | 600 | 1,3 |
+| Título de página (Perfil, Análise), numeral de card | 28 | 600 | 1,2 (título de página com `letter-spacing: -0.01em`) |
+| Numeral do selo de nota | 28 (20 no selo compacto) | 600 | 1,1 |
+
+Nenhum texto abaixo de 13px. Nenhum texto em caixa alta. Marca "Profile Match" 16/600.
+
+Forma e espaço:
+- Raios: 8 (cards, botões, campos, selo de nota), 6 (opção ativa do segmented), 4 (topo das barras de gráfico), 3 (barra de progresso de critério), 999 (chips), 12 só nos cantos de cima da folha de filtros mobile.
+- Espaçamentos usados (px): 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 40, 56, 64. Não inventar outros.
+- Bordas de 1px `--line` em vez de sombra. **Sem sombras**, exceto uma: a folha de filtros mobile pode ter `box-shadow: 0 -8px 24px rgba(28,28,26,.12)`. Estado ativo do segmented usa borda, não `inset box-shadow` (correção do mockup).
+- Foco: `outline: 2px solid var(--green); outline-offset: 2px` em todo elemento focável (`-2px` na linha de vaga).
+- Movimento: só `transform`/`opacity`/`visibility` da folha (200ms) e o pulso do carregando (1,2s). `prefers-reduced-motion: reduce` desliga todos.
+
+Layout:
+- Barra superior sticky, 56px no desktop, fundo `--surface`, borda inferior `--line`. Conteúdo até 1440px, padding lateral 32px (16px abaixo de 1024). Marca à esquerda, abas Vagas, Perfil, Análise com 40px de gap.
+- Aba: 14/500, `--muted`, padding 0 14px, borda inferior 2px transparente; hover `--text`; ativa (`aria-current="page"`) `--green` com borda inferior `--green`. Abaixo de 1024: marca em linha própria de 48px, abas em linha de 44px com `flex: 1` cada.
+- `main`: padding 28px 32px 64px (16px 16px 56px abaixo de 1024).
+- **Breakpoints:** 1024px separa desktop de mobile/tablet para barra superior, Perfil e Análise. A tela Vagas tem um segundo corte em 1280px (correção: com 3 colunas a 1024px a lista ficaria com 232px).
+  - `>= 1280`: 3 colunas `260px | minmax(0,1fr) | 420px`, gap 24.
+  - `1024 a 1279`: 2 colunas `240px | minmax(0,1fr)`, gap 24; o detalhe abre em tela cheia (padrão mobile).
+  - `< 1024`: coluna única; filtros viram folha de baixo; detalhe em tela cheia.
+
+## 3. Componentes
+
+### 3.1 Selo de nota
+
+Bloco com número e palavra. A palavra é obrigatória sempre (nunca só cor).
+
+| Estado | Regra | Fundo | Texto | Palavra |
+| --- | --- | --- | --- | --- |
+| Ótima | nota >= 80 | `--green-soft` | `--green` | "Ótima" |
+| Boa | 60 a 79 | `--amber-soft` | `--amber` | "Boa" |
+| Fraca | < 60 | `--gray-soft` | `--muted` | "Fraca" |
+| Em análise | `score === null` | transparente, borda 1px tracejada `--graphic-gray` | `--muted` | "Em análise" (sem número) |
+
+Medidas: lista desktop 84x68 (número 28/600, palavra 13/500, 3px entre eles, centralizado); lista tablet (<1024 e >= 640) 72x64; painel de detalhe 96x80. **Selo compacto** (lista abaixo de 640px, ver 3.2): altura 32, padding 0 12, raio 8, número 20/600 e palavra 13/500 lado a lado com 6px de gap. Sem hover, sem foco (não é interativo).
+
+### 3.2 Linha de vaga
+
+É um `<button>` de largura total dentro de `<ul class="card">`, divisória `--line` entre linhas. Estados: hover fundo `--hover`; selecionada (`aria-current="true"`) fundo `--green-tint` e filete de 3px `--green` na esquerda; foco visível com outline interno; sem estado desabilitado.
+
+Desktop e tablet largo (>= 640px): padding 16px 20px, gap 16, conteúdo à esquerda e selo de nota à direita (centralizado na vertical). Conteúdo, de cima para baixo:
+1. "Melhor combinação" (13/600 `--green`, 2px de margem inferior). Só na primeira linha, só quando a ordem é "Melhor nota" e a nota é >= 60.
+2. Título 16/500, linha 1,35, **sem corte**: sem `line-clamp`, sem `text-overflow: ellipsis`, `overflow-wrap: anywhere`.
+3. Meta, 13px `--muted`, 4px abaixo: `Empresa · Local` e, no mesmo fluxo, ` · ` seguido do grupo `[Nova] há 9 horas` com `white-space: nowrap`. Local nulo vira "Local não informado". **A fonte da vaga não aparece** (o `Job` não a expõe). Nada se repete na meta (correção: o mockup mostrava "Remote · Remotive").
+4. Chips das tecnologias suas que a vaga cita, 10px abaixo.
+
+Mobile (< 640px, correção para título nunca cortado): o selo sai da coluna lateral e vira linha de topo, para o título ocupar a largura inteira. Padding 14px 16px. De cima para baixo:
+1. "Melhor combinação" (mesma regra) em linha própria.
+2. Linha de topo: selo compacto à esquerda, depois grupo `[Nova] há 9 horas` (gap 12). Cabe em 294px (92 + 12 + 56 + 90 aproximados).
+3. Título 16/500 em largura total (294px a 360px de viewport, 324px a 390px). Quebra livre, sem limite de linhas. Estimativa: ~35 caracteres por linha, o título mais longo da fixture (`fx-003`, 92 caracteres) usa 3 linhas.
+4. Meta `Empresa · Local` (sem Nova nem tempo, que estão na linha de topo).
+5. Chips.
+
+Selo **Nova**: aparece quando `firstSeenAt` tem menos de 24h. Altura 22, padding 0 8, raio 4, fundo `--green-soft`, texto 13/600 `--green`. **Separado** do tempo relativo, que é texto 13px `--muted` ao lado.
+
+Tempo relativo (a partir de `firstSeenAt`): menos de 1h, "há poucos minutos"; 1h a 23h, "há 1 hora", "há N horas"; 1 a 30 dias, "há 1 dia", "há N dias"; acima, "há mais de 30 dias". Nunca "agora há pouco". No elemento `<time datetime>`.
+
+Chips da linha: altura 26, padding 0 10, raio 999, fundo `--gray-soft`, texto 13px `--text`, `max-width: 140px` com reticências só dentro do chip (nome de tecnologia, não título). Linha de chips sempre **sem quebra** (`flex-wrap: nowrap`), 6px de gap, e o contador "+N" (13px `--muted`, sem fundo, padding 0 2) fica **na mesma linha**, nunca sozinho. Limite fixo de chips visíveis para isso caber: **3 chips a partir de 640px, 2 chips abaixo de 640px**; o restante vira "+N". Largura de verificação: dois chips longos ("TypeScript" + "PostgreSQL", ~90px cada) + "+3" somam ~230px, menos que 254px (viewport 320). Três chips + "+N" somam ~316px, menos que os 348px da coluna de texto a 1280px.
+
+Fonte dos chips: item `stack` do `scoreBreakdown`, `detail` no formato `"N/M techs: a, b"` (ver 4.4). Sem acertos: texto "Nenhuma das suas tecnologias" em 13px `--muted`, sem fundo. Perfil sem tecnologias (item `stack` ausente) ou vaga em análise: sem linha de chips.
+
+### 3.3 Painel de detalhe
+
+Desktop >= 1280: card sticky, `top: 84px`, `max-height: calc(100vh - 100px)`, rolagem interna, padding 24. Antes de escolher vaga: "Escolha uma vaga" (16, `--text`) e "Clique em uma vaga da lista para ver por que ela recebeu essa nota." (`--muted`), centralizado, padding 40 24. No desktop a primeira vaga da lista vem selecionada.
+
+Abaixo de 1280: tela cheia (`position: fixed; inset: 0`, fundo `--bg`, rolagem), aberta ao tocar numa linha. Topo sticky de 56px com "Voltar para a lista" (16/500 `--green`, ícone de seta de voltar em SVG de traço, 16px; é ícone de navegação, não decorativo), fundo `--surface`, borda inferior. Conteúdo em card (padding 20, margem 12). Botão "Ver vaga" fixo no rodapé (sticky bottom, 48px de altura, fundo `--bg`, borda superior). Esc e o botão Voltar fecham e devolvem o foco à linha. Ao abrir, foco no Voltar e `body` sem rolagem.
+
+Estrutura:
+1. Título 20/600 e meta 14px `--muted`: `Empresa · Local · há 9 horas` (sem fonte, sem repetição).
+2. Selo grande (96x80) e, ao lado (gap 16), a frase de conclusão: linha forte 16/600 e frase 14px.
+   - Linha forte por nível: Ótima "Combina muito com o seu perfil.", Boa "Combina em parte com o seu perfil.", Fraca "Combina pouco com o seu perfil."
+   - Frase: critérios com `score >= 0.75` e `weight > 0`: "Vai bem em tecnologias e remoto." Critérios com `score <= 0.34` e `weight > 0`: "Vai mal em senioridade." Juntar com "e", em minúsculas. Nenhum se destaca: "Nenhum critério se destaca."
+3. Seção "Por que essa nota" (14/600, borda superior `--line`, 24px de margem e 20px de padding acima, 14px abaixo do título). Um bloco por item do `scoreBreakdown` (1 a 4 itens; critérios ausentes não aparecem), 18px entre blocos:
+   - Linha: nome do critério (14/500) à esquerda, "32 de 40 pontos" (13px `--muted`) à direita.
+   - Barra de progresso: altura 6, raio 3, trilho `--gray-soft`, preenchimento `--green`, largura `round(score*100)%`, `role="img"` com `aria-label="80% de acerto"`. Margem vertical 7.
+   - Frase em português (14px) e, quando houver, subfrase (13px `--muted`, 2px acima). Textos na seção 4.4.
+   - Nomes: Tecnologias, Palavras-chave, Senioridade, Remoto.
+4. Total: linha com borda superior tracejada `--line-strong`, 14px de padding, "Nota final" e "92 de 100", 14/600.
+5. Botão primário "Ver vaga" (abre `url` em nova aba, `rel="noopener noreferrer"`, ícone de link externo 14px com texto oculto "(abre em nova aba)").
+
+Pontos por critério: `pontos_i = contribution_i / soma(weight) * 100`, `máximo_i = weight_i / soma(weight) * 100`, ambos arredondados pelo método do maior resto para que os pontos somem a nota e os máximos somem 100. Se `soma(weight) = 0`: nota 0 e frase "Todos os pesos estão zerados. Dê peso a pelo menos um critério no perfil."
+
+Vaga em análise: título e meta, selo "Em análise" (96x80) com "Ainda sem nota" (16/600) e "Estamos comparando esta vaga com o seu perfil. Volte em alguns minutos." Sem seção de critérios. Botão "Ver vaga" continua.
+
+### 3.4 Chips (campo de tags) e campo de tags
+
+Caixa de tags: `display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; min-height: 52px; border: 1px solid var(--graphic-gray); border-radius: 8px; background: var(--surface)`. Foco dentro (`:focus-within`): outline 2px `--green` com offset 1 e borda `--green`.
+
+Chip removível: altura 32, padding 0 4px 0 12px, fonte 14, fundo `--gray-soft`, raio 999. Botão "x" dentro: 28x28 (círculo, ícone SVG de 12px, traço 1,8, cor `--muted`), `aria-label="Remover typescript"`. Hover do botão: fundo `--chip-hover`, ícone `--text`. Foco do botão: outline padrão.
+- **Área de toque (correção):** desktop, o botão tem `::after` com `inset: -6px` (40x40 de área de clique). Abaixo de 1024: chip com altura 36, botão 36x36 e `::after` com `inset: -2px` (40x40), padding direito do chip 0. O gap de 8px entre chips impede sobreposição de áreas.
+
+Input: `flex: 1; min-width: 140px; height: 32px` (40px abaixo de 1024), sem borda, padding 0 6, placeholder "Digite e aperte Enter". Comportamento: Enter ou vírgula adiciona; texto com trim e **em minúsculas** (o backend normaliza assim, o que se vê é o que se salva); duplicado (sem diferenciar caixa) é ignorado; Backspace em campo vazio remove o último chip. Abaixo de 1024 aparece o botão secundário "Adicionar" dentro da caixa (altura 40), porque o teclado do celular nem sempre tem Enter.
+
+**Grafia dos termos (exibição x valor):** no campo de tecnologias o chip mostra a grafia oficial de tecnologia conhecida (mapa em `src/lib/format.ts`: "typescript" aparece como "TypeScript"), mas o valor guardado, enviado e filtrado segue em minúsculas. Termo fora do mapa aparece como veio. No campo de palavras-chave o chip mostra exatamente o que foi digitado e salvo (minúsculas), sem mapa.
+
+### 3.5 Segmented control
+
+Container `inline-flex`, fundo `--gray-soft`, raio 8, padding 3, gap 2. É um `radiogroup` com `<input type="radio">` sobreposto invisível. Opção: altura 40 (44 abaixo de 1024, para cumprir o §8), padding 0 14, raio 6, 14/500 `--muted`, borda 1px transparente, sem quebra. Hover (não ativa): texto `--text`. **Ativa:** fundo `--surface`, borda 1px `--line`, texto `--green`, peso 600 (sem sombra). Foco: outline 2px `--green` offset 1 na opção. Desabilitado: opacidade 0,5 e cursor `not-allowed`.
+Variante grande (Perfil): altura 40, padding 0 20; abaixo de 1024 ocupa a largura toda, opções `flex: 1`, centralizadas, altura 44, padding 0 8. Teclado: setas navegam (nativo do radio).
+
+### 3.6 Slider
+
+`<input type="range">` com `appearance: none` e estilo próprio:
+- Trilho: altura 6, raio 3, `--line-strong`; parte preenchida `--green`.
+- **Polegar (correção):** círculo de 24px, fundo `--green`, borda 3px `--surface` (sem sombra), igual em WebKit e Firefox.
+- **Área de toque (correção):** o `input` tem altura 40 no desktop e 44 abaixo de 1024 (a área inteira é arrastável).
+- Foco: outline 2px `--green` offset 2 no polegar (`:focus-visible`). Hover: polegar `--green-hover`. Desabilitado: opacidade 0,5, polegar `--graphic-gray`.
+- Valor acessível: `aria-valuetext` em português ("Nota mínima 60", "Tecnologias 40%").
+- Nota mínima: 0 a 100, passo 5, rótulo de escala "0", "50", "100" (13px `--muted`) embaixo.
+- Pesos: 0 a 10, passo 0,5 (o backend usa padrão 5/2/2/1 e a nota é relativa: multiplicar todos os pesos por uma constante não muda nenhuma nota). Se um peso carregado ficar acima de 10 ou fora do passo, reescalar proporcionalmente, arredondar ao 0,5 mais próximo e mostrar a barra de salvar com "Ajustamos a escala dos pesos. Salve para aplicar."
+
+### 3.7 Botões
+
+Altura 40 (44 abaixo de 1024, 48 para botão de largura total em folha ou rodapé), padding 0 16, raio 8, 14/500, gap 8 entre texto e ícone, `text-decoration: none`.
+- Secundário: fundo `--surface`, borda 1px `--line`, texto `--text`. Hover: fundo `--hover`, borda `--hover-line`.
+- Primário: fundo `--green`, borda `--green`, texto branco (6,4:1). Hover: `--green-hover`.
+- Link (texto): fundo nenhum, `--green`, 500, sublinhado com offset 3px (ex.: "Editar perfil").
+- Foco: outline padrão. Ativo (pressionado): igual ao hover. Desabilitado: fundo `--gray-soft`, texto `--muted`, borda `--line`, cursor `not-allowed`; durante salvar o primário mostra "Salvando" e fica desabilitado.
+
+### 3.8 Cards de número (Análise)
+
+Card `--surface`, borda `--line`, raio 8, padding 20 (16 abaixo de 1024). Rótulo 14px `--muted`; valor 28/600 (4px abaixo); contexto 13px `--muted` (4px abaixo, nunca vazio: número sempre com contexto). Grade de 4 colunas com gap 16 (2 colunas, gap 12, abaixo de 1024). Não interativos.
+
+### 3.9 Gráficos de barra (feitos à mão, CSS)
+
+Card padding 24 (20 abaixo de 1024). Título 16/600, linha 1,35 (frase com a conclusão); subtítulo 13px `--muted`. Área das barras: altura 190, 20px abaixo do subtítulo, borda inferior 1px `--line-strong`, barras alinhadas embaixo com gap 10 (6 abaixo de 1024). Cada coluna: valor acima da barra (13/500, 4px de margem, altura 20), barra de 100% da largura da coluna com raio `4px 4px 0 0`, altura proporcional ao máximo com teto de 150px; barra com valor > 0 tem no mínimo 4px; valor 0 mostra uma linha de 2px (faixas) ou nada (dias). Eixo embaixo, 13px `--muted`, centralizado, 6px de margem.
+- Faixas de nota: 5 barras (0 a 19, 20 a 39, 40 a 59, 60 a 79, 80 a 100). Cores: três primeiras `--graphic-gray`, quarta `--amber-graphic`, quinta `--green`. Abaixo do eixo, legenda de grupos com fio de 2px na cor do grupo: "Fraca" (3 colunas), "Boa", "Ótima", 13/500.
+- Dias: 14 barras `--green`. Rótulo do eixo é o dia do mês; a última é "hoje" **somente se** a data UTC dela for a data UTC atual (as datas de `byDay` são UTC, sem conversão de fuso). Abaixo de 400px mostrar só um rótulo a cada dois dias, mais "hoje".
+- Acessibilidade: o contêiner das barras é `role="img"` com `aria-label` em português listando os valores ("faixa 0 a 19: 7 vagas; ..."). Cor nunca é a única informação: o valor está escrito acima de cada barra.
+- Grade: 2 colunas (`1fr 1fr`, gap 16) no desktop; 1 coluna abaixo de 1024.
+
+### 3.10 Tabela
+
+Card padding 24 (20 abaixo de 1024), título 16/600. `table` de largura total, `border-collapse: collapse`, 12px abaixo do título. `th`: 13/500 `--muted`; `th` e `td` com padding 12px 8px (12px 4px abaixo de 1024), alinhados à direita, primeira coluna à esquerda sem padding esquerdo e com `td` 500; divisória `--line` entre linhas, a última sem. Cabeçalho com `scope="col"`. Sem hover. Colunas: Fonte, Vagas, % do total.
+
+### 3.11 Barra de salvar (Perfil)
+
+Fixa embaixo (`position: fixed; left:0; right:0; bottom:0; z-index: 30`), fundo `--surface`, borda superior `--line`, padding 12px 32px (12px 16px abaixo de 1024). Conteúdo até 720px, centralizado: mensagem à esquerda (14/500) e botões "Descartar" (secundário) e "Salvar alterações" (primário) à direita, gap 8. Abaixo de 1024: mensagem em cima, botões embaixo em linha, `flex: 1` cada, altura 44, gap 10.
+- Aparece só quando o rascunho difere do perfil salvo (compare por valor). `role="status"`.
+- Mensagem sujo: "Você tem alterações não salvas." Salvando: "Salvando" com botões desabilitados. Sucesso: "Salvo. 42 vagas recalculadas." em `--green`, botões somem, a barra some após 3,5s. Erro: "Não foi possível salvar. Suas alterações continuam aqui, tente de novo." em `--red`, com `role="alert"` e botões de volta.
+- A página reserva 88px de espaço no fim (120px abaixo de 1024) para a barra não cobrir o último card.
+- Ao salvar: enviar o perfil inteiro, **com o `matching` carregado devolvido sem mudar** (o backend preenche `matching` com padrão se ele faltar, o que sobrescreveria ajustes do usuário). Depois do sucesso, substituir o rascunho pelo perfil devolvido na resposta do PUT.
+- "Descartar" volta o rascunho ao perfil salvo.
+
+### 3.12 Estado vazio
+
+Card centralizado, padding 56px 24px. Título 20/600, 1,3. Frase 16px `--muted`, `max-width: 400px`, margem 8px 0 20px. Botão primário opcional. Sempre diz o que aconteceu e o que fazer (textos em 5).
+
+### 3.13 Filtros (Vagas)
+
+Card `--surface`, padding 20, sticky `top: 84px` (>= 1024). Grupos separados por borda superior `--line` com 24px de margem e padding. Título do grupo 14/600, 4px abaixo; ajuda 13px `--muted`, 8px acima.
+- **Nota mínima:** slider (3.6), 0 a 100, passo 5, padrão 60. Texto abaixo (14px): "Mostrando vagas com nota 60 ou mais". Em 0: "Mostrando vagas de qualquer nota, inclusive as em análise" e o parâmetro `minScore` **não é enviado** (a API com `minScore=0` descarta vagas sem nota). Acima de 0 e com vagas em análise: ajuda "3 vagas ainda em análise ficam de fora." (em análise = `total` menos a soma de `byScoreBucket`).
+- **Fonte:** lista de rádios ("Todas" e uma por fonte de `bySource`, nome amigável por tabela local: remotive "Remotive", weworkremotely "We Work Remotely", greenhouse "Greenhouse"; fonte desconhecida usa o slug com a primeira letra maiúscula). Cada rádio: altura mínima 40 (44 abaixo de 1024), padding 0 8, raio 6, hover `--hover`, rádio de 16px `accent-color: var(--green)`. **Sem contagem por fonte** ao lado: o número de `bySource` é o total coletado e contradiria a contagem da lista filtrada.
+- **Tecnologia:** `<select>` altura 40 (44 abaixo de 1024), borda `--graphic-gray`, raio 8, opções vindas de `profile.stack` ("Qualquer tecnologia" primeira). Ajuda: "Só vagas que citam a tecnologia no título ou na descrição." O filtro é feito pela API (`stack`).
+- Rodapé: "As notas usam o seu perfil. Editar perfil" (13px `--muted`, link para a aba Perfil).
+- Abaixo de 1024: o card vira folha de baixo (`position: fixed`, `max-height: 88vh`, raio `12px 12px 0 0`, `transform: translateY(100%)` fechada, 200ms) com cabeçalho "Filtros" (20/600) e botão "Fechar", e rodapé fixo com botão primário de 48px "Ver 8 vagas" (a contagem da lista). `--scrim` atrás. Esc, Fechar, rodapé e toque no fundo fecham e devolvem o foco ao botão "Filtros". Rodapé de perfil oculto na folha.
+- Barra mobile acima da lista: botão "Filtros" (44px, "Filtros (2)" com o número de filtros fora do padrão) e resumo 13px `--muted` ("Nota 60 ou mais").
+
+## 4. Regras por tela
+
+### 4.1 Vagas
+
+Cabeçalho da lista: à esquerda título 20/600 ("8 vagas", "1 vaga") e linha 14px `--muted` com números em `--text` 600: "3 novas nas últimas 24 horas · 4 ótimas" (ou "Nenhuma nova nas últimas 24 horas"; sem resultado: "Sem resultados com os filtros atuais"). À direita, segmented "Melhor nota" | "Mais recentes" (padrão Melhor nota). **Ordenação:** "Melhor nota" é a ordem da API (nota decrescente, sem nota por último). "Mais recentes" ordena no cliente por `firstSeenAt` decrescente, sobre as vagas carregadas.
+
+Dados: `getJobs({ pageSize: 100, minScore, source, stack })`, página 1. Se `total` for maior que o carregado, rodapé da lista em 13px `--muted`: "Mostrando as 100 primeiras de 230 vagas. Aumente a nota mínima para ver as melhores." (a ordem "Mais recentes" vale só para as carregadas).
+
+Desktop >= 1280: filtros, lista e detalhe visíveis; a primeira vaga vem selecionada; ao mudar filtro e a selecionada sair da lista, seleciona a primeira. Mobile e tablet: sem seleção inicial; tocar abre o detalhe em tela cheia.
+
+**Carregando:** o cabeçalho mostra "Buscando vagas" (14px `--muted`) no lugar do resumo. A lista mostra 5 linhas esqueleto (card com divisórias; por linha: bloco de título 60% de largura e 16px de altura, bloco de meta 40% e 13px, selo `--gray-soft` do tamanho do selo real), blocos `--gray-soft` com raio 4, pulso de opacidade 1 para 0,5 em 1,2s (sem gradiente). `role="status"` com texto oculto "Carregando as vagas". Painel: vazio com o mesmo esqueleto de título e selo. Se passar de 3 segundos: linha "Está demorando mais que o normal. Continuamos tentando." sob o cabeçalho.
+
+**Erro:** card de estado vazio com filete esquerdo de 3px `--red` (sem fundo vermelho): título "Não conseguimos carregar as vagas", frase "A API não respondeu. Confira se ela está no ar e tente de novo.", botão primário "Tentar de novo". `role="alert"`. Nunca mostrar mensagem técnica nem código HTTP.
+
+**Vazio:**
+- Nada coletado ainda (sem filtros e `total` 0): "Ainda não há vagas coletadas" / "As vagas aparecem aqui depois da primeira coleta. Confira se a coleta está rodando." Sem botão. Filtros e painel ocultos.
+- Nota mínima maior que a melhor nota disponível: "Nenhuma vaga com nota 80 ou mais" (com fonte/tecnologia: "Nenhuma vaga do Remotive com Docker com nota 80 ou mais") / "Tente baixar a nota mínima. A melhor nota hoje é 76." / botão "Mostrar vagas com nota 75 ou mais" (arredonda a melhor nota para baixo ao múltiplo de 5). A melhor nota vem de uma segunda consulta sem `minScore` (`pageSize` 1, ordem da API).
+- Outros casos de filtro: "Nenhuma vaga com esses filtros" / "Tire algum filtro para ver mais vagas." / "Limpar filtros" (volta nota 60, sem fonte, sem tecnologia).
+
+### 4.2 Perfil
+
+Coluna única de 720px centralizada. Cabeçalho: "Seu perfil" (28/600) e "Diga o que você procura. A nota de cada vaga é calculada com base nisso." (16px `--muted`). Seções em cards (padding 24, 20 abaixo de 1024), 16px entre eles, 24px abaixo do cabeçalho; título 16/600, ajuda 14px `--muted` (2px abaixo do título, 14px acima do campo). Ordem e textos de ajuda:
+1. **Tecnologias que você usa** (campo de tags, `profile.stack`): "Vagas que citam essas tecnologias ganham pontos. Quanto mais batem, melhor a nota." Vazio: acrescenta "Sem tecnologias, este critério não entra na nota."
+2. **Palavras-chave** (campo de tags, `profile.keywords`): "Termos que descrevem o trabalho que você quer, como backend ou api. Aparecer no texto da vaga dá pontos." Vazio: acrescenta "Sem palavras-chave, este critério não entra na nota."
+3. **Senioridade** (segmented grande: Júnior, Pleno, Sênior, Qualquer): "O nível que você procura. Vagas para outro nível perdem os pontos deste critério." "Qualquer" grava `null` e o critério sai da nota.
+4. **Trabalho remoto** (segmented grande: Remoto, Presencial; grava `remote` verdadeiro ou falso): "Vagas do outro tipo perdem os pontos deste critério." Correção: o mockup oferecia "Tanto faz", mas o backend dá 1 ponto só quando a vaga é do mesmo tipo do perfil; `false` significa presencial e derruba vagas remotas.
+5. **O que pesa mais na nota**: "Mova os controles para dar mais importância a um critério. Os pesos são relativos: o total sempre vira 100%." Quatro linhas (Tecnologias, Palavras-chave, Senioridade, Trabalho remoto), 22px entre elas: rótulo 14/500 à esquerda e porcentagem 16/600 à direita; slider (3.6, 0 a 10, passo 0,5); nota 13px `--muted`: "Vale 40% da nota. Quanto mais das suas tecnologias a vaga cita, mais pontos." Peso 0: "Ignorado: não muda a nota." Porcentagem = peso dividido pela soma dos pesos dos critérios **aplicáveis**, arredondada pelo maior resto para somar 100. Critério não aplicável (sem tecnologias, sem palavras-chave, senioridade "Qualquer"): slider desabilitado e nota "Sem tecnologias no perfil, este critério não entra na nota." (variações análogas).
+
+Textos de apoio dos pesos: Tecnologias "Quanto mais das suas tecnologias a vaga cita, mais pontos."; Palavras-chave "Premia vagas que falam do trabalho que você procura."; Senioridade "Premia vagas para o seu nível e tira pontos das de outro nível."; Trabalho remoto "Premia vagas do tipo de trabalho que você escolheu."
+
+**Fora da interface:** "Termos a evitar" (é plano futuro) e `matching` (limiar de busca, termos de senioridade, termos de remoto). O `matching` é carregado e devolvido no PUT sem alteração.
+
+**Carregando:** o cabeçalho aparece; cada card mostra esqueleto (título 40% de largura e campo de 52px em `--gray-soft`), mesmo pulso; `role="status"` "Carregando o seu perfil". **Erro de carga:** estado de erro (4.1) com "Não conseguimos carregar o seu perfil" / "A API não respondeu. Confira se ela está no ar e tente de novo." / "Tentar de novo". **Erro ao salvar:** na barra de salvar (3.11). O rascunho persiste ao trocar de aba.
+
+### 4.3 Análise
+
+Largura máxima 1040px, centralizada. Cabeçalho "Análise" (28/600) e "Um retrato das vagas que já foram coletadas." (16px `--muted`). Todos os dados vêm de `/stats`.
+
+Cards (4, 3.8):
+1. **Vagas coletadas:** `total`. Contexto: "2 chegaram hoje, 3 em análise." (hoje = a última data de `byDay` se for a data UTC atual; em análise = `total` menos soma de `byScoreBucket`; omitir a parte que for zero).
+2. **Vagas ótimas:** bucket `80-100`. Contexto: "Nota 80 ou mais, 10% das vagas com nota."
+3. **Vagas boas:** bucket `60-79`. Contexto: "Nota entre 60 e 79, 10% das vagas com nota."
+4. **Avisos enviados:** `notified`. Contexto: "Vagas que já geraram um aviso para você."
+Não há card de nota média (não existe no `/stats`).
+
+Gráficos (3.9), 2 colunas:
+- **Distribuição por faixa**, título pela regra: faixa mais cheia com mais da metade das vagas com nota: "A maioria das vagas fica entre 20 e 39"; senão "A faixa mais comum é de 20 a 39, com 13 de 39 vagas". Sem vagas com nota: "Ainda não há vagas com nota". Subtítulo "Quantas vagas há em cada faixa de nota."
+- **Vagas por dia:** `byDay` é esparso (só dias com vaga) e em datas UTC; a UI **preenche com zero** os 14 dias que terminam na data UTC atual. Título "Chegaram 42 vagas nos últimos 14 dias"; subtítulo "Cerca de 3 por dia. Hoje: 2." (média com uma casa decimal e vírgula, sem ",0"; hoje zero: "Hoje: nenhuma.").
+
+Tabela (3.10) "por fonte": colunas Fonte, Vagas, % do total, linhas em ordem decrescente de vagas, nome amigável da fonte (tabela local de 3.13). Título com a conclusão: "Greenhouse concentra 45% das vagas coletadas"; fonte única: "Todas as vagas vêm do Greenhouse". Não há "ótimas por fonte", "melhor nota por fonte" nem nota média por fonte: a API não entrega.
+
+**Carregando:** cards e gráficos como esqueleto (cards com valor de 28px em bloco, gráficos com área de 190px), pulso, `role="status"` "Carregando a análise". **Erro:** "Não conseguimos carregar a análise" / "A API não respondeu. Confira se ela está no ar e tente de novo." / "Tentar de novo". **Vazio** (`total` 0): "Ainda não há dados para analisar" / "Os gráficos aparecem depois que as primeiras vagas forem coletadas." sem cards nem gráficos.
+
+### 4.4 Do dado do backend para frase em português
+
+Nunca mostrar o `detail` cru, o nome do critério em inglês, "techs", "n/d" ou "perfil:". Parsear com expressões regulares e, se não casar, usar a frase de fallback.
+
+**stack:** `^(\d+)/(\d+) techs(?:: (.+))?$`. `n` = acertos, `N` = total, lista = split por ", ". Faltam = `profile.stack` menos os encontrados (sem diferenciar caixa). Tecnologias aparecem com a grafia oficial (mapa em `src/lib/format.ts`, ex.: "typescript" vira "TypeScript"; termo fora do mapa aparece como veio) e palavras-chave aparecem como foram salvas (minúsculas).
+- n = 0: "Nenhuma das N tecnologias do seu perfil aparece na vaga."
+- 0 < n < N: "A vaga cita n das N tecnologias do seu perfil: a, b." e subfrase "Não aparecem: c, d."
+- n = N: "A vaga cita todas as N tecnologias do seu perfil: a, b, c." (N = 1: "A vaga cita a tecnologia do seu perfil: a.")
+- Fallback: "A vaga atende X% deste critério." com X = `round(score*100)`.
+
+**keywords:** `^(\d+)/(\d+) keywords(?:: (.+))?$`. Mesmas três frases, trocando "tecnologias" por "palavras-chave" e "A vaga cita" por "A vaga menciona" ("Nenhuma das 3 palavras-chave do seu perfil aparece na vaga.", "A vaga menciona 2 das 3 palavras-chave do seu perfil: backend, api." "Não aparecem: microservices."). As palavras-chave aparecem como foram salvas (sem o mapa de grafia das tecnologias).
+
+**seniority:** `^perfil: (junior|mid|senior); vaga: (junior|mid|senior|n/d)$`. Nomes: junior "Júnior", mid "Pleno", senior "Sênior".
+- Iguais: "A vaga é para Sênior, o nível que você procura."
+- Diferentes: "A vaga é para Pleno; você busca Sênior."
+- Vaga n/d: "A vaga não informa o nível, então vale metade deste critério." (usar "metade" quando `score` for 0,5; senão "vale X% deste critério").
+- Fallback: como em stack.
+
+**remote:** `^perfil: (remoto|presencial); vaga: (remoto|presencial/n-d)$`.
+- Perfil remoto, vaga remoto: "A vaga é remota, como você prefere."
+- Perfil remoto, vaga presencial/n-d: "A vaga não diz que é remota."
+- Perfil presencial, vaga presencial/n-d: "A vaga não indica trabalho remoto, como você prefere."
+- Perfil presencial, vaga remoto: "A vaga é remota; você prefere presencial."
+- Fallback: como em stack.
+
+Sem `profile` carregado (para calcular "Faltam"): omitir a subfrase.
+
+## 5. Textos
+
+- Tom direto e humano, português do Brasil, segunda pessoa ("você"), frases curtas, sem jargão de sistema. Verbo no começo dos botões ("Salvar alterações", "Ver vaga", "Tentar de novo", "Limpar filtros").
+- Número sempre com contexto: nunca "42" sozinho; sempre "42 vagas", "nota 80 ou mais", "92 de 100", "32 de 40 pontos".
+- Título de gráfico e de tabela é frase com a conclusão, calculada dos dados (4.3).
+- Explicação da nota em português, pelas regras de 4.4. Palavras da nota: Ótima, Boa, Fraca, Em análise.
+- Erro e vazio: uma frase do que aconteceu e uma do que fazer.
+- **Proibidos em qualquer texto de interface:** travessão (U+2014), meia-risca (U+2013), emoji, setas decorativas (as únicas setas permitidas são o ícone de voltar e o de link externo, ambos SVG de traço e com função). Use ponto, vírgula, dois-pontos ou "a" ("de 60 a 79").
+- Dados vindos da API (título, empresa, local) aparecem como chegam, mesmo em inglês. Todo texto escrito pela interface é em português.
+
+## 6. Restrições de dados
+
+`Job` expõe apenas `id`, `title`, `company`, `url`, `location`, `score`, `scoreBreakdown`, `firstSeenAt`, `notifiedAt`.
+- Sem fonte e sem lista de tecnologias na vaga. As tecnologias vêm do item `stack` do `scoreBreakdown` (4.4).
+- Sem senioridade, remoto ou palavras detectadas além do que o `detail` informa.
+- `score` e `scoreBreakdown` nulos significam "em análise" (o pipeline ainda não pontuou). Salvar o perfil re-pontua todas as vagas, inclusive essas; depois do PUT elas passam a ter nota.
+- `scoreBreakdown` tem de 1 a 4 itens: `stack` some com perfil sem tecnologias, `keywords` com perfil sem palavras-chave, `seniority` com senioridade "Qualquer". `remote` sempre existe.
+- "Nova" = `firstSeenAt` há menos de 24h (relógio do navegador).
+- `/stats` entrega `total`, `notified`, `byScoreBucket`, `bySource` (só contagem, por slug), `byDay` (esparso, datas UTC). Nada de nota média nem de nota por fonte.
+- Filtro de fonte usa `source` (slug); a lista de fontes vem de `bySource`. `GET /sources` existe, mas exigiria mudar `src/api.ts`; não é usado.
+- `PUT /profile` devolve `{ profile, rescored }`; termos voltam normalizados (trim e minúsculas).
+
+## 7. Proibições (o reviewer pode grepar)
+
+- Fonte Inter. Qualquer fonte que não seja IBM Plex Sans (e `system-ui` como fallback).
+- Gradientes (`linear-gradient`, `radial-gradient`, `conic-gradient`).
+- `backdrop-filter` e `filter: blur`.
+- `box-shadow` e `drop-shadow`, exceto a folha de filtros mobile (3.2 de Forma e espaço) e nenhum outro lugar.
+- Índigo e violeta (qualquer cor com matiz entre 240 e 290 graus).
+- `recharts` e qualquer biblioteca de gráfico.
+- Kit de UI (MUI, Chakra, Radix, shadcn, Ant, Mantine) e Tailwind.
+- Travessão (U+2014) e meia-risca (U+2013) em strings de interface.
+- Emoji.
+- Texto de backend em inglês na interface: `detail` cru, "techs", "keywords", "perfil:", "n/d", mensagens de erro da API, slug de fonte.
+- Hex fora de `src/styles/tokens.css`. Única exceção: `public/favicon.svg`, que é um arquivo estático e não lê variáveis CSS.
+- `line-clamp` e `text-overflow: ellipsis` em título de vaga.
+- Nota sem a palavra correspondente.
+- Campos "Termos a evitar" ou "Nota média".
+
+## 8. Acessibilidade mínima
+
+- `lang="pt-BR"` no `html`; um `h1` por tela; seções com `aria-label` ou título.
+- Contraste de texto >= 4,5:1 (os pares dos tokens acima já cumprem); componentes e bordas de campo >= 3:1.
+- Foco visível em tudo que é interativo (2px `--green`, offset 2). Ordem de tab segue a ordem visual. Sem armadilha de foco, exceto a folha de filtros e o detalhe em tela cheia, que devolvem o foco ao fechar (Esc fecha).
+- Áreas de toque: botões, rádios, abas e linhas >= 44px abaixo de 1024 (>= 40px no desktop); "x" dos chips e sliders >= 40px de área clicável (3.4 e 3.6).
+- Rótulos programáticos em todo campo (`<label for>` ou `aria-labelledby`); `aria-describedby` nos sliders; grupos de rádio com `role="radiogroup"` e nome.
+- Mensagens dinâmicas: `role="status"` (salvo, carregando) e `role="alert"` (erro).
+- Gráficos com `role="img"` e `aria-label` descritivo; valores escritos na tela.
+- Nota nunca só por cor: sempre número e palavra.
+- Zoom de 200% sem rolagem horizontal; viewport sem `user-scalable=no`.
+- `prefers-reduced-motion: reduce` desliga transições e o pulso.
+
+## 9. Como verificar
+
+Viewports: 360, 390, 1024, 1280, 1440. Dados: a fixture (`npm run shots`).
+- A 360px, `fx-003` (92 caracteres) e `fx-041` (88 caracteres) aparecem inteiros (elemento com `scrollHeight == clientHeight`, sem reticências); o selo está na linha de topo; os chips estão numa linha só com "+N" junto.
+- A 1024px a lista tem pelo menos 480px de largura e o detalhe abre em tela cheia; a 1280px aparecem 3 colunas.
+- Linha de vaga: sem fonte, com selo "Nova" separado do tempo ("há poucos minutos" para a vaga mais nova da fixture), sem repetição na meta.
+- Detalhe: 4 critérios com frase em português; nenhuma palavra em inglês vinda do `detail`.
+- Perfil: sem "Termos a evitar", "Tanto faz" nem "Qualquer" no remoto; "Qualquer" na senioridade; sliders de 0 a 10; "x" e polegar com área >= 40px.
+- Análise: 4 cards (sem nota média), tabela com Fonte, Vagas, % do total; 14 barras de dia com zeros preenchidos.
+- Estados vazio, erro, carregando e lento (modos `empty`, `error`, `slow` da fixture) nas três telas.
+- `grep` da lista de proibições (seção 7) sem ocorrências em `src/`.
