@@ -39,8 +39,6 @@ const DEFAULT_REMOTE_TERMS = [
   'home office',
   'home-office',
   'distributed',
-  'híbrido',
-  'hybrid',
 ];
 const DEFAULT_MATCHING = {
   fuzzyThreshold: 0.3,
