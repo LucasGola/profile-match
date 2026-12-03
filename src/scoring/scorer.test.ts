@@ -50,6 +50,14 @@ describe('detectRemote', () => {
   it('não marca remoto quando não indicado', () => {
     expect(detectRemote('Backend Engineer, São Paulo office')).toBe(false);
   });
+  it('não conta vaga híbrida como remota', () => {
+    expect(detectRemote('Belo Horizonte, MG (híbrido)')).toBe(false);
+    expect(detectRemote('Backend Engineer — Hybrid')).toBe(false);
+  });
+  it('conta como remota quando remoto é mencionado, mesmo com híbrido', () => {
+    expect(detectRemote('Backend Engineer — Remote')).toBe(true);
+    expect(detectRemote('Remote or hybrid')).toBe(true);
+  });
   it('aceita termos de remoto customizados', () => {
     expect(detectRemote('Vaga em teletrabalho', ['teletrabalho'])).toBe(true);
     expect(detectRemote('Vaga em teletrabalho')).toBe(false);

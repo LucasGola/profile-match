@@ -43,6 +43,10 @@ export const DEFAULT_SENIORITY_TERMS: SeniorityTerms = {
   junior: ['junior', 'júnior', 'jr', 'intern', 'trainee', 'estágio', 'estagi'],
 };
 
+/**
+ * Híbrido fica de fora de propósito: exige presença no escritório, então não é
+ * remoto. "Remote or hybrid" continua remoto pela menção explícita a "remote".
+ */
 export const DEFAULT_REMOTE_TERMS: string[] = [
   'remote',
   'remoto',
@@ -51,8 +55,6 @@ export const DEFAULT_REMOTE_TERMS: string[] = [
   'home office',
   'home-office',
   'distributed',
-  'híbrido',
-  'hybrid',
 ];
 
 export const DEFAULT_MATCHING: MatchingConfig = {
