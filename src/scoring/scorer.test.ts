@@ -23,6 +23,37 @@ describe('matchTerms', () => {
     expect(matchTerms(['kubernetz'], 'we use kubernetes', 0.3)).toEqual(['kubernetz']);
     expect(matchTerms(['kubernetz'], 'we use kubernetes', 0)).toEqual([]);
   });
+
+  it('casa palavra-chave acentuada ("integração") com ou sem acento no texto', () => {
+    expect(matchTerms(['integração'], 'Integração de sistemas')).toEqual(['integração']);
+    expect(matchTerms(['integração'], 'integracao de sistemas')).toEqual(['integração']);
+  });
+
+  it('casa palavra-chave sem acento ("integracao") com texto acentuado', () => {
+    expect(matchTerms(['integracao'], 'Integração de sistemas')).toEqual(['integracao']);
+  });
+
+  it('palavra acentuada do texto não é cortada em pedaços ("Gestão" não casa "gest")', () => {
+    expect(matchTerms(['gestão'], 'Gestão de projetos')).toEqual(['gestão']);
+    expect(matchTerms(['programacao'], 'Programação funcional')).toEqual(['programacao']);
+  });
+
+  it('devolve o termo original do perfil (com acento e caixa), não o dobrado', () => {
+    expect(matchTerms(['Integração'], 'integracao de sistemas')).toEqual(['Integração']);
+  });
+
+  it('entidades HTML no texto são decodificadas antes de casar', () => {
+    expect(matchTerms(['integração'], '<p>Integra&ccedil;&atilde;o de sistemas</p>')).toEqual([
+      'integração',
+    ]);
+  });
+
+  it('continua casando c#, c++ e node.js', () => {
+    expect(matchTerms(['c#'], 'Senior C# developer')).toEqual(['c#']);
+    expect(matchTerms(['c++'], 'Embedded C++ engineer')).toEqual(['c++']);
+    expect(matchTerms(['node.js'], 'Backend em Node.js e PostgreSQL')).toEqual(['node.js']);
+    expect(matchTerms(['c#', 'c++', 'node.js'], 'Java developer')).toEqual([]);
+  });
 });
 
 describe('detectSeniority', () => {
@@ -41,6 +72,61 @@ describe('detectSeniority', () => {
     expect(detectSeniority('Engenheiro Especialista', terms)).toBe('senior');
     expect(detectSeniority('Engenheiro Especialista')).toBeNull();
   });
+
+  it.each([
+    'Estagiário(a) em Desenvolvimento',
+    'Vaga para estagiária',
+    'Estagiário de TI',
+    'Estagiario de TI',
+    'Vaga para estagiaria',
+    'Estágio em Desenvolvimento',
+    'ESTAGIÁRIO',
+  ])('detecta "%s" como junior com os termos padrão', (title) => {
+    expect(detectSeniority(title)).toBe('junior');
+  });
+
+  it('"Sênior" casa o termo sem acento "senior"', () => {
+    const terms = { senior: ['senior'], mid: [], junior: [] };
+    expect(detectSeniority('Desenvolvedor Sênior', terms)).toBe('senior');
+  });
+
+  it('"Júnior" casa o termo sem acento "junior"', () => {
+    const terms = { senior: [], mid: [], junior: ['junior'] };
+    expect(detectSeniority('Desenvolvedor Júnior', terms)).toBe('junior');
+  });
+
+  it('termo acentuado casa texto sem acento', () => {
+    const terms = { senior: ['sênior'], mid: ['intermediário'], junior: [] };
+    expect(detectSeniority('Desenvolvedor Senior', terms)).toBe('senior');
+    expect(detectSeniority('Desenvolvedor Intermediario', terms)).toBe('mid');
+  });
+
+  it('decodifica entidades HTML antes de casar ("S&ecirc;nior")', () => {
+    expect(detectSeniority('<b>Desenvolvedor S&ecirc;nior</b>')).toBe('senior');
+  });
+
+  it('prioridade continua senior > mid > junior', () => {
+    expect(detectSeniority('Sênior, Pleno ou Júnior')).toBe('senior');
+    expect(detectSeniority('Pleno ou Júnior')).toBe('mid');
+    expect(detectSeniority('Júnior ou Estagiário')).toBe('junior');
+  });
+
+  it('não casa por prefixo ("estagiario" não vira "estagiarios")', () => {
+    const terms = { senior: [], mid: [], junior: ['estagiario'] };
+    expect(detectSeniority('Programa de estagiarios', terms)).toBeNull();
+  });
+
+  it('ignora termo vazio (não casa tudo)', () => {
+    const terms = { senior: ['', '  ', '\u0301'], mid: [], junior: [] };
+    expect(detectSeniority('Qualquer coisa', terms)).toBeNull();
+  });
+
+  it('letra acentuada colada ao termo não forma fronteira falsa ("Estética" não é "est")', () => {
+    // Antes: o \b ASCII tratava "é" como separador, então "est" casava dentro de "Estética".
+    const terms = { senior: [], mid: [], junior: ['est'] };
+    expect(detectSeniority('Consultor de Estética', terms)).toBeNull();
+    expect(detectSeniority('Est. de Engenharia', terms)).toBe('junior');
+  });
 });
 
 describe('detectRemote', () => {
@@ -57,6 +143,21 @@ describe('detectRemote', () => {
   it('conta como remota quando remoto é mencionado, mesmo com híbrido', () => {
     expect(detectRemote('Backend Engineer — Remote')).toBe(true);
     expect(detectRemote('Remote or hybrid')).toBe(true);
+  });
+  it('detecta "Trabalho remoto" e "REMOTO" (caixa e acento não importam)', () => {
+    expect(detectRemote('Trabalho remoto')).toBe(true);
+    expect(detectRemote('REMOTO')).toBe(true);
+    expect(detectRemote('Atuação Remota — Híbrido', ['remota'])).toBe(true);
+  });
+  it('"Híbrido" continua não sendo remoto', () => {
+    expect(detectRemote('Híbrido')).toBe(false);
+  });
+  it('decodifica entidades HTML ("Home&nbsp;office")', () => {
+    expect(detectRemote('<p>Modelo Home&nbsp;office</p>')).toBe(true);
+  });
+  it('termo acentuado casa texto sem acento e vice-versa', () => {
+    expect(detectRemote('Trabalho a distancia', ['à distância'])).toBe(true);
+    expect(detectRemote('Trabalho à distância', ['a distancia'])).toBe(true);
   });
   it('aceita termos de remoto customizados', () => {
     expect(detectRemote('Vaga em teletrabalho', ['teletrabalho'])).toBe(true);
@@ -140,6 +241,25 @@ describe('scoreJob', () => {
 
     // Zerando o peso de remoto (que diverge), só a stack (que casa) conta.
     expect(scoreJob(job, stackHeavy).score).toBeGreaterThan(scoreJob(job, base).score);
+  });
+});
+
+describe('scoreJob: acentos', () => {
+  it('vaga de estagiário casa perfil junior e vaga "Sênior" casa perfil senior', () => {
+    const job = (title: string): NormalizedJob => ({
+      title,
+      company: 'Acme',
+      url: 'https://x.com/acentos',
+      location: null,
+      description: null,
+    });
+    const seniorityScore = (title: string, seniority: 'junior' | 'senior') =>
+      scoreJob(job(title), makeProfile({ stack: [], seniority, remote: null })).breakdown.find(
+        (b) => b.criterion === 'seniority',
+      )?.score;
+    expect(seniorityScore('Estagiário(a) em Desenvolvimento', 'junior')).toBe(1);
+    expect(seniorityScore('Desenvolvedor Sênior', 'senior')).toBe(1);
+    expect(seniorityScore('Desenvolvedor Sênior', 'junior')).toBe(0);
   });
 });
 

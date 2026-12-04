@@ -6,6 +6,8 @@
  * boa, e o usuário não tem como perceber.
  */
 
+import { foldText, normalizeText, wholeWordPattern } from './text.js';
+
 /** Onde o termo foi encontrado. Título pesa mais que descrição. */
 export type AvoidWhere = 'title' | 'description';
 
@@ -33,60 +35,6 @@ export interface AvoidSearchable {
   description: string | null;
 }
 
-/** Minúsculas e sem acentos: "Estágio" → "estagio". */
-export function foldText(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-const NAMED_ENTITIES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-};
-
-/** Marcas combinantes das entidades acentuadas (&aacute; = a + acento agudo). */
-const ACCENT_MARKS: Record<string, string> = {
-  acute: '́',
-  grave: '̀',
-  circ: '̂',
-  tilde: '̃',
-  uml: '̈',
-  cedil: '̧',
-};
-
-/**
- * Decodifica as entidades HTML comuns (nomeadas, acentuadas e numéricas).
- * A Remotive repassa a descrição em HTML; por exemplo, "R&amp;D" aparece
- * assim na API. Passada única: "&amp;lt;" vira "&lt;", não "<".
- */
-export function decodeHtmlEntities(text: string): string {
-  return text.replace(
-    /&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([a-zA-Z])(acute|grave|circ|tilde|uml|cedil)|([a-zA-Z]+));/g,
-    (match, dec?: string, hex?: string, letter?: string, accent?: string, name?: string) => {
-      if (dec !== undefined || hex !== undefined) {
-        const codePoint = dec !== undefined ? Number(dec) : parseInt(hex ?? '', 16);
-        return codePoint > 0 && codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : match;
-      }
-      if (letter !== undefined && accent !== undefined) {
-        return letter + (ACCENT_MARKS[accent] ?? '');
-      }
-      return (name !== undefined ? NAMED_ENTITIES[name] : undefined) ?? match;
-    },
-  );
-}
-
-/** Palavra inteira: não pode haver letra ou dígito colado antes/depois do termo. */
-function wholeWordPattern(foldedTerm: string): RegExp {
-  return new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(foldedTerm)}(?![\\p{L}\\p{N}])`, 'u');
-}
-
 /**
  * Procura os `terms` do perfil no título e na descrição da vaga.
  *
@@ -97,8 +45,8 @@ function wholeWordPattern(foldedTerm: string): RegExp {
  *   cada grupo, a ordem do perfil.
  */
 export function findAvoidHits(terms: string[], job: AvoidSearchable): AvoidHit[] {
-  const title = foldText(decodeHtmlEntities(job.title));
-  const description = foldText(decodeHtmlEntities(job.description ?? ''));
+  const title = normalizeText(job.title);
+  const description = normalizeText(job.description ?? '');
 
   const seen = new Set<string>();
   const inTitle: AvoidHit[] = [];

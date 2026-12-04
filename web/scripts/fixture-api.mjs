@@ -29,7 +29,7 @@ const MINUTE_MS = 60 * 1000;
 const DEFAULT_SENIORITY_TERMS = {
   senior: ['senior', 'sênior', 'sr', 'lead', 'staff', 'principal'],
   mid: ['pleno', 'mid', 'mid-level', 'intermediate', 'intermediário'],
-  junior: ['junior', 'júnior', 'jr', 'intern', 'trainee', 'estágio', 'estagi'],
+  junior: ['junior', 'júnior', 'jr', 'intern', 'trainee', 'estágio', 'estagiario', 'estagiaria'],
 };
 const DEFAULT_REMOTE_TERMS = [
   'remote',
@@ -223,9 +223,10 @@ function describe(raw) {
   return parts.join(' ');
 }
 
+// Como no backend (src/scoring/text.ts): o texto e dobrado (sem acento, minusculas) ANTES de dividir em tokens,
+// senao "integracao" vira "integra" + "o". Os termos tambem sao dobrados na busca, mas devolvidos como estao.
 function tokenize(text) {
-  return text
-    .toLowerCase()
+  return foldText(text)
     .split(/[^a-z0-9+#.]+/)
     .filter((t) => t.length > 0);
 }
@@ -234,14 +235,15 @@ function tokenize(text) {
 function matchTerms(terms, text) {
   const tokens = tokenize(text);
   if (terms.length === 0 || tokens.length === 0) return [];
-  return terms.filter((term) =>
-    tokens.some(
+  return terms.filter((original) => {
+    const term = foldText(original);
+    return tokens.some(
       (tok) =>
         tok === term ||
         (term.length >= 3 && tok.startsWith(term)) ||
         (tok.length >= 4 && term.startsWith(tok)),
-    ),
-  );
+    );
+  });
 }
 
 // Termos a evitar (mesmas regras de src/scoring/avoid.ts): palavra inteira, sem caixa nem acento, so no
