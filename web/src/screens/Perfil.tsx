@@ -5,7 +5,7 @@ import { Skeleton } from '../components/Skeleton';
 import { Slider } from '../components/Slider';
 import { StateCard } from '../components/StateCard';
 import { TagField } from '../components/TagField';
-import { displayTerm, largestRemainder, plural } from '../lib/format';
+import { displayTerm, foldTerm, largestRemainder, plural } from '../lib/format';
 import type { ProfileState } from '../lib/useProfile';
 import ui from '../styles/ui.module.css';
 import type { Profile, Seniority, Weights } from '../types';
@@ -118,7 +118,7 @@ function LoadingCards() {
     <div role="status">
       <span className="visually-hidden">Carregando o seu perfil</span>
       <div className={styles.sections} aria-hidden="true">
-        {[0, 1, 2, 3].map((i) => (
+        {[0, 1, 2, 3, 4, 5].map((i) => (
           <div key={i} className={`${ui.card} ${styles.section}`}>
             <Skeleton width="40%" height={20} />
             <Skeleton height={52} style={{ marginTop: 14, borderRadius: 8 }} />
@@ -158,6 +158,24 @@ export function Perfil({ state }: { state: ProfileState }) {
   } else {
     const stackHelpId = `${uid}-stack-help`;
     const keywordsHelpId = `${uid}-keywords-help`;
+    const avoidHelpId = `${uid}-avoid-help`;
+
+    // Um termo em dois campos se contradiz. Compara sem caixa nem acento, contra o rascunho atual.
+    const hasTerm = (list: string[], term: string) => list.some((t) => foldTerm(t) === foldTerm(term));
+    const conflictAvoid = (term: string): string | null => {
+      const where = hasTerm(draft.stack, term)
+        ? 'Tecnologias'
+        : hasTerm(draft.keywords, term)
+          ? 'Palavras-chave'
+          : null;
+      return where
+        ? `“${term}” já está em ${where}. Para evitar esse termo, tire de lá primeiro.`
+        : null;
+    };
+    const conflictUse = (term: string): string | null =>
+      hasTerm(draft.avoid, term)
+        ? `“${term}” já está em Termos a evitar. Para usar esse termo aqui, tire de lá primeiro.`
+        : null;
 
     const sum = CRITERIA.reduce(
       (a, c) => a + (applicable(draft, c.key) ? draft.weights[c.key] : 0),
@@ -194,6 +212,7 @@ export function Perfil({ state }: { state: ProfileState }) {
             labelledBy={`${uid}-stack`}
             describedBy={stackHelpId}
             formatTerm={displayTerm}
+            conflictFor={conflictUse}
           />
         </section>
 
@@ -213,6 +232,27 @@ export function Perfil({ state }: { state: ProfileState }) {
             }}
             labelledBy={`${uid}-keywords`}
             describedBy={keywordsHelpId}
+            conflictFor={conflictUse}
+          />
+        </section>
+
+        <section className={`${ui.card} ${styles.section}`} aria-labelledby={`${uid}-avoid`}>
+          <h2 className={styles.title} id={`${uid}-avoid`}>
+            Termos a evitar
+          </h2>
+          <p className={styles.help} id={avoidHelpId}>
+            Vagas que citam esses termos perdem pontos e podem sair da lista pela nota mínima. Se o
+            termo aparece no título, a nota cai pela metade. Se aparece só na descrição, cai 20%.
+            {draft.avoid.length === 0 && ' Sem termos, nenhuma vaga perde pontos por isso.'}
+          </p>
+          <TagField
+            value={draft.avoid}
+            onChange={(avoid) => {
+              state.edit({ ...draft, avoid });
+            }}
+            labelledBy={`${uid}-avoid`}
+            describedBy={avoidHelpId}
+            conflictFor={conflictAvoid}
           />
         </section>
 

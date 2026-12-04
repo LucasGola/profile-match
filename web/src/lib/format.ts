@@ -101,3 +101,8 @@ export function largestRemainder(raw: number[], target: number): number[] {
 export function formatDecimal(n: number): string {
   return n.toFixed(1).replace('.', ',').replace(/,0$/, '');
 }
+
+// Compara termos sem diferenciar caixa nem acento, igual ao backend ("Estágio" e "estagio" são o mesmo termo).
+export function foldTerm(term: string): string {
+  return term.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}

@@ -46,8 +46,10 @@ const DEFAULT_MATCHING = {
   seniorityTerms: DEFAULT_SENIORITY_TERMS,
   remoteTerms: DEFAULT_REMOTE_TERMS,
 };
-// Pesos do mockup aprovado (40/25/20/15 %), na escala 0-10 do slider. A escala nao altera nenhuma nota.
-const FIXTURE_WEIGHTS = { stack: 4, keywords: 2.5, seniority: 2, remote: 1.5 };
+// Pesos da fixture (36/23/23/18 %), na escala 0-10 do slider. Foram escolhidos para que as notas-base do
+// mockup de "Termos a evitar" (92, 88 e 48) existam com este perfil (5 techs, 3 palavras-chave): com os
+// 40/25/20/15 do mockup aprovado a nota 88 nao e alcancavel. A escala nao altera nenhuma nota.
+const FIXTURE_WEIGHTS = { stack: 7, keywords: 4.5, seniority: 4.5, remote: 3.5 };
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -55,6 +57,7 @@ const defaultProfile = () => ({
   stack: ['typescript', 'react', 'node.js', 'postgresql', 'docker'],
   seniority: 'senior',
   keywords: ['backend', 'api', 'microservices'],
+  avoid: ['php', 'sap', 'estágio'],
   remote: true,
   weights: { ...FIXTURE_WEIGHTS },
   matching: clone(DEFAULT_MATCHING),
@@ -96,6 +99,7 @@ function parseProfile(body) {
     stack: list(body.stack, 'stack'),
     seniority,
     keywords: list(body.keywords, 'keywords'),
+    avoid: list(body.avoid, 'avoid'),
     remote: body.remote === undefined ? true : body.remote,
     weights: {
       stack: num(w.stack, 5, 'weights.stack', 0, Infinity),
@@ -117,19 +121,29 @@ function parseProfile(body) {
 }
 
 // ---------------------------------------------------------------------------
-// Vagas (42, escritas a mao, as mesmas do mockup aprovado: web/design/mockup-aprovado.html)
+// Vagas (47, escritas a mao: as 42 do mockup aprovado, web/design/mockup-aprovado.html, mais 5 do
+// mockup de termos a evitar, web/design/mockup-termos-a-evitar.html, no fim da lista)
 //
 // [titulo, empresa (ficticia), location, fonte, techs que a vaga cita, palavras-chave que cita,
-//  senioridade, remota?]
+//  senioridade, remota?, frase extra da descricao (opcional)]
 // techs: T=TypeScript R=React N=Node.js P=PostgreSQL D=Docker | palavras: b=backend a=api m=microservices
-// "Termos a evitar" do mockup nao existem no produto e foram removidos.
+//
+// Termos a evitar (perfil: php, sap, estagio). Notas-base e finais com os pesos da fixture:
+//  - Brisa Digital: sem acerto ("estagiarios" nao casa "estagio": palavra inteira)
+//  - Quartz Labs: PHP so na descricao, 92 -> 74
+//  - Ventura Labs: PHP no titulo, 88 -> 44
+//  - Orbita Soft: PHP no titulo e SAP na descricao, 88 -> 44 -> 35
+//  - Cobalt Harbor: "Estagio" no titulo, 48 -> 24
+//  - Lumenwave (Node.js Platform): "ASAP" nao casa "sap", sem acerto
+// Alem delas, "Desenvolvedor PHP / Laravel" e "SAP ABAP Consultant" levam o corte pelo titulo, e
+// "Estagiario(a) em Desenvolvimento de Software" nao leva corte.
 
 const TECH = { T: 'TypeScript', R: 'React', N: 'Node.js', P: 'PostgreSQL', D: 'Docker' };
 const KW = { b: 'backend', a: 'api', m: 'microservices' };
 
 const RAW_JOBS = [
   ['Senior Full Stack Engineer (TypeScript / React / Node.js)', 'Lumenwave', 'Remote', 'remotive', 'TRNPD', 'a', 'senior', true],
-  ['Desenvolvedor(a) Backend Sênior - Node.js e PostgreSQL', 'Brisa Digital', 'Brasil (remoto)', 'greenhouse', 'NPTD', 'bam', 'senior', true],
+  ['Desenvolvedor(a) Backend Sênior - Node.js e PostgreSQL', 'Brisa Digital', 'Brasil (remoto)', 'greenhouse', 'NPTD', 'bam', 'senior', true, 'Mentoria de estagiários e pessoas juniores.'],
   ['Staff Software Engineer, Platform Infrastructure and Developer Experience (Remote, Americas)', 'Quartzly', 'Remote (Americas)', 'greenhouse', 'DNPT', 'bm', 'senior', true],
   ['Senior Frontend Engineer', 'Pixelmoor', 'Worldwide', 'weworkremotely', 'TR', 'a', 'senior', true],
   ['Engenheiro de Software Pleno - APIs e Microsserviços', 'Ventura Labs', 'São Paulo, SP (remoto)', 'greenhouse', 'TNPD', 'am', 'mid', true],
@@ -171,7 +185,21 @@ const RAW_JOBS = [
   ['Senior Software Engineer, Backend (TypeScript)', 'Ventura Labs', 'Remote', 'greenhouse', 'TN', 'b', 'senior', true],
   ['Desenvolvedor Frontend Sênior - Design System e Acessibilidade para Produtos Financeiros', 'Cobalt Harbor', 'Brasil', 'greenhouse', 'TR', '', 'senior', false],
   ['Fullstack Engineer', 'Tessera Systems', null, 'weworkremotely', 'TRN', '', null, false],
+  // casos de "termos a evitar" (indices 42 a 46), com a idade do mockup (ver HOURS_AGO)
+  ['Senior Backend Engineer, Payments', 'Quartz Labs', 'Remote (Americas)', 'greenhouse', 'TRNPD', 'ba', 'senior', true, 'You will own our payments platform, migrating legacy PHP services.'],
+  ['Desenvolvedor(a) Backend (PHP e Node.js)', 'Ventura Labs', 'São Paulo, SP (remoto)', 'greenhouse', 'TRNPD', 'bam', null, true, 'Atuação em APIs REST com PHP/Laravel.'],
+  ['Engenheiro(a) Backend, Integrações com ERP (Node.js e PHP)', 'Orbita Soft', 'LATAM (remote)', 'remotive', 'TRNPD', 'bam', null, true, 'Integrations with SAP for our ERP.'],
+  ['Estágio em Desenvolvimento de Software', 'Cobalt Harbor', 'Brasil (remoto)', 'greenhouse', 'TN', 'ba', 'junior', true, 'Programa de estágio com acompanhamento de uma pessoa mentora.'],
+  ['Senior Software Engineer, Node.js Platform', 'Lumenwave', 'Remote (Americas)', 'remotive', 'TN', 'ba', 'senior', true, 'Build the internal developer platform. Must be available to start ASAP.'],
 ];
+// Idade, em horas, das vagas que nao seguem a formula de buildJobs (as do mockup de termos a evitar).
+const HOURS_AGO = new Map([
+  [42, 50],
+  [43, 3],
+  [44, 27],
+  [45, 30],
+  [46, 29],
+]);
 const UNSCORED = new Set([39, 40, 41]);
 const NOTIFIED = new Set([0, 1, 2, 5, 10]);
 
@@ -184,13 +212,14 @@ const SOURCES = [
 // ---------------------------------------------------------------------------
 // Scorer (mesmas regras de src/scoring/scorer.ts)
 
-/** Texto que o scorer enxerga: titulo + descricao + local. A descricao aqui e sintetica e coerente com os dados da vaga. */
+/** Descricao da vaga: sintetica e coerente com os dados dela. A frase extra (opcional) traz os termos a evitar. */
 function describe(raw) {
-  const [, , , , techs, kws, , remote] = raw;
+  const [, , , , techs, kws, , remote, extra] = raw;
   const parts = [];
   if ([...techs].length) parts.push(`Stack: ${[...techs].map((c) => TECH[c]).join(', ')}.`);
   if ([...kws].length) parts.push(`Temas: ${[...kws].map((c) => KW[c]).join(', ')}.`);
   if (remote) parts.push('Remote position.');
+  if (extra) parts.push(extra);
   return parts.join(' ');
 }
 
@@ -213,6 +242,45 @@ function matchTerms(terms, text) {
         (tok.length >= 4 && term.startsWith(tok)),
     ),
   );
+}
+
+// Termos a evitar (mesmas regras de src/scoring/avoid.ts): palavra inteira, sem caixa nem acento, so no
+// titulo e na descricao. Acerto no titulo corta pela metade e so na descricao corta 20%, em sequencia
+// (titulo primeiro, depois descricao; dentro de cada grupo, a ordem do perfil), arredondando a cada passo.
+
+const AVOID_FACTORS = { title: 0.5, description: 0.8 };
+
+const foldText = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const wholeWord = (folded) =>
+  new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(folded)}(?![\\p{L}\\p{N}])`, 'u');
+
+function findAvoidHits(terms, job) {
+  const title = foldText(job.title);
+  const description = foldText(job.description);
+  const seen = new Set();
+  const inTitle = [];
+  const inDescription = [];
+  for (const term of terms) {
+    const folded = foldText(term).trim();
+    if (folded.length === 0 || seen.has(folded)) continue;
+    seen.add(folded);
+    const pattern = wholeWord(folded);
+    if (pattern.test(title)) inTitle.push({ term, where: 'title' });
+    else if (pattern.test(description)) inDescription.push({ term, where: 'description' });
+  }
+  return [...inTitle, ...inDescription];
+}
+
+function applyAvoidPenalty(base, hits) {
+  let running = base;
+  const applied = hits.map((hit) => {
+    const next = Math.round(running * AVOID_FACTORS[hit.where]);
+    const points = running - next;
+    running = next;
+    return { ...hit, points };
+  });
+  return { score: running, hits: applied };
 }
 
 function scoreJob(job, profile) {
@@ -261,7 +329,21 @@ function scoreJob(job, profile) {
 
   const totalWeight = breakdown.reduce((acc, i) => acc + i.weight, 0);
   const totalContribution = breakdown.reduce((acc, i) => acc + i.contribution, 0);
-  const score = totalWeight === 0 ? 0 : Math.round((totalContribution / totalWeight) * 100);
+  const base = totalWeight === 0 ? 0 : Math.round((totalContribution / totalWeight) * 100);
+
+  // Sem acertos o item `avoid` nao existe (o breakdown pode ficar vazio, como no backend).
+  const avoidHits = findAvoidHits(profile.avoid, job);
+  if (avoidHits.length === 0) return { score: base, breakdown };
+  const { score, hits } = applyAvoidPenalty(base, avoidHits);
+  breakdown.push({
+    criterion: 'avoid',
+    score: base === 0 ? 1 : score / base,
+    weight: 0,
+    contribution: 0,
+    detail: hits.map((h) => `${h.term} (${h.where === 'title' ? 'título' : 'descrição'})`).join(', '),
+    base,
+    hits,
+  });
   return { score, breakdown };
 }
 
@@ -271,8 +353,11 @@ function scoreJob(job, profile) {
 function buildJobs(now, _profile) {
   return RAW_JOBS.map((raw, i) => {
     const [title, company, location, source, , , seniority, remote] = raw;
+    const description = describe(raw);
     // i=0 chega ha 25 min; a partir dai, ~7h entre uma vaga e outra (cobre ~12 dias).
-    const ageMs = (i * 7 + ((i * i) % 5) * 2) * HOUR_MS + ((i * 13) % 50 + 25) * MINUTE_MS;
+    const ageMs = HOURS_AGO.has(i)
+      ? HOURS_AGO.get(i) * HOUR_MS + 20 * MINUTE_MS
+      : (i * 7 + ((i * i) % 5) * 2) * HOUR_MS + ((i * 13) % 50 + 25) * MINUTE_MS;
     const firstSeen = new Date(now - ageMs);
     const slug = company.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     return {
@@ -280,7 +365,9 @@ function buildJobs(now, _profile) {
       seniority,
       remote,
       unscored: UNSCORED.has(i),
-      text: [title, describe(raw), location ?? ''].join(' '),
+      title,
+      description,
+      text: [title, description, location ?? ''].join(' '),
       job: {
         id: `fx-${String(i + 1).padStart(3, '0')}`,
         title,

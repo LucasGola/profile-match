@@ -2,7 +2,7 @@ import type { Ref } from 'react';
 import { BackIcon, ExternalIcon } from '../components/Icons';
 import { ScoreBadge } from '../components/ScoreBadge';
 import { Skeleton } from '../components/Skeleton';
-import { explainJob } from '../lib/breakdown';
+import { criteriaOf, explainJob } from '../lib/breakdown';
 import { relativeTime } from '../lib/format';
 import { LEVEL_HEADLINE, scoreLevel } from '../lib/score';
 import ui from '../styles/ui.module.css';
@@ -41,8 +41,9 @@ function Content({ job, profile, now, onEditProfile }: Pick<Props, 'job' | 'prof
   const level = scoreLevel(job.score);
   // Pendente: o pipeline ainda não pontuou (score ou breakdown nulos). Já pontuada com breakdown
   // vazio: o perfil não tem nenhum critério ativo, então a nota é 0 sem nada a explicar.
-  const noCriteria =
-    job.score !== null && job.scoreBreakdown !== null && job.scoreBreakdown.length === 0;
+  // O item de termos a evitar não é critério: só os itens de critério contam.
+  const criteria = criteriaOf(job);
+  const noCriteria = job.score !== null && criteria !== null && criteria.length === 0;
   return (
     <>
       <h2 className={styles.title}>{job.title}</h2>
@@ -98,6 +99,23 @@ function Content({ job, profile, now, onEditProfile }: Pick<Props, 'job' | 'prof
               {row.explained.sub && <p className={styles.sub}>{row.explained.sub}</p>}
             </div>
           ))}
+          {explanation.avoid && (
+            <>
+              <div className={styles.subtotal}>
+                <span>Pontos dos critérios</span>
+                <span>{explanation.avoid.base} de 100</span>
+              </div>
+              {explanation.avoid.rows.map((row) => (
+                <div key={row.term} className={styles.pen}>
+                  <div className={styles.critTop}>
+                    <span className={styles.critName}>Termo a evitar: “{row.term}”</span>
+                    <span className={styles.critPoints}>{row.pointsLabel}</span>
+                  </div>
+                  <p className={styles.sentence}>{row.sentence}</p>
+                </div>
+              ))}
+            </>
+          )}
           <div className={styles.total}>
             <span>Nota final</span>
             <span>{job.score} de 100</span>

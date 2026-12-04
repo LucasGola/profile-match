@@ -26,6 +26,7 @@ export function sameProfile(a: Profile, b: Profile): boolean {
   return (
     sameList(a.stack, b.stack) &&
     sameList(a.keywords, b.keywords) &&
+    sameList(a.avoid, b.avoid) &&
     a.seniority === b.seniority &&
     a.remote === b.remote &&
     WEIGHT_KEYS.every((k) => a.weights[k] === b.weights[k])

@@ -74,6 +74,15 @@ async function shot(page, name, viewport, { overlay = false } = {}) {
   console.log(`  ok  ${path.basename(file)}`);
 }
 
+/** Captura com o viewport mais alto (o detalhe em tela cheia rola por dentro, entao o viewport normal o corta). */
+async function shotTall(page, name, viewport, height) {
+  await page.setViewportSize({ width: viewport.width, height });
+  await page.waitForTimeout(250);
+  await shot(page, name, viewport, { overlay: true });
+  await page.setViewportSize({ width: viewport.width, height: viewport.height });
+  await page.waitForTimeout(150);
+}
+
 const nav = (page) => page.getByRole('navigation', { name: 'Seções' });
 
 async function openTab(page, name) {
@@ -85,6 +94,16 @@ async function openTab(page, name) {
 async function loadApp(page, { idle = true } = {}) {
   await page.goto(APP_URL, { waitUntil: idle ? 'networkidle' : 'load' });
   if (idle) await settle(page);
+}
+
+/** Recarrega o app e volta ao Perfil limpo: o estado de conflito (texto digitado e mensagem) nao vaza para a captura seguinte. */
+async function freshPerfil(page) {
+  await loadApp(page);
+  await openTab(page, 'Perfil');
+  await page.getByText('Tecnologias que você usa').waitFor();
+  await settle(page, { idle: false });
+  const leaked = await page.locator('[role="alert"], [aria-invalid="true"]').count();
+  if (leaked > 0) warn('freshPerfil: ainda ha mensagem de conflito na tela');
 }
 
 /** Marca "Remoto ou presencial" (remote: null). A barra de salvar (fixa) cobre o rodape: centraliza antes. */
@@ -226,6 +245,9 @@ async function runViewport(browser, viewport) {
         await firstRow(page).waitFor();
         await shot(page, isWide ? 'vagas-melhor-vaga' : 'vagas-lista', viewport);
         await auditPage(page, 'vagas', viewport);
+        // Termos a evitar: a vaga de 74 (PHP so na descricao) mostra "cita" na meta da lista padrao (nota minima 60).
+        const cita = await page.getByText(/ · cita “php”$/).count();
+        audit.push(`[info/${viewport.name}] linhas com "cita php" na lista padrao: ${String(cita)} (esperado 1)`);
         const listWidth = await firstRow(page).evaluate((el) => Math.round(el.getBoundingClientRect().width));
         audit.push(`[info/${viewport.name}] largura da linha de vaga: ${String(listWidth)}px`);
       });
@@ -293,7 +315,7 @@ async function runViewport(browser, viewport) {
           await page.keyboard.press('Escape');
           await page.waitForTimeout(400);
         }
-        await page.getByRole('heading', { name: '42 vagas' }).waitFor();
+        await page.getByRole('heading', { name: '47 vagas' }).waitFor();
         await settle(page, { idle: false });
         const rows = page.locator('main ul > li > button');
         const last = rows.last();
@@ -325,6 +347,28 @@ async function runViewport(browser, viewport) {
         });
       }
 
+      if (withTabs) {
+        // Detalhe com dois acertos (Orbita Soft: PHP no titulo, SAP na descricao, 88 -> 35). Nota minima 0 para a vaga entrar na lista.
+        await capture('vagas-detalhe-termos', async () => {
+          await loadApp(page);
+          await firstRow(page).waitFor();
+          await showAllScores(page, viewport);
+          const row = page.locator('main ul button[type="button"]', { hasText: 'Orbita Soft' }).filter({ hasText: 'cita' });
+          await row.scrollIntoViewIfNeeded();
+          await row.click();
+          if (!isWide) await page.getByRole('button', { name: 'Voltar para a lista' }).waitFor();
+          await page.getByText('Pontos dos critérios').first().waitFor();
+          await settle(page, { idle: false });
+          // desktop: o painel e sticky, entao a vaga escolhida fica ao lado do viewport alto; mobile: tela cheia
+          await shotTall(page, 'vagas-detalhe-termos', viewport, isWide ? 1250 : 1700);
+          await auditPage(page, 'vagas-detalhe-termos', viewport);
+          if (!isWide) {
+            await page.keyboard.press('Escape');
+            await page.waitForTimeout(150);
+          }
+        });
+      }
+
       if (!withTabs) return;
 
       await capture('perfil-limpo', async () => {
@@ -337,12 +381,58 @@ async function runViewport(browser, viewport) {
         await auditPage(page, 'perfil-limpo', viewport);
       });
 
+      // Termos a evitar: conflito nos dois sentidos (nada vira chip, o texto fica, a mensagem aparece).
+      await capture('perfil-conflito', async () => {
+        const input = page.getByRole('textbox', { name: 'Termos a evitar' });
+        await input.fill('Docker');
+        await input.press('Enter');
+        const msg = page.getByRole('alert').filter({ hasText: 'já está em Tecnologias' });
+        await msg.waitFor();
+        const state = await input.evaluate((el) => ({
+          invalid: el.getAttribute('aria-invalid'),
+          described: el.getAttribute('aria-describedby'),
+          value: el.value,
+          focused: document.activeElement === el,
+        }));
+        audit.push(`[info/${viewport.name}] conflito: ${JSON.stringify(state)}`);
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-conflito', viewport);
+        await auditPage(page, 'perfil-conflito', viewport);
+        await input.fill('');
+      });
+      await capture('perfil-conflito-inverso', async () => {
+        await freshPerfil(page);
+        const input = page.getByRole('textbox', { name: 'Tecnologias que você usa' });
+        await input.fill('PHP');
+        await input.press('Enter');
+        await page.getByRole('alert').filter({ hasText: 'já está em Termos a evitar' }).waitFor();
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-conflito-inverso', viewport);
+        await auditPage(page, 'perfil-conflito-inverso', viewport);
+        await input.fill('');
+      });
+      // Lista de termos vazia: a ajuda ganha a frase do estado vazio e a barra de salvar aparece.
+      await capture('perfil-termos-vazio', async () => {
+        await freshPerfil(page);
+        for (const term of ['php', 'sap', 'estágio']) {
+          await page.getByRole('button', { name: `Remover ${term}`, exact: true }).click();
+        }
+        await page.getByText('Sem termos, nenhuma vaga perde pontos por isso.').waitFor();
+        await page.getByText('Você tem alterações não salvas.').waitFor();
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-termos-vazio', viewport);
+        await auditPage(page, 'perfil-termos-vazio', viewport);
+        await page.getByRole('button', { name: 'Descartar' }).click();
+        await page.getByText('Você tem alterações não salvas.').waitFor({ state: 'detached' });
+      });
+
       await capture('perfil-alterado', async () => {
+        await freshPerfil(page);
         // altera sem salvar: uma tecnologia nova e outra senioridade
         const input = page.getByRole('textbox', { name: 'Tecnologias que você usa' });
         await input.fill('Kubernetes');
         await input.press('Enter');
-        await page.getByRole('radio', { name: 'Pleno' }).check({ force: true });
+        await checkRadio(page, 'Pleno');
         await page.getByText('Você tem alterações não salvas.').waitFor();
         await settle(page, { idle: false });
         await shot(page, 'perfil-alterado', viewport);

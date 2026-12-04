@@ -1,5 +1,5 @@
-import type { BreakdownItem, Job, Profile } from '../types';
-import { displayTerm, joinPt, largestRemainder } from './format';
+import type { AvoidItem, Criterion, CriterionItem, Job, Profile } from '../types';
+import { displayTerm, joinPt, largestRemainder, plural } from './format';
 
 const NAMES: Record<string, string> = {
   stack: 'Tecnologias',
@@ -8,8 +8,37 @@ const NAMES: Record<string, string> = {
   remote: 'Remoto',
 };
 
+/** Ordem fixa dos critérios: desempata "Vai bem em" e "Vai mal em". */
+const ORDER: Criterion[] = ['stack', 'keywords', 'seniority', 'remote'];
+
 export function criterionName(criterion: string): string {
   return NAMES[criterion] ?? 'Outro critério';
+}
+
+/** Itens de critério do breakdown (tudo menos o item `avoid`, que não é critério). */
+export function criteriaOf(job: Job): CriterionItem[] | null {
+  if (!job.scoreBreakdown) return null;
+  return job.scoreBreakdown.filter((i): i is CriterionItem => i.criterion !== 'avoid');
+}
+
+/** Item "termos a evitar" só quando há acertos. */
+export function avoidOf(job: Job): AvoidItem | null {
+  const item = job.scoreBreakdown?.find((i): i is AvoidItem => i.criterion === 'avoid');
+  return item && item.hits.length > 0 ? item : null;
+}
+
+/** Termos entre aspas curvas, como foram salvos: “a”, “b” e “c”. */
+export function quotedTerms(terms: string[]): string {
+  return joinPt(terms.map((t) => `“${t}”`));
+}
+
+/**
+ * Termos a evitar que a vaga cita, na ordem dos acertos, para a meta da lista. Vazio sem acertos e
+ * também com `base` 0: não há pontos a cortar, e o detalhe já diz "Sem critérios ativos".
+ */
+export function avoidTerms(job: Job): string[] {
+  const item = avoidOf(job);
+  return item && item.base > 0 ? item.hits.map((h) => h.term) : [];
 }
 
 export interface StackHits {
@@ -26,7 +55,7 @@ function parseHits(detail: string, word: string): StackHits | null {
 
 /** Tecnologias do perfil que a vaga cita (item `stack`). null se o item não existe ou não casa. */
 export function stackHits(job: Job): StackHits | null {
-  const item = job.scoreBreakdown?.find((i) => i.criterion === 'stack');
+  const item = criteriaOf(job)?.find((i) => i.criterion === 'stack');
   return item ? parseHits(item.detail, 'techs') : null;
 }
 
@@ -41,7 +70,7 @@ const SENIORITY_NAMES: Record<string, string> = {
   senior: 'Sênior',
 };
 
-function fallback(item: BreakdownItem): Explained {
+function fallback(item: CriterionItem): Explained {
   return { sentence: `A vaga atende ${String(Math.round(item.score * 100))}% deste critério.` };
 }
 
@@ -55,7 +84,7 @@ interface TermWords {
 }
 
 function explainTerms(
-  item: BreakdownItem,
+  item: CriterionItem,
   words: TermWords,
   profileTerms: string[] | null,
 ): Explained {
@@ -91,7 +120,7 @@ function explainTerms(
   };
 }
 
-function explainSeniority(item: BreakdownItem): Explained {
+function explainSeniority(item: CriterionItem): Explained {
   const m = /^perfil: (junior|mid|senior); vaga: (junior|mid|senior|n\/d)$/.exec(item.detail);
   if (!m) return fallback(item);
   const wanted = SENIORITY_NAMES[m[1]];
@@ -108,7 +137,7 @@ function explainSeniority(item: BreakdownItem): Explained {
   };
 }
 
-function explainRemote(item: BreakdownItem): Explained {
+function explainRemote(item: CriterionItem): Explained {
   const m = /^perfil: (remoto|presencial); vaga: (remoto|presencial\/n-d)$/.exec(item.detail);
   if (!m) return fallback(item);
   const wantsRemote = m[1] === 'remoto';
@@ -125,7 +154,7 @@ function explainRemote(item: BreakdownItem): Explained {
   };
 }
 
-export function explainItem(item: BreakdownItem, profile: Profile | null): Explained {
+export function explainItem(item: CriterionItem, profile: Profile | null): Explained {
   switch (item.criterion) {
     case 'stack':
       return explainTerms(
@@ -149,7 +178,7 @@ export function explainItem(item: BreakdownItem, profile: Profile | null): Expla
 }
 
 export interface PointsRow {
-  item: BreakdownItem;
+  item: CriterionItem;
   name: string;
   points: number;
   max: number;
@@ -157,21 +186,42 @@ export interface PointsRow {
   explained: Explained;
 }
 
+export interface AvoidRow {
+  term: string;
+  /** "menos 44 pontos" */
+  pointsLabel: string;
+  sentence: string;
+}
+
+export interface AvoidExplanation {
+  /** Nota antes dos cortes (soma dos pontos dos critérios). */
+  base: number;
+  rows: AvoidRow[];
+}
+
 export interface JobExplanation {
   rows: PointsRow[];
+  avoid: AvoidExplanation | null;
   zeroWeights: boolean;
   summary: string;
 }
 
-/** Pontos por critério (somam a nota) e máximos (somam 100), com a frase de cada critério. */
+function byOrder(a: PointsRow, b: PointsRow): number {
+  return ORDER.indexOf(a.item.criterion) - ORDER.indexOf(b.item.criterion);
+}
+
+/** Pontos por critério (somam a nota-base) e máximos (somam 100), com a frase de cada critério. */
 export function explainJob(job: Job, profile: Profile | null): JobExplanation | null {
-  const items = job.scoreBreakdown;
+  const items = criteriaOf(job);
   if (job.score === null || !items || items.length === 0) return null;
+  const avoidItem = avoidOf(job);
+  // Com termos a evitar, os pontos dos critérios somam a nota antes dos cortes, não a nota final.
+  const base = avoidItem ? avoidItem.base : job.score;
   const sumWeight = items.reduce((a, i) => a + i.weight, 0);
   const zeroWeights = sumWeight <= 0;
   const pointsRaw = items.map((i) => (zeroWeights ? 0 : (i.contribution / sumWeight) * 100));
   const maxRaw = items.map((i) => (zeroWeights ? 0 : (i.weight / sumWeight) * 100));
-  const points = largestRemainder(pointsRaw, zeroWeights ? 0 : job.score);
+  const points = largestRemainder(pointsRaw, zeroWeights ? 0 : base);
   const max = largestRemainder(maxRaw, zeroWeights ? 0 : 100);
   const rows = items.map((item, idx) => ({
     item,
@@ -182,20 +232,53 @@ export function explainJob(job: Job, profile: Profile | null): JobExplanation | 
     explained: explainItem(item, profile),
   }));
 
+  let avoid: AvoidExplanation | null = null;
+  if (avoidItem) {
+    // O "de X para Y" encadeia: X é a nota depois dos acertos anteriores.
+    let running = avoidItem.base;
+    const avoidRows = avoidItem.hits.map((hit): AvoidRow => {
+      const before = running;
+      const after = running - hit.points;
+      running = after;
+      return {
+        term: hit.term,
+        pointsLabel: `menos ${String(hit.points)} ${plural(hit.points, 'ponto', 'pontos')}`,
+        sentence:
+          hit.where === 'title'
+            ? `Aparece no título, então a nota caiu pela metade: de ${String(before)} para ${String(after)}.`
+            : `Aparece só na descrição, então a nota caiu 20%: de ${String(before)} para ${String(after)}.`,
+      };
+    });
+    avoid = { base: avoidItem.base, rows: avoidRows };
+  }
+
   let summary: string;
   if (zeroWeights) {
     summary = 'Todos os pesos estão zerados. Dê peso a pelo menos um critério no perfil.';
   } else {
-    const strong = rows.filter((r) => r.item.weight > 0 && r.item.score >= 0.75);
-    const weak = rows.filter((r) => r.item.weight > 0 && r.item.score <= 0.34);
+    // No máximo 2 critérios em cada frase: os mais fortes (maior nota) e os mais fracos (menor nota).
+    const strong = rows
+      .filter((r) => r.item.weight > 0 && r.item.score >= 0.75)
+      .sort((a, b) => b.item.score - a.item.score || byOrder(a, b))
+      .slice(0, 2);
+    const weak = rows
+      .filter((r) => r.item.weight > 0 && r.item.score <= 0.34)
+      .sort((a, b) => a.item.score - b.item.score || byOrder(a, b))
+      .slice(0, 2);
     const parts: string[] = [];
+    if (avoidItem) {
+      parts.push(
+        `Cita ${quotedTerms(avoidItem.hits.map((h) => h.term))}, que você quer evitar: a nota caiu de ${String(avoidItem.base)} para ${String(job.score)}.`,
+      );
+    }
     if (strong.length > 0) {
       parts.push(`Vai bem em ${joinPt(strong.map((r) => r.name.toLowerCase()))}.`);
     }
     if (weak.length > 0) {
       parts.push(`Vai mal em ${joinPt(weak.map((r) => r.name.toLowerCase()))}.`);
     }
-    summary = parts.length > 0 ? parts.join(' ') : 'Nenhum critério se destaca.';
+    if (strong.length === 0 && weak.length === 0) parts.push('Nenhum critério se destaca.');
+    summary = parts.join(' ');
   }
-  return { rows, zeroWeights, summary };
+  return { rows, avoid, zeroWeights, summary };
 }
