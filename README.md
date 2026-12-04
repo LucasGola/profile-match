@@ -66,6 +66,9 @@ O matching é 100% configurável pelo `profile.json` (veja `profile.example.json
 — tudo com defaults, então só o que você quiser sobrescrever precisa aparecer:
 
 - **`stack`, `keywords`, `seniority`, `remote`** — o que você procura (`seniority: null` aceita qualquer nível e `remote: null` aceita remoto ou presencial).
+- **`avoid`**: termos a evitar (ex.: `["php", "estágio", "sap"]`, guardados em
+  minúsculas). Se a vaga cita um deles, a nota cai (veja abaixo). Também dá para
+  editar na tela Perfil do dashboard.
 - **`weights`** — o peso de cada critério no score (default `stack:5`,
   `seniority:2`, `remote:2`, `keywords:1`).
 - **`matching`** — `fuzzyThreshold` (tolerância do fuzzy, 0–1),
@@ -75,6 +78,17 @@ O matching é 100% configurável pelo `profile.json` (veja `profile.example.json
 O score é a **média ponderada** das aderências pelos pesos dos critérios
 aplicáveis, normalizada para 0–100. O limiar de _notificação_ é separado
 (`NOTIFY_MIN_SCORE`) — toda vaga é pontuada; o limiar só corta o que vira alerta.
+
+**Termos a evitar.** Depois da média ponderada, a nota base é cortada por cada
+termo de `avoid` que a vaga cita. O casamento é de **palavra inteira**, sem
+diferenciar maiúsculas nem acentos e **sem fuzzy** (`sap` não casa com "ASAP"),
+e olha só o título e a descrição. Cada termo distinto conta uma vez: no **título**
+a nota vira ×0,5; só na **descrição**, ×0,8. Os cortes são aplicados em
+sequência (título primeiro), arredondando a cada passo. A vaga nunca é escondida,
+só perde nota (o filtro de nota mínima do dashboard pode escondê-la, e uma nota
+abaixo de `NOTIFY_MIN_SCORE` suprime o aviso no Telegram). Quando há acerto, o
+breakdown ganha um item `avoid` com a nota `base` e os `hits` (`term`, `where`,
+`points`), mostrado como linha própria na explicação da nota.
 
 ## API
 
@@ -202,11 +216,12 @@ coletará junto com as demais, de forma isolada.
 
 ## Testes
 
-- **Unitários** (`npm test`): **61** — lógica pura e de aplicação, sem rede/DB/
-  Redis (rodam no CI). Cobrem scoring, dedup, normalização de cada fonte,
-  produtor/processor/scheduler da fila, rotas da API (via `inject`, repositório
-  mockado) e a seleção de notificação.
-- **Integração** (`npm run test:integration`): **13** — Postgres e Redis reais e
+- **Unitários** (`npm test`): **122**: lógica pura e de aplicação, sem rede/DB/
+  Redis (rodam no CI). Cobrem scoring, o casamento e a penalidade dos termos a
+  evitar, dedup, normalização de cada fonte, produtor/processor/scheduler da
+  fila, rotas da API (via `inject`, repositório mockado) e a seleção de
+  notificação.
+- **Integração** (`npm run test:integration`): **15**: Postgres e Redis reais e
   efêmeros via Testcontainers. Cobrem persistência (upsert/histórico), queries da
   API, `recordSourceRun`, comportamento de retry/isolamento da fila e o cache.
 
@@ -215,10 +230,6 @@ Ambos rodam no CI (jobs `quality` e `integration`).
 Lacunas conscientes: o envio real ao Telegram e os _entrypoints_ de longa duração
 (`worker`/`api`) não têm teste automatizado — a lógica que eles orquestram é
 testada; o _wiring_ é validado manualmente (e2e).
-
-## Planos futuros
-
-- **Termos a evitar no perfil.** Uma lista de termos (ex.: PHP, Estágio, SAP) que derrubam a nota: cada termo citado pela vaga tira pontos (proposta inicial: 10 por termo), e a penalidade aparece como uma linha própria na explicação da nota. Exige campo novo em `Profile`, regra nova no scorer e um campo na tela Perfil do dashboard. Esboço visual na seção "Termos a evitar" de `web/design/mockup-aprovado.html`.
 
 ## Licença
 
