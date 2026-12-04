@@ -142,3 +142,141 @@ describe('scoreJob', () => {
     expect(scoreJob(job, stackHeavy).score).toBeGreaterThan(scoreJob(job, base).score);
   });
 });
+
+describe('scoreJob: termos a evitar', () => {
+  const baseProfile = {
+    stack: ['node'],
+    seniority: null,
+    keywords: [],
+    remote: null,
+  };
+  const makeJob = (title: string, description: string | null): NormalizedJob => ({
+    title,
+    company: 'Acme',
+    url: 'https://x.com/avoid',
+    location: null,
+    description,
+  });
+
+  it('lista vazia é no-op: mesmo score e breakdown de hoje', () => {
+    const job = makeJob('Node Engineer', 'PHP e SAP');
+    const semAvoid = scoreJob(job, makeProfile(baseProfile));
+    const comListaVazia = scoreJob(job, makeProfile({ ...baseProfile, avoid: [] }));
+    expect(comListaVazia).toEqual(semAvoid);
+    expect(semAvoid.score).toBe(100);
+    expect(semAvoid.breakdown.map((b) => b.criterion)).toEqual(['stack']);
+  });
+
+  it('sem acertos não adiciona o item avoid', () => {
+    const { score, breakdown } = scoreJob(
+      makeJob('Node Engineer', 'Só node'),
+      makeProfile({ ...baseProfile, avoid: ['php'] }),
+    );
+    expect(score).toBe(100);
+    expect(breakdown.some((b) => b.criterion === 'avoid')).toBe(false);
+  });
+
+  it('acerto na descrição corta o score e adiciona UM item avoid com peso 0', () => {
+    const { score, breakdown } = scoreJob(
+      makeJob('Node Engineer', 'Legado em PHP'),
+      makeProfile({ ...baseProfile, avoid: ['PHP'] }),
+    );
+    // base 100 → 80 (descrição, fator 0.8)
+    expect(score).toBe(80);
+    expect(breakdown.filter((b) => b.criterion === 'avoid')).toEqual([
+      {
+        criterion: 'avoid',
+        score: 0.8,
+        weight: 0,
+        contribution: 0,
+        detail: 'php (descrição)',
+        base: 100,
+        hits: [{ term: 'php', where: 'description', points: 20 }],
+      },
+    ]);
+    // o item vem por último, depois dos critérios ponderados
+    expect(breakdown.at(-1)?.criterion).toBe('avoid');
+  });
+
+  it('acerto no título corta pela metade; detalhe lista título antes de descrição', () => {
+    const { score, breakdown } = scoreJob(
+      makeJob('Node Engineer PHP', 'Também SAP'),
+      makeProfile({ ...baseProfile, avoid: ['sap', 'php'] }),
+    );
+    // 100 → 50 (php, título) → 40 (sap, descrição)
+    expect(score).toBe(40);
+    expect(breakdown.find((b) => b.criterion === 'avoid')).toMatchObject({
+      score: 0.4,
+      detail: 'php (título), sap (descrição)',
+      base: 100,
+      hits: [
+        { term: 'php', where: 'title', points: 50 },
+        { term: 'sap', where: 'description', points: 10 },
+      ],
+    });
+  });
+
+  it('termo no título e na descrição conta uma vez só, como título', () => {
+    const { score, breakdown } = scoreJob(
+      makeJob('Node PHP', 'PHP, PHP e mais PHP'),
+      makeProfile({ ...baseProfile, avoid: ['php', 'PHP'] }),
+    );
+    expect(score).toBe(50);
+    expect(breakdown.find((b) => b.criterion === 'avoid')).toMatchObject({
+      hits: [{ term: 'php', where: 'title', points: 50 }],
+    });
+  });
+
+  it('o termo é casado só no título e na descrição, não na localização', () => {
+    const job: NormalizedJob = { ...makeJob('Node Engineer', null), location: 'PHP City' };
+    const { score, breakdown } = scoreJob(job, makeProfile({ ...baseProfile, avoid: ['php'] }));
+    expect(score).toBe(100);
+    expect(breakdown.some((b) => b.criterion === 'avoid')).toBe(false);
+  });
+
+  it('o item avoid não altera a soma dos pesos nem das contribuições', () => {
+    const profile = makeProfile({ ...baseProfile, avoid: ['php'] });
+    const { breakdown } = scoreJob(makeJob('Node PHP', null), profile);
+    const weighted = breakdown.filter((b) => b.criterion !== 'avoid');
+    expect(breakdown.reduce((acc, b) => acc + b.weight, 0)).toBe(
+      weighted.reduce((acc, b) => acc + b.weight, 0),
+    );
+    expect(breakdown.reduce((acc, b) => acc + b.contribution, 0)).toBe(
+      weighted.reduce((acc, b) => acc + b.contribution, 0),
+    );
+  });
+
+  it('base 0 com acerto: score 0, pontos 0 e score do item = 1', () => {
+    const { score, breakdown } = scoreJob(
+      makeJob('Marketing PHP', null),
+      makeProfile({ ...baseProfile, avoid: ['php'] }),
+    );
+    expect(score).toBe(0);
+    expect(breakdown.find((b) => b.criterion === 'avoid')).toMatchObject({
+      score: 1,
+      base: 0,
+      hits: [{ term: 'php', where: 'title', points: 0 }],
+    });
+  });
+
+  it('perfil sem critérios ponderados (peso total 0): base 0, sem erro', () => {
+    const profile = makeProfile({
+      stack: [],
+      keywords: [],
+      seniority: null,
+      remote: null,
+      avoid: ['php'],
+    });
+    const { score, breakdown } = scoreJob(makeJob('Dev PHP', null), profile);
+    expect(score).toBe(0);
+    expect(breakdown).toHaveLength(1);
+  });
+
+  it('o breakdown continua serializável como JSON (vai para a coluna Json)', () => {
+    const { breakdown } = scoreJob(
+      makeJob('Node PHP', null),
+      makeProfile({ ...baseProfile, avoid: ['php'] }),
+    );
+    expect(JSON.parse(JSON.stringify(breakdown))).toEqual(breakdown);
+  });
+});

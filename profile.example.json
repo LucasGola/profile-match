@@ -3,6 +3,7 @@
   "seniority": "senior",
   "keywords": ["backend", "api", "sql"],
   "remote": true,
+  "avoid": [],
 
   "weights": {
     "stack": 5,
