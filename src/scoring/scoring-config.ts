@@ -40,7 +40,7 @@ export const DEFAULT_WEIGHTS: ScoreWeights = {
 export const DEFAULT_SENIORITY_TERMS: SeniorityTerms = {
   senior: ['senior', 'sênior', 'sr', 'lead', 'staff', 'principal'],
   mid: ['pleno', 'mid', 'mid-level', 'intermediate', 'intermediário'],
-  junior: ['junior', 'júnior', 'jr', 'intern', 'trainee', 'estágio', 'estagi'],
+  junior: ['junior', 'júnior', 'jr', 'intern', 'trainee', 'estágio', 'estagiario', 'estagiaria'],
 };
 
 /**

@@ -8,6 +8,7 @@ import {
   DEFAULT_SENIORITY_TERMS,
   type SeniorityTerms,
 } from './scoring-config.js';
+import { foldText, normalizeText, wholeWordPattern } from './text.js';
 
 export type Criterion = 'stack' | 'seniority' | 'remote' | 'keywords';
 
@@ -56,17 +57,21 @@ export interface ScoredJob extends NormalizedJob {
   scoreBreakdown: BreakdownEntry[];
 }
 
-/** Divide o texto em tokens, preservando símbolos comuns de tech (+, #, .). */
+/**
+ * Divide o texto em tokens, preservando símbolos comuns de tech (+, #, .).
+ * Decodifica entidades e tira acentos ANTES de dividir; senão "integração"
+ * seria cortada em "integra" + "o".
+ */
 function tokenize(text: string): string[] {
-  return text
-    .toLowerCase()
+  return normalizeText(text)
     .split(/[^a-z0-9+#.]+/)
     .filter((token) => token.length > 0);
 }
 
 /**
  * Retorna quais dos `terms` aparecem no `text`, com tolerância a variação
- * (fuse.js): "node" casa "node.js", "postgres" casa "postgresql".
+ * (fuse.js): "node" casa "node.js", "postgres" casa "postgresql". Sem
+ * diferenciar acentos nem caixa; devolve os termos como estão no perfil.
  */
 export function matchTerms(
   terms: string[],
@@ -78,18 +83,21 @@ export function matchTerms(
   if (tokens.length === 0) return [];
 
   const fuse = new Fuse(tokens, { threshold, ignoreLocation: true });
-  return terms.filter((term) => fuse.search(term).length > 0);
+  return terms.filter((term) => fuse.search(foldText(term)).length > 0);
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** Verifica se algum dos `terms` aparece no texto (como palavra). */
-function containsAnyTerm(loweredText: string, terms: string[]): boolean {
+/**
+ * Verifica se algum dos `terms` aparece no texto como palavra inteira, sem
+ * diferenciar caixa nem acentos (mesma regra de `avoid.ts`). Termo vazio é
+ * ignorado: casaria em qualquer lugar.
+ */
+function containsAnyTerm(text: string, terms: string[]): boolean {
   if (terms.length === 0) return false;
-  const pattern = new RegExp(`\\b(${terms.map(escapeRegExp).join('|')})\\b`);
-  return pattern.test(loweredText);
+  const normalized = normalizeText(text);
+  return terms.some((term) => {
+    const folded = foldText(term).trim();
+    return folded.length > 0 && wholeWordPattern(folded).test(normalized);
+  });
 }
 
 /** Detecta a senioridade no texto da vaga (null = não identificada). */
@@ -97,17 +105,16 @@ export function detectSeniority(
   text: string,
   terms: SeniorityTerms = DEFAULT_SENIORITY_TERMS,
 ): 'junior' | 'mid' | 'senior' | null {
-  const lowered = text.toLowerCase();
   // Prioridade: senior > mid > junior (o mais alto vence em caso de ambiguidade).
-  if (containsAnyTerm(lowered, terms.senior)) return 'senior';
-  if (containsAnyTerm(lowered, terms.mid)) return 'mid';
-  if (containsAnyTerm(lowered, terms.junior)) return 'junior';
+  if (containsAnyTerm(text, terms.senior)) return 'senior';
+  if (containsAnyTerm(text, terms.mid)) return 'mid';
+  if (containsAnyTerm(text, terms.junior)) return 'junior';
   return null;
 }
 
 /** Detecta se a vaga é remota a partir do texto. */
 export function detectRemote(text: string, terms: string[] = DEFAULT_REMOTE_TERMS): boolean {
-  return containsAnyTerm(text.toLowerCase(), terms);
+  return containsAnyTerm(text, terms);
 }
 
 /**
