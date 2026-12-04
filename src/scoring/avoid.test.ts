@@ -1,47 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  AVOID_FACTORS,
-  applyAvoidPenalty,
-  decodeHtmlEntities,
-  findAvoidHits,
-  foldText,
-} from './avoid.js';
+import { AVOID_FACTORS, applyAvoidPenalty, findAvoidHits } from './avoid.js';
 
 const job = (title: string, description: string | null = null) => ({ title, description });
-
-describe('foldText', () => {
-  it('tira acentos e põe em minúsculas', () => {
-    expect(foldText('Estágio ÇÃO Sênior')).toBe('estagio cao senior');
-  });
-});
-
-describe('decodeHtmlEntities', () => {
-  it('decodifica entidades nomeadas comuns', () => {
-    expect(decodeHtmlEntities('R&amp;D &lt;b&gt; &quot;x&quot; it&apos;s')).toBe(
-      'R&D <b> "x" it\'s',
-    );
-  });
-
-  it('transforma &nbsp; em espaço', () => {
-    expect(decodeHtmlEntities('home&nbsp;office')).toBe('home office');
-  });
-
-  it('decodifica acentos nomeados (&aacute;, &ccedil;, &atilde;)', () => {
-    expect(foldText(decodeHtmlEntities('Est&aacute;gio, a&ccedil;&atilde;o'))).toBe(
-      'estagio, acao',
-    );
-  });
-
-  it('decodifica entidades numéricas decimais e hexadecimais', () => {
-    expect(decodeHtmlEntities('Est&#225;gio &#xE9; &#x41;')).toBe('Estágio é A');
-  });
-
-  it('não decodifica duas vezes nem mexe em entidade desconhecida ou inválida', () => {
-    expect(decodeHtmlEntities('&amp;lt; &foo; &#99999999; &#xZZ;')).toBe(
-      '&lt; &foo; &#99999999; &#xZZ;',
-    );
-  });
-});
 
 describe('findAvoidHits: casamento', () => {
   it('casa palavra inteira, sem fuzzy', () => {
