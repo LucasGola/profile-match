@@ -29,12 +29,14 @@ beforeEach(() => {
 
 describe('GET /profile', () => {
   it('retorna o perfil atual', async () => {
-    mockLoadProfile.mockReturnValue(profileSchema.parse({ stack: ['node'] }));
+    mockLoadProfile.mockReturnValue(profileSchema.parse({ stack: ['node'], avoid: ['php'] }));
 
     const response = await app.inject({ method: 'GET', url: '/profile' });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json<{ stack: string[] }>().stack).toEqual(['node']);
+    const body = response.json<{ stack: string[]; avoid: string[] }>();
+    expect(body.stack).toEqual(['node']);
+    expect(body.avoid).toEqual(['php']);
   });
 });
 
@@ -54,6 +56,28 @@ describe('PUT /profile', () => {
     expect(body.profile.stack).toEqual(['node']); // normalizado
     expect(mockSaveProfile).toHaveBeenCalledOnce();
     expect(mockRescore).toHaveBeenCalledOnce();
+  });
+
+  it('normaliza e devolve avoid (round-trip), salvando e re-pontuando com ele', async () => {
+    mockRescore.mockResolvedValue(0);
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/profile',
+      payload: { avoid: ['  PHP ', 'Estágio'] },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<{ profile: { avoid: string[] } }>().profile.avoid).toEqual([
+      'php',
+      'estágio',
+    ]);
+    expect(mockSaveProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ avoid: ['php', 'estágio'] }),
+    );
+    expect(mockRescore).toHaveBeenCalledWith(
+      expect.objectContaining({ avoid: ['php', 'estágio'] }),
+    );
   });
 
   it('rejeita perfil inválido com 400 (sem salvar nem re-pontuar)', async () => {

@@ -55,6 +55,8 @@ export const profileSchema = z.object({
   keywords: termList(),
   /** Preferência de tipo de vaga: true = remoto, false = presencial, null = aceita remoto ou presencial. */
   remote: z.boolean().nullable().default(true),
+  /** Termos a evitar: vaga que cita um deles (palavra inteira, título ou descrição) tem o score cortado. */
+  avoid: termList(),
   /** Pesos de cada critério no score. */
   weights: weightsSchema.default(() => weightsSchema.parse({})),
   /** Regras de detecção e fuzzy. */

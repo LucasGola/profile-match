@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Termos a evitar (Profile Match)</title>
+<!-- Unica referencia externa: a mesma fonte do mockup aprovado e do app. Sem ela cai em system-ui. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== tokens (iguais a web/src/styles/tokens.css) ===== */
+:root {
+  --bg: #f6f6f3; --surface: #ffffff; --text: #1c1c1a; --muted: #6b6a65;
+  --line: #e4e3de; --line-strong: #cfcec7; --graphic-gray: #8d8c86;
+  --hover: #fafaf8; --hover-line: #d3d2cb; --chip-hover: #deddd7; --gray-soft: #efeeea;
+  --green: #1d6b4f; --green-hover: #185a42; --green-soft: #e3f1ea; --green-tint: #f1f7f4;
+  --amber: #8a5a00; --amber-soft: #fbf1dc; --red: #b42318; --on-green: #ffffff;
+  --scrim: rgba(28, 28, 26, 0.4); --sheet-shadow: 0 -8px 24px rgba(28, 28, 26, 0.12);
+  --radius: 8px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.5; text-decoration: none; white-space: nowrap; }
+.btn:hover, .btn:active { background: var(--hover); border-color: var(--hover-line); }
+.btn:disabled { background: var(--gray-soft); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.btn.primary, .btn.primary:hover, .btn.primary:active { background: var(--green); border-color: var(--green); color: var(--on-green); }
+.btn.primary:hover, .btn.primary:active { background: var(--green-hover); border-color: var(--green-hover); }
+.btn.primary:disabled { background: var(--gray-soft); border-color: var(--line); color: var(--muted); }
+
+/* ===== barra SOMENTE DO MOCKUP (nao faz parte do app) ===== */
+.mockbar { background: #2b2b28; color: #f6f6f3; padding: 10px 32px 12px; border-bottom: 3px dashed #d9a400; font-size: 13px; }
+.mockbar-in { max-width: 1440px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; }
+.mocknote { flex-basis: 100%; margin: 0; color: #bdbdb5; }
+.mockbar strong { font-weight: 600; color: #ffd24d; }
+.mockgroup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mockgroup > span { color: #bdbdb5; margin-right: 2px; }
+.mockbar button { height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid #5b5b55; background: #3a3a36; color: #f6f6f3; font-size: 13px; }
+.mockbar button:hover { background: #4a4a45; }
+.mockbar button[aria-pressed='true'] { background: #ffd24d; border-color: #ffd24d; color: #1c1c1a; font-weight: 600; }
+.mockbar button:focus-visible { outline-color: #ffd24d; }
+
+/* ===== barra superior ===== */
+.top { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-in { display: flex; align-items: stretch; gap: 40px; max-width: 1440px; height: 56px; margin: 0 auto; padding: 0 32px; }
+.brand { display: flex; align-items: center; font-size: 16px; font-weight: 600; }
+.tabs { display: flex; gap: 4px; }
+.tab { margin-bottom: -1px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 14px; font-weight: 500; }
+.tab:hover { color: var(--text); }
+.tab[aria-current='page'] { color: var(--green); border-bottom-color: var(--green); }
+.main { max-width: 1440px; margin: 0 auto; padding: 28px 32px 64px; }
+
+/* ===== vagas ===== */
+.layout { display: grid; grid-template-columns: 260px minmax(0, 1fr) 420px; align-items: start; gap: 24px; }
+.filters-col, .detail-col { align-self: stretch; }
+.list-col { min-width: 0; }
+.mobile-bar { display: none; align-items: center; gap: 12px; margin-bottom: 16px; }
+.mobile-summary { font-size: 13px; color: var(--muted); }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.h1 { font-size: 20px; font-weight: 600; line-height: 1.3; }
+.summary { margin-top: 2px; color: var(--muted); }
+.strong { font-weight: 600; color: var(--text); }
+.rows { overflow: hidden; }
+.rows > li + li { border-top: 1px solid var(--line); }
+.seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--gray-soft); border-radius: var(--radius); }
+.seg .opt { position: relative; }
+.seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.seg .face { display: flex; align-items: center; justify-content: center; height: 40px; padding: 0 14px; border: 1px solid transparent; border-radius: 6px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.seg .opt:hover .face { color: var(--text); }
+.seg input:checked + .face { background: var(--surface); border-color: var(--line); color: var(--green); font-weight: 600; }
+.seg input:focus-visible + .face { outline: 2px solid var(--green); outline-offset: 1px; }
+.seg.large .face { padding: 0 20px; }
+
+.row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 16px 20px; border: 0; background: none; text-align: left; }
+.row:hover { background: var(--hover); }
+.row[aria-current='true'] { background: var(--green-tint); }
+.row[aria-current='true']::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--green); }
+.row:focus-visible { outline-offset: -2px; }
+.row-main { display: block; flex: 1; min-width: 0; }
+.best { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 600; color: var(--green); }
+.row-title { display: block; font-size: 16px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.row-meta { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.when { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; vertical-align: middle; }
+.nova { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; background: var(--green-soft); color: var(--green); font-size: 13px; font-weight: 600; }
+.chips { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin-top: 10px; }
+.chip-s { display: block; flex: none; max-width: 140px; height: 26px; padding: 0 10px; line-height: 26px; border-radius: 999px; background: var(--gray-soft); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.more { flex: none; padding: 0 2px; font-size: 13px; color: var(--muted); }
+.more.narrow { display: none; }
+.topline { display: none; align-items: center; gap: 12px; margin-bottom: 10px; }
+.meta-narrow { display: none; }
+
+/* selo de nota */
+.badge { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: var(--radius); font-weight: 500; }
+.badge .num { font-size: 28px; font-weight: 600; line-height: 1.1; }
+.badge .word { margin-top: 3px; font-size: 13px; font-weight: 500; line-height: 1.1; }
+.badge.great { background: var(--green-soft); color: var(--green); }
+.badge.good { background: var(--amber-soft); color: var(--amber); }
+.badge.weak { background: var(--gray-soft); color: var(--muted); }
+.badge.list { width: 84px; height: 68px; }
+.badge.detail { width: 96px; height: 80px; }
+.badge.compact { flex-direction: row; height: 32px; padding: 0 12px; gap: 6px; }
+.badge.compact .num { font-size: 20px; }
+.badge.compact .word { margin-top: 0; }
+
+/* filtros */
+.filters { position: sticky; top: 84px; padding: 20px; }
+.group + .group { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+.f-title { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; }
+.slider { position: relative; height: 40px; }
+.slider .track { position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: var(--line-strong); overflow: hidden; }
+.slider .fill { display: block; height: 100%; width: calc(12px + (100% - 24px) * var(--ratio)); background: var(--green); }
+.slider input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.slider input:focus-visible { outline: none; }
+.slider input::-webkit-slider-runnable-track { height: 24px; background: transparent; border: 0; }
+.slider input::-moz-range-track { height: 24px; background: transparent; border: 0; }
+.slider input::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; background: var(--green); border: 3px solid var(--surface); }
+.slider input::-moz-range-thumb { box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; background: var(--green); border: 3px solid var(--surface); }
+.slider input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--green); outline-offset: 2px; }
+.slider input:focus-visible::-moz-range-thumb { outline: 2px solid var(--green); outline-offset: 2px; }
+.ticks { display: grid; grid-template-columns: 1fr auto 1fr; margin-top: -4px; font-size: 13px; color: var(--muted); }
+.ticks span:last-child { justify-self: end; }
+.f-big { margin-top: 8px; font-size: 14px; }
+.f-help { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.radios { display: grid; gap: 2px; margin: 8px -8px 0; }
+.radio { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px; border-radius: 6px; cursor: pointer; }
+.radio:hover { background: var(--hover); }
+.radio input { width: 16px; height: 16px; margin: 0; accent-color: var(--green); }
+.select { width: 100%; height: 40px; margin-top: 4px; padding: 0 10px; border: 1px solid var(--graphic-gray); border-radius: var(--radius); background: var(--surface); }
+.f-note { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.link { background: none; border: 0; padding: 0; color: var(--green); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.sheet-head, .sheet-foot { display: none; }
+.scrim { position: fixed; inset: 0; z-index: 40; background: var(--scrim); opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s .2s; }
+.scrim.open { opacity: 1; visibility: visible; transition: opacity .2s ease; }
+
+/* estado vazio */
+.statecard { padding: 56px 24px; text-align: center; }
+.statecard h2 { font-size: 20px; font-weight: 600; line-height: 1.3; }
+.statecard p { max-width: 400px; margin: 8px auto 20px; font-size: 16px; color: var(--muted); }
+
+/* ===== painel de detalhe ===== */
+.panel { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow: auto; padding: 24px; }
+.d-title { font-size: 20px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.d-meta { margin-top: 6px; color: var(--muted); }
+.verdict { display: flex; align-items: center; gap: 16px; margin-top: 20px; }
+.verdict-text { font-size: 14px; }
+.verdict-text strong { display: block; margin-bottom: 2px; font-size: 16px; font-weight: 600; }
+.why { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.why-title { margin-bottom: 14px; font-size: 14px; font-weight: 600; }
+.crit + .crit { margin-top: 18px; }
+.crit-top { display: flex; justify-content: space-between; gap: 12px; }
+.crit-name { font-weight: 500; }
+.crit-points { flex: none; font-size: 13px; color: var(--muted); }
+.bar { height: 6px; margin: 7px 0; border-radius: 3px; background: var(--gray-soft); overflow: hidden; }
+.bar-fill { display: block; height: 100%; background: var(--green); border-radius: 3px; }
+.sentence { font-size: 14px; }
+.sub { margin-top: 2px; font-size: 13px; color: var(--muted); }
+.subtotal { display: flex; justify-content: space-between; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-weight: 400; color: var(--muted); }
+.pen { margin-top: 18px; }
+.pen .sentence { margin-top: 2px; }
+.total { display: flex; justify-content: space-between; margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line-strong); font-weight: 600; }
+.panel-cta { margin-top: 24px; }
+.cta { width: 100%; }
+.panel-empty { padding: 40px 24px; text-align: center; }
+.panel-empty strong { display: block; font-size: 16px; font-weight: 600; }
+.panel-empty span { color: var(--muted); }
+
+/* tela cheia (< 1280) */
+.full { display: none; position: fixed; inset: 0; z-index: 60; flex-direction: column; background: var(--bg); overflow-y: auto; }
+.full-top { position: sticky; top: 0; z-index: 2; flex: none; background: var(--surface); border-bottom: 1px solid var(--line); }
+.back { display: flex; align-items: center; gap: 6px; width: 100%; max-width: 720px; height: 56px; margin: 0 auto; padding: 0 16px; border: 0; background: none; color: var(--green); font-size: 16px; font-weight: 500; }
+.full-body { flex: 1; width: 100%; max-width: 720px; margin: 0 auto; padding: 12px 16px 24px; }
+.full-card { padding: 20px; }
+.full-foot { position: sticky; bottom: 0; flex: none; padding: 12px 16px; background: var(--bg); border-top: 1px solid var(--line); }
+.cta-full { display: flex; max-width: 688px; height: 48px; margin: 0 auto; width: 100%; }
+
+/* ===== perfil ===== */
+.page { max-width: 720px; margin: 0 auto; }
+.page-h1 { font-size: 28px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+.page-lead { margin-top: 4px; font-size: 16px; color: var(--muted); }
+.sections { display: grid; gap: 16px; margin-top: 24px; }
+.section { padding: 24px; }
+.s-title { font-size: 16px; font-weight: 600; line-height: 1.35; }
+.s-help { margin: 2px 0 14px; color: var(--muted); }
+.tbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 52px; padding: 8px; border: 1px solid var(--graphic-gray); border-radius: var(--radius); background: var(--surface); }
+.tbox:focus-within { outline: 2px solid var(--green); outline-offset: 1px; border-color: var(--green); }
+.tchip { display: inline-flex; align-items: center; height: 32px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--gray-soft); font-size: 14px; }
+.tremove { position: relative; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); }
+.tremove::after { content: ''; position: absolute; inset: -6px; }
+.tremove:hover { background: var(--chip-hover); color: var(--text); }
+.tinput { flex: 1; min-width: 140px; height: 32px; padding: 0 6px; border: 0; background: none; }
+.tinput:focus-visible { outline: none; }
+.tadd { display: none; }
+.conflict { margin-top: 8px; font-size: 13px; color: var(--red); }
+.weights { display: grid; gap: 22px; }
+.w-top { display: flex; align-items: baseline; justify-content: space-between; }
+.w-label { font-weight: 500; }
+.w-value { font-size: 16px; font-weight: 600; }
+.w-note { font-size: 13px; color: var(--muted); }
+.spacer { height: 88px; }
+.savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 12px 32px; background: var(--surface); border-top: 1px solid var(--line); }
+.savebar-in { min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 720px; margin: 0 auto; }
+.save-msg { font-weight: 500; }
+.save-ok { color: var(--green); }
+.save-buttons { display: flex; flex: none; gap: 8px; }
+.note-card { padding: 40px 24px; text-align: center; color: var(--muted); font-size: 16px; }
+
+/* ===== responsivo ===== */
+@media (max-width: 1279px) {
+  .layout { grid-template-columns: 240px minmax(0, 1fr); }
+  .detail-col { display: none; }
+  .full.open { display: flex; }
+}
+@media (max-width: 1023px) {
+  html { scroll-padding-top: 108px; }
+  .mockbar { padding: 10px 16px 12px; }
+  .top-in { flex-direction: column; gap: 0; height: auto; padding: 0 16px; }
+  .brand { height: 48px; }
+  .tabs { gap: 0; margin: 0 -16px; padding: 0 8px; }
+  .tab { flex: 1; height: 44px; }
+  .main { padding: 16px 16px 56px; }
+  .btn { height: 44px; }
+  .layout { display: block; }
+  .filters-col { position: static; }
+  .mobile-bar { display: flex; }
+  .head { margin-bottom: 12px; }
+  .badge.list { width: 72px; height: 64px; }
+  .radio { min-height: 44px; }
+  .select { height: 44px; }
+  .slider { height: 44px; }
+  .seg .face { height: 44px; }
+  .seg.large { display: flex; width: 100%; }
+  .seg.large .opt { flex: 1 1 0; min-width: 0; }
+  .seg.large .face { padding: 0 8px; text-align: center; line-height: 1.2; white-space: normal; }
+  .section { padding: 20px; }
+  .tchip { height: 36px; padding-right: 0; }
+  .tremove { width: 36px; height: 36px; }
+  .tremove::after { inset: -2px; }
+  .tinput { height: 40px; }
+  .tadd { display: inline-flex; height: 44px; }
+  .spacer { height: 120px; }
+  .savebar { padding: 12px 16px; }
+  .savebar-in { flex-direction: column; align-items: stretch; gap: 10px; }
+  .save-buttons > * { flex: 1; }
+  .filters { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 50; display: flex; flex-direction: column; max-height: 88vh; padding: 0; border-radius: 12px 12px 0 0; box-shadow: var(--sheet-shadow); transform: translateY(100%); visibility: hidden; transition: transform .2s ease, visibility 0s .2s; }
+  .filters.open { transform: none; visibility: visible; transition: transform .2s ease; }
+  .sheet-head { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+  .sheet-title { font-size: 20px; font-weight: 600; line-height: 1.3; }
+  .sheet-body { flex: 1; overflow-y: auto; padding: 20px; }
+  .sheet-foot { display: block; flex: none; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--surface); }
+  .sheet-foot .btn { width: 100%; height: 48px; }
+  .f-note { display: none; }
+}
+@media (max-width: 639px) {
+  .row { display: block; padding: 14px 16px; }
+  .row-side { display: none; }
+  .topline { display: flex; }
+  .meta-wide { display: none; }
+  .meta-narrow { display: inline; }
+  .chips { margin-top: 8px; }
+  .chip-s.c2 { display: none; }
+  .more.wide { display: none; }
+  .more.narrow { display: block; }
+  .seg.sort .face { padding: 0 12px; }
+  .panel-cta { margin-top: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="mockbar" id="mockbar">
+  <div class="mockbar-in">
+    <p class="mocknote">Mockup aprovado em 03/12/2026. Referência para Termos a evitar.</p>
+    <strong>Somente no mockup, não faz parte do app</strong>
+    <div class="mockgroup" role="group" aria-label="Estados do Perfil"><span>Perfil:</span>
+      <button type="button" data-preset="perfil-cheio">Lista preenchida</button>
+      <button type="button" data-preset="perfil-vazio">Lista vazia</button>
+      <button type="button" data-preset="perfil-conflito">Evitar termo já usado</button>
+      <button type="button" data-preset="perfil-conflito-inverso">Usar termo já evitado</button>
+    </div>
+    <div class="mockgroup" role="group" aria-label="Estados do detalhe da vaga"><span>Detalhe da vaga:</span>
+      <button type="button" data-preset="vaga-A">Sem termo</button>
+      <button type="button" data-preset="vaga-D">Termo no título</button>
+      <button type="button" data-preset="vaga-B">Termo só na descrição</button>
+      <button type="button" data-preset="vaga-C">Título e descrição</button>
+      <button type="button" data-preset="vaga-E">Estágio (título)</button>
+    </div>
+  </div>
+</div>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">Profile Match</div>
+    <nav class="tabs" aria-label="Seções">
+      <button type="button" class="tab" data-tab="vagas">Vagas</button>
+      <button type="button" class="tab" data-tab="perfil">Perfil</button>
+      <button type="button" class="tab" data-tab="analise">Análise</button>
+    </nav>
+  </div>
+</header>
+<main class="main" id="main"></main>
+<div id="savehost"></div>
+<div id="overlayhost"></div>
+
+<script>
+'use strict';
+/* ===================== utilidades ===================== */
+const NAMES = { typescript: 'TypeScript', 'node.js': 'Node.js', postgresql: 'PostgreSQL', docker: 'Docker', php: 'PHP' }; // mapa do app, so para Tecnologias
+const displayTerm = (t) => NAMES[t.trim().toLowerCase()] ?? t;
+const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const plural = (n, one, many) => (n === 1 ? one : many);
+const joinPt = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1]);
+function largestRemainder(raw, target) {
+  const out = raw.map((v) => Math.floor(v + 1e-9));
+  let left = target - out.reduce((a, b) => a + b, 0);
+  const order = raw.map((v, i) => ({ i, f: v - Math.floor(v + 1e-9) })).sort((a, b) => b.f - a.f);
+  for (let k = 0; left > 0 && order.length; k = (k + 1) % order.length) { out[order[k].i] += 1; left -= 1; }
+  return out;
+}
+const ICON_BACK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>';
+const ICON_EXT = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h5v5M14 2 7 9M12 10v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/></svg>';
+const ICON_X = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg>';
+
+/* ===================== a regra ===================== */
+// Palavra inteira, sem caixa e sem acento. "php" casa "PHP/Laravel"; "sap" nao casa "ASAP"; "estagio" nao casa "estagiarios".
+function termFound(term, text) {
+  return new RegExp('(?<![\\p{L}\\p{N}])' + esc(norm(term)) + '(?![\\p{L}\\p{N}])', 'u').test(norm(text));
+}
+// Titulo primeiro, depois so-descricao; dentro de cada grupo, a ordem do perfil.
+// Cada acerto: next = round(running x 0,5 ou 0,8); pontos = running - next.
+function applyAvoid(job, avoid) {
+  const inTitle = [], inDesc = [];
+  for (const t of avoid) {
+    if (termFound(t, job.title)) inTitle.push(t);
+    else if (termFound(t, job.description)) inDesc.push(t);
+  }
+  let running = job.base;
+  const hits = [];
+  for (const [term, where] of [...inTitle.map((t) => [t, 'title']), ...inDesc.map((t) => [t, 'description'])]) {
+    const next = Math.round(running * (where === 'title' ? 0.5 : 0.8));
+    hits.push({ term, where, before: running, points: running - next });
+    running = next;
+  }
+  return { hits, final: running };
+}
+
+/* ===================== dados (coerentes com o perfil abaixo) ===================== */
+// Pesos do perfil 8/6/6/5 -> 32/24/24/20 pontos. Com eles, cada nota-base abaixo e alcancavel:
+// tecnologias valem 8 por acerto (0 a 4), palavras-chave 12 por acerto (0 a 2), senioridade 0/12/24, remoto 0/20.
+const MAX = { stack: 32, keywords: 24, seniority: 24, remote: 20 };
+const NAME = { stack: 'Tecnologias', keywords: 'Palavras-chave', seniority: 'Senioridade', remote: 'Remoto' };
+const STACK = ['typescript', 'node.js', 'postgresql', 'docker'];
+const KEYWORDS = ['backend', 'api'];
+function techSentence(found) {
+  const n = found.length, N = STACK.length;
+  const shown = found.map(displayTerm).join(', ');
+  const missing = STACK.filter((t) => !found.includes(t)).map(displayTerm);
+  if (n === N) return { s: `A vaga cita todas as ${N} tecnologias do seu perfil: ${shown}.` };
+  return { s: `A vaga cita ${n} das ${N} tecnologias do seu perfil: ${shown}.`, sub: `${missing.length === 1 ? 'Não aparece' : 'Não aparecem'}: ${missing.join(', ')}.` };
+}
+function kwSentence(found) {
+  const n = found.length, N = KEYWORDS.length;
+  if (n === N) return { s: `A vaga menciona todas as ${N} palavras-chave do seu perfil: ${found.join(', ')}.` };
+  const missing = KEYWORDS.filter((t) => !found.includes(t));
+  return { s: `A vaga menciona ${n} das ${N} palavras-chave do seu perfil: ${found.join(', ')}.`, sub: `${missing.length === 1 ? 'Não aparece' : 'Não aparecem'}: ${missing.join(', ')}.` };
+}
+const SEN_SAME = { s: 'A vaga é para Sênior, o nível que você procura.' };
+const SEN_ND = { s: 'A vaga não informa o nível, então vale metade deste critério.' };
+const SEN_JR = { s: 'A vaga é para Júnior; você busca Sênior.' };
+const REM_OK = { s: 'A vaga é remota, como você prefere.' };
+function crit(key, pts, score, ex) { return { key, name: NAME[key], pts, max: MAX[key], score, pct: Math.round(score * 100), sentence: ex.s, sub: ex.sub }; }
+const JOBS = [
+  { id: 'A', title: 'Desenvolvedor(a) Backend Sênior - Node.js e PostgreSQL', company: 'Brisa Digital', location: 'Brasil (remoto)', hours: 9, base: 92,
+    description: 'Você vai projetar e manter APIs em Node.js, TypeScript e PostgreSQL. Time 100% remoto no Brasil. Mentoria de estagiários e pessoas juniores.',
+    techs: ['typescript', 'node.js', 'postgresql'],
+    crit: [crit('stack', 24, 0.75, techSentence(['typescript', 'node.js', 'postgresql'])), crit('keywords', 24, 1, kwSentence(['backend', 'api'])), crit('seniority', 24, 1, SEN_SAME), crit('remote', 20, 1, REM_OK)] },
+  { id: 'F', title: 'Senior Software Engineer, Node.js Platform', company: 'Lumenwave', location: 'Remote (Americas)', hours: 29, base: 84,
+    description: 'Build the internal developer platform in Node.js and TypeScript. Must be available to start ASAP.',
+    techs: ['typescript', 'node.js'],
+    crit: [crit('stack', 16, 0.5, techSentence(['typescript', 'node.js'])), crit('keywords', 24, 1, kwSentence(['backend', 'api'])), crit('seniority', 24, 1, SEN_SAME), crit('remote', 20, 1, REM_OK)] },
+  { id: 'B', title: 'Senior Backend Engineer, Payments', company: 'Quartz Labs', location: 'Remote (Americas)', hours: 50, base: 92,
+    description: 'You will own our payments APIs, migrating legacy PHP services to Node.js, with TypeScript and Docker.',
+    techs: ['typescript', 'node.js', 'docker'],
+    crit: [crit('stack', 24, 0.75, techSentence(['typescript', 'node.js', 'docker'])), crit('keywords', 24, 1, kwSentence(['backend', 'api'])), crit('seniority', 24, 1, SEN_SAME), crit('remote', 20, 1, REM_OK)] },
+  { id: 'D', title: 'Desenvolvedor(a) Backend (PHP e Node.js)', company: 'Ventura Labs', location: 'São Paulo, SP (remoto)', hours: 3, base: 88,
+    description: 'Atuação em APIs REST com PHP/Laravel e Node.js, usando TypeScript, PostgreSQL e Docker.',
+    techs: ['typescript', 'node.js', 'postgresql', 'docker'],
+    crit: [crit('stack', 32, 1, techSentence(STACK)), crit('keywords', 24, 1, kwSentence(['backend', 'api'])), crit('seniority', 12, 0.5, SEN_ND), crit('remote', 20, 1, REM_OK)] },
+  { id: 'C', title: 'Senior Backend Engineer (Node.js / PHP)', company: 'Orbita Soft', location: 'LATAM (remote)', hours: 27, base: 88,
+    description: 'Backend work on APIs in Node.js, TypeScript, PostgreSQL and Docker, plus integrations with SAP for our ERP.',
+    techs: ['typescript', 'node.js', 'postgresql', 'docker'],
+    crit: [crit('stack', 32, 1, techSentence(STACK)), crit('keywords', 12, 0.5, kwSentence(['backend'])), crit('seniority', 24, 1, SEN_SAME), crit('remote', 20, 1, REM_OK)] },
+  { id: 'E', title: 'Estágio em Desenvolvimento de Software', company: 'Cobalt Harbor', location: 'Brasil (remoto)', hours: 30, base: 48,
+    description: 'Programa de estágio com acompanhamento de uma pessoa sênior. Você vai aprender TypeScript, Node.js e boas práticas de backend.',
+    techs: ['typescript', 'node.js'],
+    crit: [crit('stack', 16, 0.5, techSentence(['typescript', 'node.js'])), crit('keywords', 12, 0.5, kwSentence(['backend'])), crit('seniority', 0, 0, SEN_JR), crit('remote', 20, 1, REM_OK)] },
+];
+for (const j of JOBS) { // a soma dos pontos dos criterios tem de ser a nota-base
+  const sum = j.crit.reduce((a, c) => a + c.pts, 0);
+  if (sum !== j.base) console.error('fixture incoerente', j.id, sum, j.base);
+}
+const AVOID_DEFAULT = ['php', 'sap', 'estágio'];
+const relTime = (h) => (h < 1 ? 'há poucos minutos' : h < 24 ? `há ${h} ${plural(h, 'hora', 'horas')}` : `há ${Math.floor(h / 24)} ${plural(Math.floor(h / 24), 'dia', 'dias')}`);
+
+/* ===================== estado ===================== */
+const q = new URLSearchParams(location.search);
+const state = {
+  tela: 'vagas', preset: null,
+  saved: null, draft: null, text: { stack: '', keywords: '', avoid: '' }, conflict: null, refocus: null,
+  job: 'A', open: false, minScore: 60, sort: 'best', sheet: false, savePhase: 'idle', rescored: 6,
+};
+const baseProfile = (avoid) => ({ stack: [...STACK], keywords: [...KEYWORDS], avoid: [...avoid], seniority: 'senior', remote: 'remote', weights: { stack: 8, keywords: 6, seniority: 6, remote: 5 } });
+function resetProfile(avoid) {
+  state.saved = baseProfile(avoid); state.draft = baseProfile(avoid);
+  state.text = { stack: '', keywords: '', avoid: '' }; state.conflict = null; state.savePhase = 'idle'; state.refocus = null;
+}
+function applyPreset(name) {
+  const dash = name.indexOf('-');
+  const kind = name.slice(0, dash), v = name.slice(dash + 1);
+  state.preset = name;
+  if (kind === 'perfil') {
+    state.tela = 'perfil';
+    resetProfile(v === 'vazio' ? [] : AVOID_DEFAULT);
+    if (v === 'conflito') { state.text.avoid = 'docker'; state.conflict = { term: 'docker', kind: 'avoid', field: 'Tecnologias', target: 'avoid' }; state.refocus = 'avoid'; }
+    if (v === 'conflito-inverso') { state.text.stack = 'php'; state.conflict = { term: 'php', kind: 'use', target: 'stack' }; state.refocus = 'stack'; }
+  } else {
+    state.tela = 'vagas'; resetProfile(AVOID_DEFAULT); state.job = v; state.open = true; state.minScore = ['A', 'F', 'B'].includes(v) ? 60 : 0; state.sort = 'best';
+  }
+}
+resetProfile(AVOID_DEFAULT);
+if (q.get('tela') === 'perfil') applyPreset('perfil-' + (q.get('estado') || 'cheio'));
+else if (q.get('tela') === 'analise') state.tela = 'analise';
+else if (q.get('job')) applyPreset('vaga-' + q.get('job'));
+if (q.get('aberto') === '1') state.open = true;
+if (q.get('aberto') === '0') state.open = false;
+if (q.get('min')) state.minScore = Number(q.get('min'));
+if (q.get('bar') === '0') document.getElementById('mockbar').hidden = true;
+
+/* ===================== vagas ===================== */
+function scoredJobs() { return JOBS.map((j) => ({ ...j, ...applyAvoid(j, state.saved.avoid) })); }
+function visibleJobs() {
+  const list = scoredJobs().filter((j) => j.final >= state.minScore);
+  return list.sort(state.sort === 'best' ? (a, b) => b.final - a.final || a.hours - b.hours : (a, b) => a.hours - b.hours);
+}
+const level = (s) => (s >= 80 ? ['great', 'Ótima', 'Combina muito com o seu perfil.'] : s >= 60 ? ['good', 'Boa', 'Combina em parte com o seu perfil.'] : ['weak', 'Fraca', 'Combina pouco com o seu perfil.']);
+function badge(score, cls) { const [c, w] = level(score); return `<span class="badge ${c} ${cls}"><span class="num">${score}</span><span class="word">${w}</span></span>`; }
+
+function rowHTML(j, idx, bestFirst) {
+  const chips = j.techs.slice(0, 3).map((t, i) => `<span class="chip-s c${i}">${displayTerm(t)}</span>`).join('');
+  const moreW = j.techs.length > 3 ? `<span class="more wide">+${j.techs.length - 3}</span>` : '';
+  const moreN = j.techs.length > 2 ? `<span class="more narrow">+${j.techs.length - 2}</span>` : '';
+  const isNew = j.hours < 24;
+  const nova = isNew ? '<span class="nova">Nova</span>' : '';
+  const when = `<span class="when">${nova}<span>${relTime(j.hours)}</span></span>`;
+  const cita = j.hits.length ? ` · cita ${joinPt(j.hits.map((h) => '\u201c' + h.term + '\u201d'))}` : '';
+  const best = bestFirst && idx === 0 && j.final >= 60 ? '<span class="best">Melhor combinação</span>' : '';
+  return `<li><button type="button" class="row" data-job="${j.id}" aria-current="${state.job === j.id}">
+    <span class="row-main">${best}
+      <span class="topline">${badge(j.final, 'compact')}${when}</span>
+      <span class="row-title">${escHtml(j.title)}</span>
+      <span class="row-meta"><span class="meta-wide">${j.company} · ${j.location} · ${when}${cita}</span><span class="meta-narrow">${j.company} · ${j.location}${cita}</span></span>
+      <span class="chips">${chips}${moreW}${moreN}</span>
+    </span>
+    <span class="row-side">${badge(j.final, 'list')}</span>
+  </button></li>`;
+}
+
+function detailContent(j, uid) {
+  const [, , headline] = level(j.final);
+  // No maximo 2 criterios em cada frase. Fortes: maior nota primeiro. Fracos: menor nota primeiro.
+  // Empate resolvido pela ordem dos criterios (Tecnologias, Palavras-chave, Senioridade, Remoto).
+  const ORDER = ['stack', 'keywords', 'seniority', 'remote'];
+  const byOrder = (a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key);
+  const strong = j.crit.filter((c) => c.score >= 0.75).sort((a, b) => b.score - a.score || byOrder(a, b)).slice(0, 2).map((c) => c.name.toLowerCase());
+  const weak = j.crit.filter((c) => c.score <= 0.34).sort((a, b) => a.score - b.score || byOrder(a, b)).slice(0, 2).map((c) => c.name.toLowerCase());
+  const parts = [];
+  if (j.hits.length) parts.push(`Cita ${joinPt(j.hits.map((h) => '\u201c' + h.term + '\u201d'))}, que você quer evitar: a nota caiu de ${j.base} para ${j.final}.`);
+  if (strong.length) parts.push(`Vai bem em ${joinPt(strong)}.`);
+  if (weak.length) parts.push(`Vai mal em ${joinPt(weak)}.`);
+  if (!strong.length && !weak.length) parts.push('Nenhum critério se destaca.');
+  const crits = j.crit.map((c) => `<div class="crit">
+      <div class="crit-top"><span class="crit-name">${c.name}</span><span class="crit-points">${c.pts} de ${c.max} pontos</span></div>
+      <div class="bar" role="img" aria-label="${c.pct}% de acerto"><span class="bar-fill" style="width:${c.pct}%"></span></div>
+      <p class="sentence">${c.sentence}</p>${c.sub ? `<p class="sub">${c.sub}</p>` : ''}</div>`).join('');
+  const subtotal = j.hits.length ? `<div class="subtotal"><span>Pontos dos critérios</span><span>${j.base} de 100</span></div>` : '';
+  const pens = j.hits.map((h) => {
+    const after = h.before - h.points;
+    const what = h.where === 'title'
+      ? `Aparece no título, então a nota caiu pela metade: de ${h.before} para ${after}.`
+      : `Aparece só na descrição, então a nota caiu 20%: de ${h.before} para ${after}.`;
+    return `<div class="pen"><div class="crit-top"><span class="crit-name">Termo a evitar: \u201c${escHtml(h.term)}\u201d</span><span class="crit-points">menos ${h.points} ${plural(h.points, 'ponto', 'pontos')}</span></div><p class="sentence">${what}</p></div>`;
+  }).join('');
+  return `<h2 class="d-title">${escHtml(j.title)}</h2>
+    <p class="d-meta">${j.company} · ${j.location} · <time>${relTime(j.hours)}</time></p>
+    <div class="verdict">${badge(j.final, 'detail')}<p class="verdict-text"><strong>${headline}</strong>${parts.join(' ')}</p></div>
+    <section class="why" aria-labelledby="why-${uid}"><h3 class="why-title" id="why-${uid}">Por que essa nota</h3>
+      ${crits}${subtotal}${pens}
+      <div class="total"><span>Nota final</span><span>${j.final} de 100</span></div>
+    </section>`;
+}
+const viewLink = (cls) => `<a class="btn primary ${cls}" href="#" onclick="return false">Ver vaga ${ICON_EXT}<span class="visually-hidden">(abre em nova aba)</span></a>`;
+
+function filtersHTML(count) {
+  const m = state.minScore;
+  return `<div class="filters card ${state.sheet ? 'open' : ''}" id="filters" role="group" aria-label="Filtros">
+    <div class="sheet-head"><h2 class="sheet-title">Filtros</h2><button type="button" class="btn" data-act="sheet-close">Fechar</button></div>
+    <div class="sheet-body">
+      <div class="group">
+        <label class="f-title" for="minscore">Nota mínima</label>
+        <div class="slider" style="--ratio:${m / 100}" id="minslider"><span class="track"><span class="fill"></span></span>
+          <input type="range" id="minscore" min="0" max="100" step="5" value="${m}" aria-valuetext="Nota mínima ${m}"></div>
+        <div class="ticks" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
+        <p class="f-big" id="minText">${m === 0 ? 'Mostrando vagas de qualquer nota, inclusive as em análise' : `Mostrando vagas com nota ${m} ou mais`}</p>
+      </div>
+      <div class="group"><span class="f-title">Fonte</span>
+        <div class="radios">
+          ${['Todas', 'Greenhouse', 'Remotive', 'We Work Remotely'].map((n, i) => `<label class="radio"><input type="radio" name="src" ${i === 0 ? 'checked' : ''}>${n}</label>`).join('')}
+        </div></div>
+      <div class="group"><label class="f-title" for="tech">Tecnologia</label>
+        <select class="select" id="tech"><option>Qualquer tecnologia</option>${STACK.map((t) => `<option>${displayTerm(t)}</option>`).join('')}</select>
+        <p class="f-help">Só vagas que citam a tecnologia no título ou na descrição.</p></div>
+      <p class="f-note">As notas usam o seu perfil.<br><button type="button" class="link" data-tab="perfil">Editar perfil</button></p>
+    </div>
+    <div class="sheet-foot"><button type="button" class="btn primary" data-act="sheet-close" id="sheetCount">Ver ${count} ${plural(count, 'vaga', 'vagas')}</button></div>
+  </div>`;
+}
+
+function listHTML(list) {
+  const total = scoredJobs();
+  if (!list.length) {
+    const best = Math.max(...total.map((j) => j.final));
+    const floor = Math.floor(best / 5) * 5;
+    return `<div class="card statecard" role="status"><h2>Nenhuma vaga com nota ${state.minScore} ou mais</h2><p>Tente baixar a nota mínima. A melhor nota hoje é ${best}.</p><button type="button" class="btn primary" data-act="min" data-v="${floor}">Mostrar vagas com nota ${floor} ou mais</button></div>`;
+  }
+  const novas = list.filter((j) => j.hours < 24).length;
+  const otimas = list.filter((j) => j.final >= 80).length;
+  const summary = `<span class="strong">${novas}</span> ${plural(novas, 'nova', 'novas')} nas últimas 24 horas · <span class="strong">${otimas}</span> ${plural(otimas, 'ótima', 'ótimas')}`;
+  return `<div class="head"><div><h2 class="h1">${list.length} ${plural(list.length, 'vaga', 'vagas')}</h2><p class="summary">${summary}</p></div>
+      <div class="seg sort" role="radiogroup" aria-label="Ordenar vagas">
+        <label class="opt"><input type="radio" name="sort" value="best" ${state.sort === 'best' ? 'checked' : ''}><span class="face">Melhor nota</span></label>
+        <label class="opt"><input type="radio" name="sort" value="recent" ${state.sort === 'recent' ? 'checked' : ''}><span class="face">Mais recentes</span></label></div></div>
+    <ul class="card rows">${list.map((j, i) => rowHTML(j, i, state.sort === 'best')).join('')}</ul>`;
+}
+
+function currentJob(list) {
+  if (!list.find((j) => j.id === state.job) && list.length) state.job = list[0].id;
+  return list.find((j) => j.id === state.job) || null;
+}
+function panelHTML(job) {
+  if (!job) return `<aside class="card panel" aria-label="Detalhe da vaga"><div class="panel-empty"><strong>Escolha uma vaga</strong><span>Clique em uma vaga da lista para ver por que ela recebeu essa nota.</span></div></aside>`;
+  return `<aside class="card panel" aria-label="Detalhe da vaga">${detailContent(job, 'p')}<div class="panel-cta">${viewLink('cta')}</div></aside>`;
+}
+function fullHTML(job) {
+  if (!job) return '';
+  return `<div class="full ${state.open ? 'open' : ''}" role="dialog" aria-modal="true" aria-label="Detalhe da vaga" id="full">
+    <div class="full-top"><button type="button" class="back" data-act="close">${ICON_BACK}Voltar para a lista</button></div>
+    <div class="full-body"><div class="card full-card">${detailContent(job, 'f')}</div></div>
+    <div class="full-foot">${viewLink('cta-full')}</div></div>`;
+}
+
+function renderVagas() {
+  const list = visibleJobs();
+  const job = currentJob(list);
+  document.getElementById('main').innerHTML = `
+    <div class="mobile-bar"><button type="button" class="btn" data-act="sheet-open">Filtros${state.minScore !== 60 ? ' (1)' : ''}</button><span class="mobile-summary" id="mobSum">${state.minScore === 0 ? 'Qualquer nota' : `Nota ${state.minScore} ou mais`}</span></div>
+    <div class="layout"><div class="filters-col">${filtersHTML(list.length)}</div>
+      <div class="list-col" id="listcol">${listHTML(list)}</div>
+      <div class="detail-col" id="detailcol">${panelHTML(job)}</div></div>`;
+  document.getElementById('overlayhost').innerHTML = `<div class="scrim ${state.sheet ? 'open' : ''}" id="scrim" data-act="sheet-close"></div>${fullHTML(job)}`;
+}
+function updateVagas() { // sem recriar o slider, para nao perder o arraste
+  const list = visibleJobs();
+  const job = currentJob(list);
+  document.getElementById('listcol').innerHTML = listHTML(list);
+  document.getElementById('detailcol').innerHTML = panelHTML(job);
+  const sc = document.getElementById('scrim');
+  document.getElementById('overlayhost').innerHTML = `<div class="scrim ${state.sheet ? 'open' : ''}" id="scrim" data-act="sheet-close"></div>${fullHTML(job)}`;
+  const m = state.minScore;
+  document.getElementById('minText').textContent = m === 0 ? 'Mostrando vagas de qualquer nota, inclusive as em análise' : `Mostrando vagas com nota ${m} ou mais`;
+  document.getElementById('minslider').style.setProperty('--ratio', m / 100);
+  document.getElementById('minscore').value = m;
+  document.getElementById('mobSum').textContent = m === 0 ? 'Qualquer nota' : `Nota ${m} ou mais`;
+  document.getElementById('sheetCount').textContent = `Ver ${list.length} ${plural(list.length, 'vaga', 'vagas')}`;
+  void sc;
+}
+
+/* ===================== perfil ===================== */
+const CRIT = [
+  { key: 'stack', label: 'Tecnologias', help: 'Quanto mais das suas tecnologias a vaga cita, mais pontos.' },
+  { key: 'keywords', label: 'Palavras-chave', help: 'Premia vagas que falam do trabalho que você procura.' },
+  { key: 'seniority', label: 'Senioridade', help: 'Premia vagas para o seu nível e tira pontos das de outro nível.' },
+  { key: 'remote', label: 'Trabalho remoto', help: 'Premia vagas do tipo de trabalho que você escolheu.' },
+];
+function conflictMsg(c) {
+  return c.kind === 'avoid'
+    ? `\u201c${c.term}\u201d já está em ${c.field}. Para evitar esse termo, tire de lá primeiro.`
+    : `\u201c${c.term}\u201d já está em Termos a evitar. Para usar esse termo aqui, tire de lá primeiro.`;
+}
+function tagField(field, labelId, helpId) {
+  const fmt = field === 'stack' ? displayTerm : (t) => t; // tecnologias usam o mapa; palavras-chave e termos a evitar aparecem como salvos
+  const chips = state.draft[field].map((t, i) => `<span class="tchip">${escHtml(fmt(t))}<button type="button" class="tremove" data-remove="${field}:${i}" aria-label="Remover ${escHtml(fmt(t))}">${ICON_X}</button></span>`).join('');
+  const hasConflict = state.conflict && state.conflict.target === field;
+  const extraDescribed = hasConflict ? 'e-' + field : '';
+  const described = [helpId, extraDescribed].filter(Boolean).join(' ');
+  return `<div class="tbox">${chips}<input class="tinput" data-input="${field}" value="${escHtml(state.text[field])}" placeholder="Digite e aperte Enter" autocomplete="off" autocapitalize="none" aria-labelledby="${labelId}" aria-describedby="${described}" ${extraDescribed ? 'aria-invalid="true"' : ''}>
+    <button type="button" class="btn tadd" data-add="${field}" onmousedown="event.preventDefault()">Adicionar</button></div>
+    ${hasConflict ? `<p class="conflict" id="e-${field}" role="alert">${escHtml(conflictMsg(state.conflict))}</p>` : ''}`;
+}
+function weightShares(p) {
+  const sum = CRIT.reduce((a, c) => a + p.weights[c.key], 0);
+  return largestRemainder(CRIT.map((c) => (p.weights[c.key] / sum) * 100), 100);
+}
+function weightNote(c, pct, w) { return w === 0 ? 'Ignorado: não muda a nota.' : `Vale ${pct}% da nota. ${c.help}`; }
+const dirty = () => JSON.stringify(state.draft) !== JSON.stringify(state.saved);
+
+function renderPerfil() {
+  const d = state.draft;
+  const shares = weightShares(d);
+  const avoidEmpty = d.avoid.length === 0;
+  document.getElementById('main').innerHTML = `<section aria-label="Perfil"><div class="page">
+    <h1 class="page-h1">Seu perfil</h1>
+    <p class="page-lead">Diga o que você procura. A nota de cada vaga é calculada com base nisso.</p>
+    <div class="sections">
+      <section class="card section" aria-labelledby="t-stack"><h2 class="s-title" id="t-stack">Tecnologias que você usa</h2>
+        <p class="s-help" id="h-stack">Vagas que citam essas tecnologias ganham pontos. Quanto mais batem, melhor a nota.${d.stack.length === 0 ? ' Sem tecnologias, este critério não entra na nota.' : ''}</p>
+        ${tagField('stack', 't-stack', 'h-stack')}</section>
+      <section class="card section" aria-labelledby="t-kw"><h2 class="s-title" id="t-kw">Palavras-chave</h2>
+        <p class="s-help" id="h-kw">Termos que descrevem o trabalho que você quer, como backend ou api. Aparecer no texto da vaga dá pontos.${d.keywords.length === 0 ? ' Sem palavras-chave, este critério não entra na nota.' : ''}</p>
+        ${tagField('keywords', 't-kw', 'h-kw')}</section>
+      <section class="card section" aria-labelledby="t-avoid"><h2 class="s-title" id="t-avoid">Termos a evitar</h2>
+        <p class="s-help" id="h-avoid">Vagas que citam esses termos perdem pontos e podem sair da lista pela nota mínima. Se o termo aparece no título, a nota cai pela metade. Se aparece só na descrição, cai 20%.${avoidEmpty ? ' Sem termos, nenhuma vaga perde pontos por isso.' : ''}</p>
+        ${tagField('avoid', 't-avoid', 'h-avoid')}</section>
+      <section class="card section" aria-labelledby="t-sen"><h2 class="s-title" id="t-sen">Senioridade</h2>
+        <p class="s-help">O nível que você procura. Vagas para outro nível perdem os pontos deste critério.</p>
+        <div class="seg large" role="radiogroup" aria-labelledby="t-sen">${[['junior', 'Júnior'], ['mid', 'Pleno'], ['senior', 'Sênior'], ['any', 'Qualquer']].map(([v, l]) => `<label class="opt"><input type="radio" name="sen" value="${v}" ${d.seniority === v ? 'checked' : ''}><span class="face">${l}</span></label>`).join('')}</div></section>
+      <section class="card section" aria-labelledby="t-rem"><h2 class="s-title" id="t-rem">Trabalho remoto</h2>
+        <p class="s-help">Escolha um tipo e as vagas do outro perdem pontos. Se aceita os dois, o tipo de trabalho não conta na nota.</p>
+        <div class="seg large" role="radiogroup" aria-labelledby="t-rem">${[['remote', 'Remoto'], ['onsite', 'Presencial'], ['any', 'Remoto ou presencial']].map(([v, l]) => `<label class="opt"><input type="radio" name="rem" value="${v}" ${d.remote === v ? 'checked' : ''}><span class="face">${l}</span></label>`).join('')}</div></section>
+      <section class="card section" aria-labelledby="t-w"><h2 class="s-title" id="t-w">O que pesa mais na nota</h2>
+        <p class="s-help">Mova os controles para dar mais importância a um critério. Os pesos são relativos: o total sempre vira 100%.</p>
+        <div class="weights">${CRIT.map((c, i) => `<div>
+          <div class="w-top"><label class="w-label" for="w-${c.key}">${c.label}</label><output class="w-value" id="wv-${c.key}">${shares[i]}%</output></div>
+          <div class="slider" style="--ratio:${d.weights[c.key] / 10}" id="ws-${c.key}"><span class="track"><span class="fill"></span></span>
+            <input type="range" id="w-${c.key}" data-weight="${c.key}" min="0" max="10" step="0.5" value="${d.weights[c.key]}" aria-valuetext="${c.label} ${shares[i]}%" aria-describedby="wn-${c.key}"></div>
+          <p class="w-note" id="wn-${c.key}">${weightNote(c, shares[i], d.weights[c.key])}</p></div>`).join('')}</div>
+      </section>
+    </div><div class="spacer" aria-hidden="true"></div></div></section>`;
+  renderSaveBar();
+  if (state.refocus) {
+    const el = document.querySelector(`[data-input="${state.refocus}"]`);
+    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    state.refocus = null;
+  }
+}
+function renderSaveBar() {
+  const host = document.getElementById('savehost');
+  if (state.tela !== 'perfil' || (!dirty() && state.savePhase === 'idle')) { host.innerHTML = ''; return; }
+  const ok = state.savePhase === 'success';
+  host.innerHTML = `<div class="savebar" role="status"><div class="savebar-in">
+    <p class="save-msg ${ok ? 'save-ok' : ''}">${ok ? `Salvo. ${state.rescored} vagas recalculadas.` : 'Você tem alterações não salvas.'}</p>
+    ${ok ? '' : '<div class="save-buttons"><button type="button" class="btn" data-act="discard">Descartar</button><button type="button" class="btn primary" data-act="save">Salvar alterações</button></div>'}
+  </div></div>`;
+}
+function addTerms(field, raws) {
+  const d = state.draft;
+  for (const raw of raws) {
+    const tag = raw.trim().toLowerCase();
+    if (!tag) continue;
+    if (field === 'avoid') {
+      for (const [other, label] of [['stack', 'Tecnologias'], ['keywords', 'Palavras-chave']]) {
+        if (d[other].some((v) => norm(v) === norm(tag))) { state.conflict = { term: tag, kind: 'avoid', field: label, target: 'avoid' }; state.text.avoid = raw.trim(); state.refocus = 'avoid'; return; }
+      }
+    } else if (d.avoid.some((v) => norm(v) === norm(tag))) {
+      state.conflict = { term: tag, kind: 'use', target: field }; state.text[field] = raw.trim(); state.refocus = field; return;
+    }
+    if (d[field].some((v) => norm(v) === norm(tag))) continue; // duplicado (sem caixa e sem acento): ignora
+    d[field].push(tag);
+  }
+  state.text[field] = ''; state.conflict = null;
+}
+
+/* ===================== roteamento e eventos ===================== */
+function syncUrl() {
+  const p = new URLSearchParams(location.search);
+  p.set('tela', state.tela);
+  state.tela === 'perfil' ? p.set('estado', (state.preset || 'perfil-cheio').slice('perfil-'.length)) : p.delete('estado');
+  state.tela === 'vagas' ? p.set('job', state.job) : p.delete('job');
+  state.tela === 'vagas' ? p.set('aberto', state.open ? '1' : '0') : p.delete('aberto');
+  history.replaceState(null, '', '?' + p.toString());
+}
+function render() {
+  document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === state.tela ? 'page' : 'false'));
+  document.querySelectorAll('.tab[aria-current="false"]').forEach((b) => b.removeAttribute('aria-current'));
+  document.querySelectorAll('[data-preset]').forEach((b) => {
+    const kind = b.dataset.preset.split('-')[0], v = b.dataset.preset.slice(kind.length + 1);
+    const on = kind === 'perfil' ? state.tela === 'perfil' && (state.preset || 'perfil-cheio') === b.dataset.preset : state.tela === 'vagas' && state.job === v;
+    b.setAttribute('aria-pressed', String(on));
+  });
+  document.getElementById('overlayhost').innerHTML = '';
+  document.getElementById('savehost').innerHTML = '';
+  if (state.tela === 'vagas') renderVagas();
+  else if (state.tela === 'perfil') renderPerfil();
+  else document.getElementById('main').innerHTML = '<div class="card note-card">A tela Análise não muda nesta proposta.</div>';
+  document.body.style.overflow = state.open && state.tela === 'vagas' && innerWidth < 1280 ? 'hidden' : '';
+  syncUrl();
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-tab],[data-preset],[data-job],[data-act],[data-remove],[data-add]');
+  if (!t) return;
+  if (t.dataset.tab) { state.tela = t.dataset.tab; state.open = false; state.sheet = false; if (t.dataset.tab === 'perfil' && !(state.preset || '').startsWith('perfil-')) state.preset = 'perfil-cheio'; render(); }
+  else if (t.dataset.preset) { applyPreset(t.dataset.preset); render(); }
+  else if (t.dataset.job) { state.job = t.dataset.job; state.open = true; render(); }
+  else if (t.dataset.remove) { const [f, i] = t.dataset.remove.split(':'); state.draft[f].splice(Number(i), 1); state.refocus = f; render(); }
+  else if (t.dataset.add) { const f = t.dataset.add; addTerms(f, state.text[f].split(',')); state.refocus = f; renderPerfil(); }
+  else switch (t.dataset.act) {
+    case 'close': state.open = false; render(); break;
+    case 'sheet-open': state.sheet = true; render(); break;
+    case 'sheet-close': state.sheet = false; render(); break;
+    case 'min': state.minScore = Number(t.dataset.v); state.sheet = false; render(); break;
+    case 'discard': state.draft = JSON.parse(JSON.stringify(state.saved)); state.text = { stack: '', keywords: '', avoid: '' }; state.conflict = null; renderPerfil(); break;
+    case 'save': state.saved = JSON.parse(JSON.stringify(state.draft)); state.savePhase = 'success'; state.rescored = scoredJobs().length; renderSaveBar();
+      setTimeout(() => { state.savePhase = 'idle'; renderSaveBar(); }, 3500); break;
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if (state.open) { state.open = false; render(); } else if (state.sheet) { state.sheet = false; render(); } return; }
+  const el = e.target.closest ? e.target.closest('[data-input]') : null;
+  if (!el) return;
+  const f = el.dataset.input;
+  if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTerms(f, state.text[f].split(',')); state.refocus = f; renderPerfil(); }
+  else if (e.key === 'Backspace' && state.text[f] === '' && state.draft[f].length) { state.draft[f].pop(); state.refocus = f; renderPerfil(); }
+});
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset && t.dataset.input) {
+    state.text[t.dataset.input] = t.value;
+    if (state.conflict && state.conflict.target === t.dataset.input) { // some a mensagem assim que a pessoa muda o texto
+      const f = t.dataset.input;
+      state.conflict = null; t.removeAttribute('aria-invalid'); t.setAttribute('aria-describedby', t.getAttribute('aria-describedby').split(' ')[0]);
+      const msg = document.getElementById('e-' + f); if (msg) msg.remove();
+    }
+  } else if (t.id === 'minscore') { state.minScore = Number(t.value); updateVagas(); }
+  else if (t.dataset && t.dataset.weight) {
+    const k = t.dataset.weight; state.draft.weights[k] = Number(t.value);
+    const shares = weightShares(state.draft);
+    CRIT.forEach((c, i) => {
+      document.getElementById('wv-' + c.key).textContent = shares[i] + '%';
+      document.getElementById('wn-' + c.key).textContent = weightNote(c, shares[i], state.draft.weights[c.key]);
+      document.getElementById('ws-' + c.key).style.setProperty('--ratio', state.draft.weights[c.key] / 10);
+    });
+    renderSaveBar();
+  }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.name === 'sort') { state.sort = t.value; updateVagas(); }
+  else if (t.name === 'sen') { state.draft.seniority = t.value; renderSaveBar(); }
+  else if (t.name === 'rem') { state.draft.remote = t.value; renderSaveBar(); }
+});
+render();
+</script>
+</body>
+</html>

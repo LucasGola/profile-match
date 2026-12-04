@@ -1,5 +1,5 @@
 import { ScoreBadge } from '../components/ScoreBadge';
-import { stackHits } from '../lib/breakdown';
+import { avoidTerms, quotedTerms, stackHits } from '../lib/breakdown';
 import { displayTerm, isNew, relativeTime } from '../lib/format';
 import type { Job } from '../types';
 import styles from './JobRow.module.css';
@@ -44,6 +44,8 @@ export function JobRow({ job, now, compact, best, selected, onSelect, buttonRef 
   const fresh = isNew(job.firstSeenAt, now);
   const when = <time dateTime={job.firstSeenAt}>{relativeTime(job.firstSeenAt, now)}</time>;
   const place = job.location ?? 'Local não informado';
+  // Termos a evitar que a vaga cita: a meta termina com " · cita “php”" (nas duas variantes).
+  const avoided = avoidTerms(job);
   return (
     <li>
       <button
@@ -76,6 +78,7 @@ export function JobRow({ job, now, compact, best, selected, onSelect, buttonRef 
                 </span>
               </>
             )}
+            {avoided.length > 0 && ` · cita ${quotedTerms(avoided)}`}
           </span>
           <Chips job={job} limit={compact ? 2 : 3} />
         </span>

@@ -22,6 +22,14 @@ describe('profileSchema', () => {
     expect(profile.keywords).toEqual(['api']);
   });
 
+  it('avoid: default [] e normaliza (trim + minúsculas, sem vazios)', () => {
+    expect(profileSchema.parse({}).avoid).toEqual([]);
+    expect(profileSchema.parse({ avoid: ['  PHP ', 'Home Office', ' '] }).avoid).toEqual([
+      'php',
+      'home office',
+    ]);
+  });
+
   it('rejeita senioridade inválida', () => {
     expect(() => profileSchema.parse({ seniority: 'staff' })).toThrow();
   });

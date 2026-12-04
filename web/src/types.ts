@@ -24,18 +24,49 @@ export interface Profile {
   stack: string[];
   seniority: Seniority | null;
   keywords: string[];
+  /** Termos a evitar: vaga que cita um deles perde pontos (normalizados: trim e minúsculas). */
+  avoid: string[];
   remote: boolean | null;
   weights: Weights;
   matching: Matching;
 }
 
-export interface BreakdownItem {
-  criterion: string;
+export type Criterion = 'stack' | 'keywords' | 'seniority' | 'remote';
+
+/** Item ponderado do scoreBreakdown: um dos quatro critérios. */
+export interface CriterionItem {
+  criterion: Criterion;
   score: number;
   weight: number;
   contribution: number;
   detail: string;
 }
+
+export interface AvoidHit {
+  /** O termo como está salvo no perfil. */
+  term: string;
+  where: 'title' | 'description';
+  /** Pontos que este acerto tirou da nota. */
+  points: number;
+}
+
+/**
+ * Termos a evitar: só vem quando há acerto. Não é critério (peso e contribuição 0), então fica fora
+ * das contas de pontos. A nota da vaga é `base` menos a soma dos `points` dos acertos.
+ */
+export interface AvoidItem {
+  criterion: 'avoid';
+  score: number;
+  weight: 0;
+  contribution: 0;
+  detail: string;
+  /** Nota antes dos cortes. */
+  base: number;
+  /** Na ordem em que os cortes foram aplicados. */
+  hits: AvoidHit[];
+}
+
+export type BreakdownItem = CriterionItem | AvoidItem;
 
 export interface Job {
   id: string;

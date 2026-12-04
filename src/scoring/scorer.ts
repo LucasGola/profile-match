@@ -1,5 +1,6 @@
 import Fuse from 'fuse.js';
 import type { NormalizedJob } from '../pipeline/job.schema.js';
+import { applyAvoidPenalty, findAvoidHits, type AvoidPenaltyHit } from './avoid.js';
 import type { Profile } from './profile.js';
 import {
   DEFAULT_MATCHING,
@@ -21,16 +22,38 @@ export interface BreakdownItem {
   detail: string;
 }
 
-export interface ScoreResult {
-  /** Aderência geral normalizada, 0..100. */
+/**
+ * Item do breakdown para "termos a evitar". Só aparece quando há acerto.
+ * `weight` e `contribution` são sempre 0 para não alterar a soma dos pesos
+ * dos critérios ponderados.
+ */
+export interface AvoidBreakdownItem {
+  criterion: 'avoid';
+  /** Fração da nota que sobrou depois do corte (final / base); 1 quando a base é 0. */
   score: number;
-  breakdown: BreakdownItem[];
+  weight: 0;
+  contribution: 0;
+  /** Resumo legível dos acertos, ex.: "php (título), sap (descrição)". */
+  detail: string;
+  /** Score antes de aplicar os cortes, 0..100. */
+  base: number;
+  /** Acertos na ordem em que foram aplicados, com os pontos que cada um tirou. */
+  hits: AvoidPenaltyHit[];
+}
+
+/** Qualquer item do breakdown (discriminado por `criterion`). */
+export type BreakdownEntry = BreakdownItem | AvoidBreakdownItem;
+
+export interface ScoreResult {
+  /** Aderência geral normalizada, 0..100 (já com os cortes de "termos a evitar"). */
+  score: number;
+  breakdown: BreakdownEntry[];
 }
 
 /** Vaga normalizada já com score e breakdown, pronta para persistir. */
 export interface ScoredJob extends NormalizedJob {
   score: number;
-  scoreBreakdown: BreakdownItem[];
+  scoreBreakdown: BreakdownEntry[];
 }
 
 /** Divide o texto em tokens, preservando símbolos comuns de tech (+, #, .). */
@@ -92,17 +115,18 @@ export function detectRemote(text: string, terms: string[] = DEFAULT_REMOTE_TERM
  * explicável por critério.
  *
  * Cada critério só entra no cálculo se for aplicável (o perfil o especifica).
- * O score final é a média ponderada das aderências pelos pesos aplicáveis.
+ * O score base é a média ponderada das aderências pelos pesos aplicáveis; os
+ * "termos a evitar" do perfil então cortam esse base (ver `avoid.ts`).
  * Pesos e regras de detecção vêm do próprio perfil (`profile.weights` e
  * `profile.matching`).
  */
 export function scoreJob(job: NormalizedJob, profile: Profile): ScoreResult {
   const { weights, matching } = profile;
   const text = [job.title, job.description ?? '', job.location ?? ''].join(' ');
-  const breakdown: BreakdownItem[] = [];
+  const weighted: BreakdownItem[] = [];
 
   const push = (criterion: Criterion, score: number, weight: number, detail: string): void => {
-    breakdown.push({ criterion, score, weight, contribution: score * weight, detail });
+    weighted.push({ criterion, score, weight, contribution: score * weight, detail });
   };
 
   if (profile.stack.length > 0) {
@@ -149,9 +173,26 @@ export function scoreJob(job: NormalizedJob, profile: Profile): ScoreResult {
     );
   }
 
-  const totalWeight = breakdown.reduce((acc, item) => acc + item.weight, 0);
-  const totalContribution = breakdown.reduce((acc, item) => acc + item.contribution, 0);
-  const score = totalWeight === 0 ? 0 : Math.round((totalContribution / totalWeight) * 100);
+  const totalWeight = weighted.reduce((acc, item) => acc + item.weight, 0);
+  const totalContribution = weighted.reduce((acc, item) => acc + item.contribution, 0);
+  const base = totalWeight === 0 ? 0 : Math.round((totalContribution / totalWeight) * 100);
 
-  return { score, breakdown };
+  // Termos a evitar: corta o score base por acerto (título pesa mais que descrição).
+  const avoidHits = findAvoidHits(profile.avoid, job);
+  if (avoidHits.length === 0) return { score: base, breakdown: weighted };
+
+  const { score, hits } = applyAvoidPenalty(base, avoidHits);
+  const avoidItem: AvoidBreakdownItem = {
+    criterion: 'avoid',
+    score: base === 0 ? 1 : score / base,
+    weight: 0,
+    contribution: 0,
+    detail: hits
+      .map((hit) => `${hit.term} (${hit.where === 'title' ? 'título' : 'descrição'})`)
+      .join(', '),
+    base,
+    hits,
+  };
+
+  return { score, breakdown: [...weighted, avoidItem] };
 }

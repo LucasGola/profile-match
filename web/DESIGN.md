@@ -2,6 +2,7 @@
 
 Fonte da verdade do visual e do texto. O `ui-builder` implementa isto; o `visual-reviewer` reprova o que desviar.
 Referência visual aprovada: `web/design/mockup-aprovado.html` (HTML navegável, abra com `?tab=vagas|perfil|analise`). Onde este documento e o mockup divergirem, vale este documento (as divergências são correções deliberadas e estão marcadas com "Correção").
+Para **Termos a evitar** a referência é `web/design/mockup-termos-a-evitar.html` (aprovado em 03/12/2026; abra com `?tela=perfil&estado=cheio|vazio|conflito|conflito-inverso` ou `?tela=vagas&job=A|B|C|D|E|F&aberto=1`). Esse arquivo prevalece sobre tudo o que diz respeito a termos a evitar no `mockup-aprovado.html`, que ainda mostra a penalidade fixa antiga de 10 pontos. A regra de cálculo está em 3.3, o campo em 4.2, a linha de vaga em 3.2.
 
 ## 1. Princípio
 
@@ -94,14 +95,14 @@ Medidas: lista desktop 84x68 (número 28/600, palavra 13/500, 3px entre eles, ce
 Desktop e tablet largo (>= 640px): padding 16px 20px, gap 16, conteúdo à esquerda e selo de nota à direita (centralizado na vertical). Conteúdo, de cima para baixo:
 1. "Melhor combinação" (13/600 `--green`, 2px de margem inferior). Só na primeira linha, só quando a ordem é "Melhor nota" e a nota é >= 60.
 2. Título 16/500, linha 1,35, **sem corte**: sem `line-clamp`, sem `text-overflow: ellipsis`, `overflow-wrap: anywhere`.
-3. Meta, 13px `--muted`, 4px abaixo: `Empresa · Local` e, no mesmo fluxo, ` · ` seguido do grupo `[Nova] há 9 horas` com `white-space: nowrap`. Local nulo vira "Local não informado". **A fonte da vaga não aparece** (o `Job` não a expõe). Nada se repete na meta (correção: o mockup mostrava "Remote · Remotive").
+3. Meta, 13px `--muted`, 4px abaixo: `Empresa · Local` e, no mesmo fluxo, ` · ` seguido do grupo `[Nova] há 9 horas` com `white-space: nowrap`. Local nulo vira "Local não informado". **A fonte da vaga não aparece** (o `Job` não a expõe). Nada se repete na meta (correção: o mockup mostrava "Remote · Remotive"). **Termos a evitar:** só nas vagas que têm acertos (3.3), a meta termina com ` · cita “php”` (dois termos: ` · cita “php” e “sap”`; três ou mais: ` · cita “a”, “b” e “c”`, sem vírgula antes do "e"), no mesmo texto de 13px `--muted`, com aspas curvas e os termos como foram salvos, na ordem dos `hits`. Vaga sem acertos não ganha nada. Exceção: se o item `avoid` tem `base` 0 (a vaga não tinha pontos a perder), a meta não ganha o " · cita …"; o detalhe já mostra "Sem critérios ativos".
 4. Chips das tecnologias suas que a vaga cita, 10px abaixo.
 
 Mobile (< 640px, correção para título nunca cortado): o selo sai da coluna lateral e vira linha de topo, para o título ocupar a largura inteira. Padding 14px 16px. De cima para baixo:
 1. "Melhor combinação" (mesma regra) em linha própria.
 2. Linha de topo: selo compacto à esquerda, depois grupo `[Nova] há 9 horas` (gap 12). Cabe em 294px (92 + 12 + 56 + 90 aproximados).
 3. Título 16/500 em largura total (294px a 360px de viewport, 324px a 390px). Quebra livre, sem limite de linhas. Estimativa: ~35 caracteres por linha, o título mais longo da fixture (`fx-003`, 92 caracteres) usa 3 linhas.
-4. Meta `Empresa · Local` (sem Nova nem tempo, que estão na linha de topo).
+4. Meta `Empresa · Local` (sem Nova nem tempo, que estão na linha de topo), mais ` · cita “php”` nas vagas com termos a evitar (mesma regra de cima).
 5. Chips.
 
 Selo **Nova**: aparece quando `firstSeenAt` tem menos de 24h. Altura 22, padding 0 8, raio 4, fundo `--green-soft`, texto 13/600 `--green`. **Separado** do tempo relativo, que é texto 13px `--muted` ao lado.
@@ -122,18 +123,28 @@ Estrutura:
 1. Título 20/600 e meta 14px `--muted`: `Empresa · Local · há 9 horas` (sem fonte, sem repetição).
 2. Selo grande (96x80) e, ao lado (gap 16), a frase de conclusão: linha forte 16/600 e frase 14px.
    - Linha forte por nível: Ótima "Combina muito com o seu perfil.", Boa "Combina em parte com o seu perfil.", Fraca "Combina pouco com o seu perfil."
-   - Frase: critérios com `score >= 0.75` e `weight > 0`: "Vai bem em tecnologias e remoto." Critérios com `score <= 0.34` e `weight > 0`: "Vai mal em senioridade." Juntar com "e", em minúsculas. Nenhum se destaca: "Nenhum critério se destaca."
-3. Seção "Por que essa nota" (14/600, borda superior `--line`, 24px de margem e 20px de padding acima, 14px abaixo do título). Um bloco por item do `scoreBreakdown` (0 a 4 itens; critérios ausentes não aparecem; com 0 itens a seção não aparece, ver abaixo), 18px entre blocos:
+   - Frase, nesta ordem: (1) só com termos a evitar acertados: "Cita “php” e “sap”, que você quer evitar: a nota caiu de 88 para 35." (um termo: "Cita “php”, que você quer evitar: ..."; três ou mais: "“a”, “b” e “c”"; 88 é `base`, 35 é o `score` da vaga); (2) critérios com `score >= 0.75` e `weight > 0`: "Vai bem em tecnologias e remoto."; (3) critérios com `score <= 0.34` e `weight > 0`: "Vai mal em senioridade." Juntar com "e", em minúsculas. **No máximo 2 critérios** em "Vai bem em" (os de maior `score`) e em "Vai mal em" (os de menor `score`), listados do mais forte ao mais fraco; empate se resolve pela ordem dos critérios (Tecnologias, Palavras-chave, Senioridade, Remoto). O bloco de termo a evitar não é critério e nunca entra em "Vai bem/mal". Nenhum critério se destaca: "Nenhum critério se destaca." (aparece também depois da cláusula 1, se for o caso).
+3. Seção "Por que essa nota" (14/600, borda superior `--line`, 24px de margem e 20px de padding acima, 14px abaixo do título). Um bloco por item de critério do `scoreBreakdown` (0 a 4 itens; critérios ausentes não aparecem; com 0 itens de critério a seção não aparece, ver abaixo; o item `avoid` não é critério e tem blocos próprios, descritos depois dos critérios), 18px entre blocos:
    - Linha: nome do critério (14/500) à esquerda, "32 de 40 pontos" (13px `--muted`) à direita.
    - Barra de progresso: altura 6, raio 3, trilho `--gray-soft`, preenchimento `--green`, largura `round(score*100)%`, `role="img"` com `aria-label="80% de acerto"`. Margem vertical 7.
    - Frase em português (14px) e, quando houver, subfrase (13px `--muted`, 2px acima). Textos na seção 4.4.
    - Nomes: Tecnologias, Palavras-chave, Senioridade, Remoto.
-4. Total: linha com borda superior tracejada `--line-strong`, 14px de padding, "Nota final" e "92 de 100", 14/600.
+   - **Com termos a evitar acertados** (item `avoid` com `hits` não vazio), depois dos blocos de critérios e antes do total:
+     - Linha de subtotal: borda superior 1px `--line`, 18px de margem acima e 14px de padding, "Pontos dos critérios" à esquerda e "88 de 100" à direita (`base` de 100), 14px peso 400 `--muted`.
+     - Um bloco por acerto, na ordem de `hits`, 18px acima: título 14/500 "Termo a evitar: “php”" à esquerda (termo como foi salvo, aspas curvas) e, à direita, "menos 44 pontos" (13px `--muted`, igual aos rótulos dos critérios; singular "menos 1 ponto"; valor é `hits[].points`). **Sem barra.** Abaixo (2px), frase 14px: acerto no título "Aparece no título, então a nota caiu pela metade: de 88 para 44."; acerto só na descrição "Aparece só na descrição, então a nota caiu 20%: de 44 para 35." O "de X para Y" encadeia: X é `base` menos a soma dos `points` dos acertos anteriores e Y é X menos `points`; o Y do último acerto é o `score` da vaga.
+     - **Sem acertos** (item `avoid` ausente ou `hits` vazio): nada muda, sem subtotal e sem blocos.
+4. Total: linha com borda superior tracejada `--line-strong`, 14px de padding, "Nota final" e "92 de 100", 14/600 (com acertos, o número é o `score`, já depois dos cortes).
 5. Botão primário "Ver vaga" (abre `url` em nova aba, `rel="noopener noreferrer"`, ícone de link externo 14px com texto oculto "(abre em nova aba)").
 
-Pontos por critério: `pontos_i = contribution_i / soma(weight) * 100`, `máximo_i = weight_i / soma(weight) * 100`, ambos arredondados pelo método do maior resto para que os pontos somem a nota e os máximos somem 100. Se `soma(weight) = 0`: nota 0 e frase "Todos os pesos estão zerados. Dê peso a pelo menos um critério no perfil."
+Pontos por critério: `pontos_i = contribution_i / soma(weight) * 100`, `máximo_i = weight_i / soma(weight) * 100`, ambos arredondados pelo método do maior resto para que os pontos somem a nota e os máximos somem 100 (só os itens de critério entram nessas contas; o item `avoid` tem `weight: 0` e `contribution: 0` justamente para não alterar nenhuma soma). Com termos a evitar, os pontos dos critérios somam `base` (a nota antes dos cortes), não o `score`. Se `soma(weight) = 0`: nota 0 e frase "Todos os pesos estão zerados. Dê peso a pelo menos um critério no perfil."
 
-**Sem critérios ativos (0 itens):** vaga já pontuada (`score` número e `scoreBreakdown` `[]`) acontece quando o perfil não tem tecnologias, palavras-chave, senioridade nem tipo de trabalho definido; a nota é 0. Não confundir com "em análise" (`score` ou `scoreBreakdown` nulos). O painel mostra o selo, a linha forte "Sem critérios ativos", a frase "Nenhum critério do seu perfil está ativo, então a nota é 0. Ajuste o perfil para comparar as vagas." e o botão "Ajustar o perfil" (leva à aba Perfil; sem a seção "Por que essa nota").
+**Termos a evitar (regra de cálculo, feita no backend):** a UI **não recalcula nada**: mostra `base`, `hits[].points` e o `score` da vaga. A regra, para quem for escrever a fixture ou conferir um número:
+- Comparação por palavra inteira, sem diferenciar caixa nem acento, **só no título e na descrição** da vaga. Sem aproximação: "sap" não casa "ASAP"; "estágio" não casa "Estagiário"; "php" casa "PHP/Laravel".
+- Cada termo distinto conta uma vez. Aparece no título: corte de ×0,5 (a nota cai pela metade). Aparece só na descrição: corte de ×0,8 (a nota cai 20%). Termo no título e na descrição conta como título.
+- Os cortes se aplicam em sequência: primeiro os acertos de título, depois os só de descrição, e dentro de cada grupo na ordem do perfil. Com `running = base`, para cada acerto: `next = round(running × fator)`, `points = running − next`, `running = next`. A nota final é `base − Σ points`.
+- Os dados chegam no item `criterion: 'avoid'` do `scoreBreakdown`: `base`, `hits: [{ term, where: 'title' | 'description', points }]` (já na ordem acima), além de `weight: 0` e `contribution: 0`. Sem acertos, o item não precisa existir.
+
+**Sem critérios ativos (0 itens):** vaga já pontuada (`score` número e `scoreBreakdown` sem nenhum item de critério) acontece quando o perfil não tem tecnologias, palavras-chave, senioridade nem tipo de trabalho definido; a nota é 0. Não confundir com "em análise" (`score` ou `scoreBreakdown` nulos). O painel mostra o selo, a linha forte "Sem critérios ativos", a frase "Nenhum critério do seu perfil está ativo, então a nota é 0. Ajuste o perfil para comparar as vagas." e o botão "Ajustar o perfil" (leva à aba Perfil; sem a seção "Por que essa nota").
 
 Vaga em análise: título e meta, selo "Em análise" (96x80) com "Ainda sem nota" (16/600) e "Estamos comparando esta vaga com o seu perfil. Volte em alguns minutos." Sem seção de critérios. Botão "Ver vaga" continua.
 
@@ -146,7 +157,7 @@ Chip removível: altura 32, padding 0 4px 0 12px, fonte 14, fundo `--gray-soft`,
 
 Input: `flex: 1; min-width: 140px; height: 32px` (40px abaixo de 1024), sem borda, padding 0 6, placeholder "Digite e aperte Enter". Comportamento: Enter ou vírgula adiciona; texto com trim e **em minúsculas** (o backend normaliza assim, o que se vê é o que se salva); duplicado (sem diferenciar caixa) é ignorado; Backspace em campo vazio remove o último chip. Abaixo de 1024 aparece o botão secundário "Adicionar" dentro da caixa (altura 40), porque o teclado do celular nem sempre tem Enter.
 
-**Grafia dos termos (exibição x valor):** no campo de tecnologias o chip mostra a grafia oficial de tecnologia conhecida (mapa em `src/lib/format.ts`: "typescript" aparece como "TypeScript"), mas o valor guardado, enviado e filtrado segue em minúsculas. Termo fora do mapa aparece como veio. No campo de palavras-chave o chip mostra exatamente o que foi digitado e salvo (minúsculas), sem mapa.
+**Grafia dos termos (exibição x valor):** no campo de tecnologias o chip mostra a grafia oficial de tecnologia conhecida (mapa em `src/lib/format.ts`: "typescript" aparece como "TypeScript"), mas o valor guardado, enviado e filtrado segue em minúsculas. Termo fora do mapa aparece como veio. No campo de palavras-chave o chip mostra exatamente o que foi digitado e salvo (minúsculas), sem mapa. O campo de termos a evitar segue a regra das palavras-chave (também sem mapa, ex.: "php" aparece "php", nunca "PHP"), e o `aria-label` do "x" usa a mesma grafia do chip.
 
 ### 3.5 Segmented control
 
@@ -237,13 +248,20 @@ Desktop >= 1280: filtros, lista e detalhe visíveis; a primeira vaga vem selecio
 Coluna única de 720px centralizada. Cabeçalho: "Seu perfil" (28/600) e "Diga o que você procura. A nota de cada vaga é calculada com base nisso." (16px `--muted`). Seções em cards (padding 24, 20 abaixo de 1024), 16px entre eles, 24px abaixo do cabeçalho; título 16/600, ajuda 14px `--muted` (2px abaixo do título, 14px acima do campo). Ordem e textos de ajuda:
 1. **Tecnologias que você usa** (campo de tags, `profile.stack`): "Vagas que citam essas tecnologias ganham pontos. Quanto mais batem, melhor a nota." Vazio: acrescenta "Sem tecnologias, este critério não entra na nota."
 2. **Palavras-chave** (campo de tags, `profile.keywords`): "Termos que descrevem o trabalho que você quer, como backend ou api. Aparecer no texto da vaga dá pontos." Vazio: acrescenta "Sem palavras-chave, este critério não entra na nota."
-3. **Senioridade** (segmented grande: Júnior, Pleno, Sênior, Qualquer): "O nível que você procura. Vagas para outro nível perdem os pontos deste critério." "Qualquer" grava `null` e o critério sai da nota.
-4. **Trabalho remoto** (segmented grande com 3 opções: Remoto, Presencial, Remoto ou presencial; grava `remote` verdadeiro, falso ou `null`): "Escolha um tipo e as vagas do outro perdem pontos. Se aceita os dois, o tipo de trabalho não conta na nota." "Remoto ou presencial" grava `null` e o critério sai da nota, igual a "Qualquer" na senioridade. Correção sobre o mockup: ele oferecia "Tanto faz" como rádio que gravava `false`, o que derrubaria vagas remotas; a terceira opção agora é de verdade `null` e se chama "Remoto ou presencial". Não são caixas de seleção porque duas caixas permitiriam um estado vazio sem sentido.
-5. **O que pesa mais na nota**: "Mova os controles para dar mais importância a um critério. Os pesos são relativos: o total sempre vira 100%." Quatro linhas (Tecnologias, Palavras-chave, Senioridade, Trabalho remoto), 22px entre elas: rótulo 14/500 à esquerda e porcentagem 16/600 à direita; slider (3.6, 0 a 10, passo 0,5); nota 13px `--muted`: "Vale 40% da nota. Quanto mais das suas tecnologias a vaga cita, mais pontos." Peso 0: "Ignorado: não muda a nota." Porcentagem = peso dividido pela soma dos pesos dos critérios **aplicáveis**, arredondada pelo maior resto para somar 100. Critério não aplicável (sem tecnologias, sem palavras-chave, senioridade "Qualquer", remoto "Remoto ou presencial"): slider desabilitado e nota "Sem tecnologias no perfil, este critério não entra na nota." (variações análogas). **Nenhum critério ativo** (os quatro não aplicáveis): no lugar do aviso vermelho de pesos zerados, nota neutra (fundo `--gray-soft`, texto `--text`, raio 8, padding 12 14): "Nenhum critério está ativo, então todas as vagas ficam com nota 0. Adicione tecnologias, palavras-chave, uma senioridade ou escolha só remoto ou só presencial." O aviso vermelho só aparece quando há critério aplicável e todos os pesos são 0. Salvar continua permitido nesse estado (o perfil é válido; a mensagem informa).
+3. **Termos a evitar** (campo de tags, `profile.avoid`; chips como foram salvos, em minúsculas, sem mapa de grafia): "Vagas que citam esses termos perdem pontos e podem sair da lista pela nota mínima. Se o termo aparece no título, a nota cai pela metade. Se aparece só na descrição, cai 20%." Vazio: acrescenta "Sem termos, nenhuma vaga perde pontos por isso." Não é um critério: não tem peso, não aparece em "O que pesa mais na nota" e não conta para "Nenhum critério ativo". A regra de cálculo está em 3.3. Mesmo campo de tags de 3.4 (placeholder, Enter ou vírgula, Backspace, botão "Adicionar" no mobile), com **regra de conflito nos dois sentidos**, porque o mesmo termo em dois campos se contradiz (ex.: pedir "docker" nas tecnologias e evitá-lo):
+   - Comparação sem diferenciar caixa nem acento ("Docker" e "docker", "estágio" e "estagio" são o mesmo termo), contra o **rascunho** atual do Perfil (não o salvo).
+   - Adicionar a Termos a evitar um termo que já está em Tecnologias ou em Palavras-chave (confere Tecnologias primeiro): não adiciona e mostra "“docker” já está em Tecnologias. Para evitar esse termo, tire de lá primeiro." (ou "já está em Palavras-chave").
+   - Adicionar a Tecnologias ou a Palavras-chave um termo que já está em Termos a evitar: não adiciona e mostra "“php” já está em Termos a evitar. Para usar esse termo aqui, tire de lá primeiro."
+   - O termo na mensagem é o digitado, com trim e em minúsculas, entre aspas curvas. Quem fica com o erro é o campo onde a pessoa digitou (não o outro).
+   - Apresentação: parágrafo `role="alert"` logo abaixo da caixa de tags (8px de margem), 13px `--red`, sem ícone e sem fundo. O `input` ganha `aria-invalid="true"` e `aria-describedby` com o id da ajuda do card **mais** o id da mensagem. O texto digitado **fica** no campo (como a pessoa digitou, só sem espaços nas pontas), o foco volta ao campo, e nada vira chip. A mensagem some assim que a pessoa edita o texto (nesse momento saem também `aria-invalid` e o id da mensagem do `aria-describedby`); ela também some quando um termo é adicionado com sucesso.
+   - Duplicado dentro do mesmo campo continua sendo ignorado em silêncio (agora também sem diferenciar acento, nos três campos de tags).
+4. **Senioridade** (segmented grande: Júnior, Pleno, Sênior, Qualquer): "O nível que você procura. Vagas para outro nível perdem os pontos deste critério." "Qualquer" grava `null` e o critério sai da nota.
+5. **Trabalho remoto** (segmented grande com 3 opções: Remoto, Presencial, Remoto ou presencial; grava `remote` verdadeiro, falso ou `null`): "Escolha um tipo e as vagas do outro perdem pontos. Se aceita os dois, o tipo de trabalho não conta na nota." "Remoto ou presencial" grava `null` e o critério sai da nota, igual a "Qualquer" na senioridade. Correção sobre o mockup: ele oferecia "Tanto faz" como rádio que gravava `false`, o que derrubaria vagas remotas; a terceira opção agora é de verdade `null` e se chama "Remoto ou presencial". Não são caixas de seleção porque duas caixas permitiriam um estado vazio sem sentido.
+6. **O que pesa mais na nota**: "Mova os controles para dar mais importância a um critério. Os pesos são relativos: o total sempre vira 100%." Quatro linhas (Tecnologias, Palavras-chave, Senioridade, Trabalho remoto), 22px entre elas: rótulo 14/500 à esquerda e porcentagem 16/600 à direita; slider (3.6, 0 a 10, passo 0,5); nota 13px `--muted`: "Vale 40% da nota. Quanto mais das suas tecnologias a vaga cita, mais pontos." Peso 0: "Ignorado: não muda a nota." Porcentagem = peso dividido pela soma dos pesos dos critérios **aplicáveis**, arredondada pelo maior resto para somar 100. Critério não aplicável (sem tecnologias, sem palavras-chave, senioridade "Qualquer", remoto "Remoto ou presencial"): slider desabilitado e nota "Sem tecnologias no perfil, este critério não entra na nota." (variações análogas). **Nenhum critério ativo** (os quatro não aplicáveis): no lugar do aviso vermelho de pesos zerados, nota neutra (fundo `--gray-soft`, texto `--text`, raio 8, padding 12 14): "Nenhum critério está ativo, então todas as vagas ficam com nota 0. Adicione tecnologias, palavras-chave, uma senioridade ou escolha só remoto ou só presencial." O aviso vermelho só aparece quando há critério aplicável e todos os pesos são 0. Salvar continua permitido nesse estado (o perfil é válido; a mensagem informa).
 
 Textos de apoio dos pesos: Tecnologias "Quanto mais das suas tecnologias a vaga cita, mais pontos."; Palavras-chave "Premia vagas que falam do trabalho que você procura."; Senioridade "Premia vagas para o seu nível e tira pontos das de outro nível."; Trabalho remoto "Premia vagas do tipo de trabalho que você escolheu." (aceitando os dois: "Aceitando remoto e presencial, este critério não entra na nota.")
 
-**Fora da interface:** "Termos a evitar" (é plano futuro) e `matching` (limiar de busca, termos de senioridade, termos de remoto). O `matching` é carregado e devolvido no PUT sem alteração.
+**Fora da interface:** `matching` (limiar de busca, termos de senioridade, termos de remoto). O `matching` é carregado e devolvido no PUT sem alteração.
 
 **Carregando:** o cabeçalho aparece; cada card mostra esqueleto (título 40% de largura e campo de 52px em `--gray-soft`), mesmo pulso; `role="status"` "Carregando o seu perfil". **Erro de carga:** estado de erro (4.1) com "Não conseguimos carregar o seu perfil" / "A API não respondeu. Confira se ela está no ar e tente de novo." / "Tentar de novo". **Erro ao salvar:** na barra de salvar (3.11). O rascunho persiste ao trocar de aba.
 
@@ -301,6 +319,7 @@ Sem `profile` carregado (para calcular "Faltam"): omitir a subfrase.
 - Explicação da nota em português, pelas regras de 4.4. Palavras da nota: Ótima, Boa, Fraca, Em análise.
 - Erro e vazio: uma frase do que aconteceu e uma do que fazer.
 - **Proibidos em qualquer texto de interface:** travessão (U+2014), meia-risca (U+2013), emoji, setas decorativas (as únicas setas permitidas são o ícone de voltar e o de link externo, ambos SVG de traço e com função). Use ponto, vírgula, dois-pontos ou "a" ("de 60 a 79").
+- **Termos a evitar:** o termo sempre entre aspas curvas (“php”, U+201C e U+201D, nunca aspas retas) e como foi salvo. Proibidas em qualquer texto de interface as palavras "fator" e "multiplicador" (a explicação é "a nota cai pela metade" e "cai 20%"). Vaga penalizada nunca é chamada de "ruim" ou "descartada": o texto diz o que a vaga cita e quanto a nota caiu.
 - Dados vindos da API (título, empresa, local) aparecem como chegam, mesmo em inglês. Todo texto escrito pela interface é em português.
 
 ## 6. Restrições de dados
@@ -309,11 +328,11 @@ Sem `profile` carregado (para calcular "Faltam"): omitir a subfrase.
 - Sem fonte e sem lista de tecnologias na vaga. As tecnologias vêm do item `stack` do `scoreBreakdown` (4.4).
 - Sem senioridade, remoto ou palavras detectadas além do que o `detail` informa.
 - `score` e `scoreBreakdown` nulos significam "em análise" (o pipeline ainda não pontuou). Salvar o perfil re-pontua todas as vagas, inclusive essas; depois do PUT elas passam a ter nota.
-- `scoreBreakdown` tem de 0 a 4 itens: `stack` some com perfil sem tecnologias, `keywords` com perfil sem palavras-chave, `seniority` com senioridade "Qualquer", `remote` com "Remoto ou presencial" (`remote: null`).
+- `scoreBreakdown` tem de 0 a 4 itens de critério: `stack` some com perfil sem tecnologias, `keywords` com perfil sem palavras-chave, `seniority` com senioridade "Qualquer", `remote` com "Remoto ou presencial" (`remote: null`). Pode haver ainda um item `criterion: 'avoid'` com `base` e `hits: [{ term, where, points }]` (3.3), que tem `weight: 0` e `contribution: 0`, não é critério e não entra na contagem de 0 a 4 nem nas somas de peso.
 - "Nova" = `firstSeenAt` há menos de 24h (relógio do navegador).
 - `/stats` entrega `total`, `notified`, `byScoreBucket`, `bySource` (só contagem, por slug), `byDay` (esparso, datas UTC). Nada de nota média nem de nota por fonte.
 - Filtro de fonte usa `source` (slug); a lista de fontes vem de `bySource`. `GET /sources` existe, mas exigiria mudar `src/api.ts`; não é usado.
-- `PUT /profile` devolve `{ profile, rescored }`; termos voltam normalizados (trim e minúsculas).
+- `PUT /profile` devolve `{ profile, rescored }`; termos voltam normalizados (trim e minúsculas), inclusive os de `avoid`. O PUT leva `avoid` junto com o resto do perfil, e o rascunho só difere do salvo (barra de salvar) se `avoid` também diferir.
 
 ## 7. Proibições (o reviewer pode grepar)
 
@@ -330,7 +349,8 @@ Sem `profile` carregado (para calcular "Faltam"): omitir a subfrase.
 - Hex fora de `src/styles/tokens.css`. Única exceção: `public/favicon.svg`, que é um arquivo estático e não lê variáveis CSS.
 - `line-clamp` e `text-overflow: ellipsis` em título de vaga.
 - Nota sem a palavra correspondente.
-- Campos "Termos a evitar" ou "Nota média".
+- Campo ou card "Nota média".
+- As palavras "fator" e "multiplicador" e aspas retas em torno de termo a evitar em qualquer texto de interface.
 
 ## 8. Acessibilidade mínima
 
@@ -351,8 +371,9 @@ Viewports: 360, 390, 1024, 1280, 1440. Dados: a fixture (`npm run shots`).
 - A 360px, `fx-003` (92 caracteres) e `fx-041` (88 caracteres) aparecem inteiros (elemento com `scrollHeight == clientHeight`, sem reticências); o selo está na linha de topo; os chips estão numa linha só com "+N" junto.
 - A 1024px a lista tem pelo menos 480px de largura e o detalhe abre em tela cheia; a 1280px aparecem 3 colunas.
 - Linha de vaga: sem fonte, com selo "Nova" separado do tempo ("há poucos minutos" para a vaga mais nova da fixture), sem repetição na meta.
-- Detalhe: 4 critérios com frase em português; nenhuma palavra em inglês vinda do `detail`.
-- Perfil: sem "Termos a evitar"; no remoto a terceira opção é "Remoto ou presencial", nunca "Tanto faz" nem "Qualquer"; "Qualquer" na senioridade; sliders de 0 a 10; "x" e polegar com área >= 40px.
+- Detalhe: 4 critérios com frase em português; nenhuma palavra em inglês vinda do `detail`. "Vai bem em" e "Vai mal em" com no máximo 2 critérios. Vaga com termo a evitar: cláusula "Cita ..." primeiro, subtotal "Pontos dos critérios", um bloco por termo ("menos N pontos", sem barra) e "Nota final" igual ao selo; vaga sem termo: sem subtotal. Com a fixture do mockup (perfil evitando "php", "sap" e "estágio"): "Ventura Labs" 88 para 44 (título), "Quartz Labs" 92 para 74 (só descrição), "Orbita Soft" 88 para 35 (php no título, sap na descrição), "Cobalt Harbor" 48 para 24 (estágio no título), e sem corte "Brisa Digital" (descrição com "estagiários", que não casa "estágio") e "Lumenwave" (descrição com "ASAP", que não casa "sap").
+- Linha de vaga com acerto: meta termina com ` · cita “php”` nas duas variantes (larga e estreita).
+- Perfil: "Termos a evitar" é o card 3, logo depois de Palavras-chave, com a ajuda de 4.2; evitar "docker" quando ele está em Tecnologias, e usar "php" quando ele está em Termos a evitar, mostra a mensagem de conflito, mantém o texto digitado e não cria chip; no remoto a terceira opção é "Remoto ou presencial", nunca "Tanto faz" nem "Qualquer"; "Qualquer" na senioridade; sliders de 0 a 10; "x" e polegar com área >= 40px.
 - Análise: 4 cards (sem nota média), tabela com Fonte, Vagas, % do total; 14 barras de dia com zeros preenchidos.
 - Estados vazio, erro, carregando e lento (modos `empty`, `error`, `slow` da fixture) nas três telas.
 - `grep` da lista de proibições (seção 7) sem ocorrências em `src/`.
