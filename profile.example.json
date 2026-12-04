@@ -18,7 +18,16 @@
     "seniorityTerms": {
       "senior": ["senior", "sênior", "sr", "lead", "staff", "principal"],
       "mid": ["pleno", "mid", "mid-level", "intermediate", "intermediário"],
-      "junior": ["junior", "júnior", "jr", "intern", "trainee", "estágio", "estagiario", "estagiaria"]
+      "junior": [
+        "junior",
+        "júnior",
+        "jr",
+        "intern",
+        "trainee",
+        "estágio",
+        "estagiario",
+        "estagiaria"
+      ]
     },
     "remoteTerms": [
       "remote",
@@ -26,6 +35,7 @@
       "anywhere",
       "worldwide",
       "home office",
+      "home-office",
       "distributed"
     ]
   }
