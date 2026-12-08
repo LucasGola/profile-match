@@ -57,17 +57,22 @@ async function settle(page, { idle = true } = {}) {
   await page.evaluate(() => document.fonts.ready);
 }
 
+// animations: 'disabled' congela o pulse do skeleton (infinito) e leva transicoes ao estado final,
+// senao a captura pega um quadro aleatorio (opacidade diferente a cada execucao).
+// O caret ja e escondido por padrao; o foco dos estados de conflito continua (so o anel, sem caret piscando).
+const SHOT_OPTS = { animations: 'disabled' };
+
 /** Pagina inteira. Elementos fixos (barra de salvar) ficam certos porque o viewport vira a altura do documento. */
 async function shot(page, name, viewport, { overlay = false } = {}) {
   const file = path.join(OUT_DIR, `${name}-${viewport.name}.png`);
   if (overlay) {
-    await page.screenshot({ path: file });
+    await page.screenshot({ path: file, ...SHOT_OPTS });
   } else {
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     const capped = Math.min(Math.max(height, viewport.height), 4000);
     await page.setViewportSize({ width: viewport.width, height: capped });
     await page.waitForTimeout(150);
-    await page.screenshot({ path: file });
+    await page.screenshot({ path: file, ...SHOT_OPTS });
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
   }
   files.push(file);
@@ -603,7 +608,9 @@ async function main() {
     await vite.listen();
     console.log(`vite em ${APP_URL} (fixture API em ${API_URL}, reiniciada a cada viewport)`);
 
-    browser = await chromium.launch({ headless: true });
+    // --disable-partial-raster: com o raster parcial, o contexto reaproveitado entre capturas deixa o
+    // antialiasing dos cantos arredondados (cards) diferir em 1 nivel de cor de uma execucao para outra.
+    browser = await chromium.launch({ headless: true, args: ['--disable-partial-raster'] });
 
     const work = async () => {
       for (const viewport of VIEWPORTS) {
