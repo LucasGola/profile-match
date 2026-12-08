@@ -6,13 +6,14 @@
 2. Depois de planejar, o Opus **não executa nada** (não edita arquivo, não roda build, não mexe em git). Ele escreve briefs explícitos e delega via `Agent` para subagentes com modelo menor.
 3. Critério de escolha do agente/modelo (definido pelo Opus):
 
-| Tipo de trabalho | Agente | Modelo |
-| --- | --- | --- |
-| Mecânico, sem decisão: git (branch, status), instalar/remover deps, apagar arquivos, rodar build/lint/test, gravar arquivo com conteúdo ditado | `chore-runner` | haiku |
-| Exige julgamento: escrever CSS/markup/componentes, copy, scripts de tooling, refatoração | `ui-builder` | sonnet |
-| Validar qualquer mudança visual | `visual-reviewer` | sonnet |
+   | Tipo de trabalho                                                                                                                               | Agente            | Modelo |
+   | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------ |
+   | Mecânico, sem decisão: git (branch, status), instalar/remover deps, apagar arquivos, rodar build/lint/test, gravar arquivo com conteúdo ditado | `chore-runner`    | haiku  |
+   | Exige julgamento: escrever CSS/markup/componentes, copy, scripts de tooling, refatoração                                                       | `ui-builder`      | sonnet |
+   | Validar qualquer mudança visual                                                                                                                | `visual-reviewer` | sonnet |
 
    Na dúvida entre haiku e sonnet: se o brief consegue ditar o resultado exato, é haiku; se o agente precisa decidir algo, é sonnet.
+
 4. Toda mudança visual só conta como pronta com veredito **APROVADO** do `visual-reviewer`. REPROVADO volta para o `ui-builder` com os motivos, e o ciclo se repete.
 5. Briefs carregam o contexto inteiro: o subagente não vê a conversa. Cite arquivos, o que manter, o que não tocar e o critério de pronto.
 

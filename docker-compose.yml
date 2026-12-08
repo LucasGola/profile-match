@@ -1,5 +1,5 @@
 # Infraestrutura local: Postgres (dados) e Redis (fila BullMQ + cache).
-# Os serviços de app/worker entram em milestone posterior.
+# Profile "app": migrate, worker, API e frontend (web).
 # O Compose lê variáveis do arquivo .env automaticamente (ver .env.example).
 
 services:
@@ -43,6 +43,10 @@ services:
       retries: 5
 
   # --- Serviços de app (profile "app": docker compose --profile app up --build) ---
+  # worker e api compartilham o profile.json do host (bind mount): a API grava
+  # (PUT /profile) e o worker relê a cada coleta. O arquivo precisa existir no
+  # host antes de subir (cp profile.example.json profile.json); senão o Docker
+  # cria um diretório com esse nome.
 
   # Aplica as migrations e sai; worker/api esperam sua conclusão.
   migrate:
@@ -64,6 +68,9 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-profilematch}:${POSTGRES_PASSWORD:-profilematch}@postgres:5432/${POSTGRES_DB:-profilematch}
       REDIS_URL: redis://redis:6379
+      PROFILE_PATH: /app/profile.json
+    volumes:
+      - ./profile.json:/app/profile.json
     depends_on:
       postgres:
         condition: service_healthy
@@ -82,8 +89,11 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-profilematch}:${POSTGRES_PASSWORD:-profilematch}@postgres:5432/${POSTGRES_DB:-profilematch}
       REDIS_URL: redis://redis:6379
       API_PORT: 3000
+      PROFILE_PATH: /app/profile.json
     ports:
       - '${API_PORT:-3000}:3000'
+    volumes:
+      - ./profile.json:/app/profile.json
     depends_on:
       postgres:
         condition: service_healthy
@@ -91,6 +101,20 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+
+  # Frontend (React/Vite) servido por nginx. O bundle chama a API pelo navegador,
+  # então VITE_API_URL aponta para a porta publicada da API no host.
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_API_URL: http://localhost:${API_PORT:-3000}
+    profiles: [app]
+    restart: unless-stopped
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    depends_on:
+      - api
 
 volumes:
   postgres_data:
