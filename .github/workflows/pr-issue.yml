@@ -1,0 +1,29 @@
+name: Issue vinculada
+
+# Reprova PR cuja descrição não vincula uma issue (regra do CLAUDE.md).
+# `edited`: corrigir a descrição reavalia o check.
+# `synchronize`: o check obrigatório precisa existir no último commit do PR,
+# senão um push novo deixa o PR travado esperando o check.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  issue-link:
+    name: Issue vinculada
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir Closes/Fixes/Resolves/Refs #N na descrição
+        # O corpo do PR entra por variável de ambiente, nunca interpolado no script.
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if printf '%s' "$PR_BODY" | grep -Eiq '(^|[^[:alnum:]_])(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?)[[:space:]]*:?[[:space:]]+#[0-9]+'; then
+            echo "Issue vinculada encontrada."
+          else
+            echo "::error::A descrição do PR precisa vincular uma issue: 'Closes #N' (ou Fixes/Resolves #N), ou 'Refs #N' quando o PR não encerra a issue."
+            exit 1
+          fi
