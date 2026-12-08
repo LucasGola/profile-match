@@ -34,6 +34,8 @@ O primeiro redesign passou em todas as regras e mesmo assim saiu feio e difícil
 
 - **Sempre criar uma branch nova quando o contexto da task mudar** (a partir da `main` atualizada). Prefixos: `feat/`, `fix/`, `style/`, `chore/`, `docs/`.
 - Não commitar nem dar push sem o usuário pedir. Commits no padrão já usado: `tipo: descrição em português`.
+- **Toda nova funcionalidade vira uma issue no GitHub antes de começar**, com contexto, o que fazer e critério de pronto. Pendências e bugs achados no caminho também viram issue, em vez de ficar só na conversa.
+- **Todo PR é vinculado a uma issue existente**: a descrição traz `Closes #N` (ou `Refs #N` quando o PR não encerra a issue). Sem issue, crie uma antes de abrir o PR.
 
 ## Frontend (`web/`)
 
