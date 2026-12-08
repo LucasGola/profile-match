@@ -32,7 +32,8 @@ O primeiro redesign passou em todas as regras e mesmo assim saiu feio e difícil
 
 ## Git
 
-- **Sempre criar uma branch nova quando o contexto da task mudar** (a partir da `main` atualizada). Prefixos: `feat/`, `fix/`, `style/`, `chore/`, `docs/`.
+- **Uma issue, uma branch.** Cada issue tem a sua branch, criada a partir da `main` atualizada, com prefixo (`feat/`, `fix/`, `style/`, `chore/`, `docs/`) e número: `feat/68-peso-titulo`, `fix/62-shots-perfil`. Nunca juntar duas issues na mesma branch.
+- **Antes de criar a branch:** `git status` limpo, `git checkout main` e `git pull --ff-only`. Se qualquer passo falhar (mudanças locais, pull que não é fast-forward, conflito), parar e avisar o usuário, sem tentar resolver por conta própria.
 - Não commitar nem dar push sem o usuário pedir. Commits no padrão já usado: `tipo: descrição em português`.
 - **Toda nova funcionalidade vira uma issue no GitHub antes de começar**, com contexto, o que fazer e critério de pronto. Pendências e bugs achados no caminho também viram issue, em vez de ficar só na conversa.
 - **Todo PR é vinculado a uma issue existente**: a descrição traz `Closes #N` (ou `Refs #N` quando o PR não encerra a issue). Sem issue, crie uma antes de abrir o PR.
