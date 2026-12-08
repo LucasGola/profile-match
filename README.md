@@ -202,9 +202,10 @@ e `npm run dev` em `web/` seguem funcionando (frontend em http://localhost:5173)
 - **PostgreSQL + Prisma.** Integridade no banco (constraint única de dedup, enum
   de status) e migrations versionadas — o histórico de migrations conta a
   evolução do modelo.
-- **`score-on-insert`.** A vaga é pontuada ao ser vista pela primeira vez; a
-  re-coleta só atualiza `lastSeenAt`. Evita re-pontuar centenas de vagas a cada
-  ciclo; re-score em mudança de perfil fica como evolução (seam).
+- **`score-on-insert`.** A vaga é pontuada ao ser inserida; a re-coleta só
+  atualiza `lastSeenAt` e não re-pontua, o que evita recalcular centenas de
+  vagas a cada ciclo. Salvar o perfil (`PUT /profile`) re-pontua todas as vagas
+  na hora, então o score sempre reflete o perfil atual.
 - **Docker Compose profiles.** `docker:up` sobe só a infra (dev no host);
   `docker:app` sobe a stack inteira (inclusive o frontend) — sem dois arquivos de compose.
 - **Testcontainers.** Testes de integração contra Postgres/Redis reais e
