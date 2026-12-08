@@ -136,14 +136,30 @@ coleta sob demanda enfileirando 1 job por fonte.
 
 ### Stack completa em um comando
 
-Para subir tudo (Postgres, Redis, migrations, worker e API) containerizado:
+Para subir tudo (Postgres, Redis, migrations, worker, API e frontend)
+containerizado:
 
 ```bash
-npm run docker:app   # docker compose --profile app up --build
+cp profile.example.json profile.json   # só na primeira vez (veja abaixo)
+npm run docker:app   # docker compose --profile app up -d --build
 ```
 
+- Frontend: http://localhost:8080 (porta configurável via `WEB_PORT`).
+- API: http://localhost:3000 (Swagger em `/docs`).
+- O comando roda em segundo plano (`-d`): acompanhe com `npm run docker:logs` e
+  pare com `npm run docker:down` (os dados são mantidos).
+- **`profile.json` precisa existir na raiz antes de subir.** Ele é montado
+  (bind mount) na API e no worker: salvar o perfil pela UI grava no arquivo do
+  host, e o worker o relê a cada coleta, sem reiniciar. Se o arquivo não existir,
+  o Docker cria um _diretório_ com esse nome e o perfil quebra — apague-o e
+  copie o `profile.example.json`.
+- O frontend é buildado com `VITE_API_URL=http://localhost:3000` (a API é
+  chamada pelo navegador). Se mudar `API_PORT`, o build usa a nova porta
+  (`docker compose --profile app up -d --build`).
+
 O passo `docker:up` continua subindo **apenas** a infraestrutura (Postgres +
-Redis), para desenvolver a app no host.
+Redis), para desenvolver a app no host: `npm run api` / `npm run worker` na raiz
+e `npm run dev` em `web/` seguem funcionando (frontend em http://localhost:5173).
 
 ### Scripts úteis
 
@@ -160,7 +176,7 @@ Redis), para desenvolver a app no host.
 | `npm test`                 | Testes unitários (Vitest)                    |
 | `npm run test:integration` | Testes de integração (Testcontainers)        |
 | `npm run docker:up`        | Sobe Postgres + Redis                        |
-| `npm run docker:app`       | Sobe a stack completa (build + app)          |
+| `npm run docker:app`       | Sobe a stack completa, com frontend (build)  |
 | `npm run docker:down`      | Para os containers (mantém os dados)         |
 | `npm run docker:reset`     | Para e **apaga** os volumes (reset do banco) |
 | `npm run db:migrate`       | Cria/aplica migrations (Prisma)              |
@@ -190,7 +206,7 @@ Redis), para desenvolver a app no host.
   re-coleta só atualiza `lastSeenAt`. Evita re-pontuar centenas de vagas a cada
   ciclo; re-score em mudança de perfil fica como evolução (seam).
 - **Docker Compose profiles.** `docker:up` sobe só a infra (dev no host);
-  `docker:app` sobe a stack inteira — sem dois arquivos de compose.
+  `docker:app` sobe a stack inteira (inclusive o frontend) — sem dois arquivos de compose.
 - **Testcontainers.** Testes de integração contra Postgres/Redis reais e
   efêmeros — determinísticos, sem poluir o ambiente de dev.
 
