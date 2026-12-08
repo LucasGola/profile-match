@@ -24,21 +24,28 @@ jobs:
       # npm ci dispara o postinstall (prisma generate), gerando o client
       # antes do typecheck/build.
       - name: Instalar dependências
+        id: install
         run: npm ci
 
+      # Cada verificação roda mesmo se a anterior falhar: uma falha não esconde as outras.
       - name: Checar formatação (Prettier)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run format:check
 
       - name: Lint (ESLint)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint
 
       - name: Checar tipos (tsc)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
 
       - name: Testes unitários
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
 
       - name: Build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
 
   integration:
