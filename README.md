@@ -239,7 +239,7 @@ coletará junto com as demais, de forma isolada.
 
 ## Testes
 
-- **Unitários** (`npm test`): **122**: lógica pura e de aplicação, sem rede/DB/
+- **Unitários** (`npm test`): **167**: lógica pura e de aplicação, sem rede/DB/
   Redis (rodam no CI). Cobrem scoring, o casamento e a penalidade dos termos a
   evitar, dedup, normalização de cada fonte, produtor/processor/scheduler da
   fila, rotas da API (via `inject`, repositório mockado) e a seleção de
@@ -249,6 +249,15 @@ coletará junto com as demais, de forma isolada.
   API, `recordSourceRun`, comportamento de retry/isolamento da fila e o cache.
 
 Ambos rodam no CI (jobs `quality` e `integration`).
+
+Máquina com pouca memória: os unitários usam no máximo 4 workers (cerca de 0,7 GB
+de pico, contra ~1,2 GB com todos os núcleos). Se ainda assim a suíte falhar ou
+um processo for encerrado pelo sistema, reduza o paralelismo com
+`VITEST_MAX_WORKERS=1 npm test` (ou `npx vitest run --maxWorkers=1`); fica mais
+lento (cerca de 11 s), mas usa ~0,35 GB. Se uma falha sumir ao rodar de novo
+isolada, trate como sintoma de falta de recursos, não como teste quebrado: ela
+aparece como `Worker exited unexpectedly` ou como timeout no primeiro teste de
+uma rota. Veja a issue #63.
 
 Lacunas conscientes: o envio real ao Telegram e os _entrypoints_ de longa duração
 (`worker`/`api`) não têm teste automatizado — a lógica que eles orquestram é
