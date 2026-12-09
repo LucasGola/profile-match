@@ -69,6 +69,12 @@ O matching é 100% configurável pelo `profile.json` (veja `profile.example.json
 - **`avoid`**: termos a evitar (ex.: `["php", "estágio", "sap"]`, guardados em
   minúsculas). Se a vaga cita um deles, a nota cai (veja abaixo). Também dá para
   editar na tela Perfil do dashboard.
+- **`greenhouseCompanies`**: empresas cujos boards do Greenhouse são coletados
+  (`name` e `boardToken`, este em minúsculas e sem repetição). O default são 10
+  empresas de tecnologia do Brasil, algumas sem board (404), que a coleta
+  ignora. Lista vazia desliga o Greenhouse. É lida a cada coleta (vale na
+  próxima, sem reiniciar o worker) e não altera o score: salvar só isso não
+  re-pontua as vagas.
 - **`weights`** — o peso de cada critério no score (default `stack:5`,
   `seniority:2`, `remote:2`, `keywords:1`).
 - **`matching`** — `fuzzyThreshold` (tolerância do fuzzy, 0–1),

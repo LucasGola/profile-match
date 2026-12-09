@@ -1,0 +1,252 @@
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+
+.count {
+  font-weight: 500;
+}
+
+.count:focus-visible {
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.list {
+  overflow: hidden;
+}
+
+.list > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 8px 8px 16px;
+}
+
+.row:hover {
+  background: var(--hover);
+}
+
+.rowNew,
+.rowNew:hover {
+  background: var(--green-tint);
+}
+
+.info {
+  flex: 1;
+  min-width: 0;
+  display: block;
+}
+
+.companyName {
+  display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.token {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.newMark {
+  display: block;
+  color: var(--green);
+  font-weight: 500;
+}
+
+.remove {
+  flex: none;
+  min-width: 64px;
+  height: 40px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.remove:hover {
+  background: var(--hover);
+  border-color: var(--hover-line);
+}
+
+.note {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Estado vazio dentro do card da seção (3.12 só descreve o card solto). */
+.empty {
+  padding: 40px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.emptyTitle {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.emptyText {
+  max-width: 440px;
+  margin: 8px auto 20px;
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.addForm {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.addTitle {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.addHelp {
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.helpBox {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--gray-soft);
+  color: var(--text);
+}
+
+.helpBox strong {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+
+.helpBox p + p {
+  margin-top: 6px;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 14px;
+  align-items: start;
+}
+
+.label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--graphic-gray);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+  border-color: var(--green);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--red);
+}
+
+.fieldHelp {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.fieldHint {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.error {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--red);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 16px;
+}
+
+.notice {
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--green);
+}
+
+@media (max-width: 1023px) {
+  .row {
+    align-items: flex-start;
+    padding: 6px 4px 6px 16px;
+  }
+
+  .info {
+    padding: 8px 0;
+  }
+
+  .remove {
+    min-width: 72px;
+    height: 44px;
+    align-self: center;
+  }
+
+  .fields {
+    grid-template-columns: 1fr;
+  }
+
+  .input {
+    height: 44px;
+  }
+
+  .actions > button {
+    flex: 1 1 100%;
+  }
+}

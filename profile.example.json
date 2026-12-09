@@ -5,6 +5,19 @@
   "remote": true,
   "avoid": [],
 
+  "greenhouseCompanies": [
+    { "name": "Nubank", "boardToken": "nubank" },
+    { "name": "Stone", "boardToken": "stone" },
+    { "name": "iFood", "boardToken": "ifood" },
+    { "name": "Mercado Livre", "boardToken": "mercadolivre" },
+    { "name": "VTEX", "boardToken": "vtex" },
+    { "name": "TOTVS", "boardToken": "totvs" },
+    { "name": "C6 Bank", "boardToken": "c6bank" },
+    { "name": "QuintoAndar", "boardToken": "quintoandar" },
+    { "name": "Wellhub (Gympass)", "boardToken": "gympass" },
+    { "name": "PagBank", "boardToken": "pagseguro" }
+  ],
+
   "weights": {
     "stack": 5,
     "seniority": 2,

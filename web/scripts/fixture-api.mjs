@@ -51,6 +51,20 @@ const DEFAULT_MATCHING = {
 // 40/25/20/15 do mockup aprovado a nota 88 nao e alcancavel. A escala nao altera nenhuma nota.
 const FIXTURE_WEIGHTS = { stack: 7, keywords: 4.5, seniority: 4.5, remote: 3.5 };
 
+// Lista padrao de empresas do Greenhouse (a mesma do backend, src/sources/greenhouse/companies.ts).
+const DEFAULT_GREENHOUSE_COMPANIES = [
+  { name: 'Nubank', boardToken: 'nubank' },
+  { name: 'Stone', boardToken: 'stone' },
+  { name: 'iFood', boardToken: 'ifood' },
+  { name: 'Mercado Livre', boardToken: 'mercadolivre' },
+  { name: 'VTEX', boardToken: 'vtex' },
+  { name: 'TOTVS', boardToken: 'totvs' },
+  { name: 'C6 Bank', boardToken: 'c6bank' },
+  { name: 'QuintoAndar', boardToken: 'quintoandar' },
+  { name: 'Wellhub (Gympass)', boardToken: 'gympass' },
+  { name: 'PagBank', boardToken: 'pagseguro' },
+];
+
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 const defaultProfile = () => ({
@@ -61,10 +75,28 @@ const defaultProfile = () => ({
   remote: true,
   weights: { ...FIXTURE_WEIGHTS },
   matching: clone(DEFAULT_MATCHING),
+  greenhouseCompanies: clone(DEFAULT_GREENHOUSE_COMPANIES),
 });
 
 const normalizeTerms = (terms) =>
   terms.map((t) => t.trim().toLowerCase()).filter((t) => t.length > 0);
+
+/** Como o schema do backend: nome com trim e nao vazio; token com trim, minusculas e `^[a-z0-9][a-z0-9_-]*$`; token repetido e erro. */
+function parseCompanies(value) {
+  if (value === undefined) return clone(DEFAULT_GREENHOUSE_COMPANIES);
+  if (!Array.isArray(value)) throw new Error('greenhouseCompanies deve ser uma lista');
+  const seen = new Set();
+  return value.map((item) => {
+    if (item === null || typeof item !== 'object') throw new Error('empresa inválida');
+    if (typeof item.name !== 'string' || item.name.trim() === '') throw new Error('nome da empresa não pode ser vazio');
+    if (typeof item.boardToken !== 'string') throw new Error('boardToken deve ser um texto');
+    const boardToken = item.boardToken.trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9_-]*$/.test(boardToken)) throw new Error(`boardToken inválido: ${boardToken}`);
+    if (seen.has(boardToken)) throw new Error(`boardToken repetido: ${boardToken}`);
+    seen.add(boardToken);
+    return { name: item.name.trim(), boardToken };
+  });
+}
 
 /** Valida e normaliza o corpo do PUT /profile como o profileSchema (zod) do backend. Lanca Error se invalido. */
 function parseProfile(body) {
@@ -117,6 +149,7 @@ function parseProfile(body) {
       },
       remoteTerms: m.remoteTerms === undefined ? DEFAULT_REMOTE_TERMS : list(m.remoteTerms, 'matching.remoteTerms'),
     },
+    greenhouseCompanies: parseCompanies(body.greenhouseCompanies),
   };
 }
 
@@ -559,8 +592,16 @@ export function startFixtureApi({ port = 3999 } = {}) {
       } catch (err) {
         return send(res, 400, { error: err instanceof SyntaxError ? 'JSON inválido' : String(err.message) });
       }
+      // Como o backend: se so a lista de empresas mudou, as notas nao mudam e nada e re-pontuado (rescored 0).
+      const stable = (p) =>
+        JSON.stringify({ ...p, greenhouseCompanies: null }, (_, v) =>
+          v !== null && typeof v === 'object' && !Array.isArray(v)
+            ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+            : v,
+        );
+      const scoringChanged = stable(next) !== stable(profile);
       profile = next;
-      const rescored = rescore(entries, profile, { includeUnscored: true });
+      const rescored = scoringChanged ? rescore(entries, profile, { includeUnscored: true }) : 0;
       return send(res, 200, { profile, rescored: empty ? 0 : rescored });
     }
 

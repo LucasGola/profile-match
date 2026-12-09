@@ -80,3 +80,60 @@ describe('GreenhouseSource.fetch (isolamento por board)', () => {
     expect(jobs[0]?.company).toBe('OK Corp');
   });
 });
+
+describe('GreenhouseSource.fetch (lista de empresas)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function mockBoards() {
+    return vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = typeof input === 'string' ? input : '';
+      const token = /boards\/([^/]+)\/jobs/.exec(url)?.[1] ?? 'x';
+      const payload = {
+        jobs: [{ title: 'Dev', absolute_url: `https://job-boards.greenhouse.io/${token}/jobs/1` }],
+      };
+      return Promise.resolve(new Response(JSON.stringify(payload), { status: 200 }));
+    });
+  }
+
+  it('lê a lista do getter a cada fetch (mudança vale na coleta seguinte)', async () => {
+    const fetchMock = mockBoards();
+    let companies: GreenhouseCompany[] = [{ name: 'A', boardToken: 'a' }];
+    const source = new GreenhouseSource({ companies: () => companies });
+
+    expect(await source.fetch()).toHaveLength(1);
+
+    companies = [
+      { name: 'B', boardToken: 'b' },
+      { name: 'C', boardToken: 'c' },
+    ];
+    const jobs = await source.fetch();
+
+    expect(jobs.map((job) => job.company)).toEqual(['B', 'C']);
+    const urls = fetchMock.mock.calls.map(([input]) => (typeof input === 'string' ? input : ''));
+    expect(urls.filter((url) => url.includes('/boards/a/'))).toHaveLength(1);
+    expect(urls.filter((url) => url.includes('/boards/b/'))).toHaveLength(1);
+  });
+
+  it('lista vazia retorna [] sem chamar a API', async () => {
+    const fetchMock = mockBoards();
+    const source = new GreenhouseSource({ companies: [] });
+
+    expect(await source.fetch()).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sem injeção, usa as empresas do perfil (PROFILE_PATH)', async () => {
+    const original = process.env['PROFILE_PATH'];
+    process.env['PROFILE_PATH'] = 'profile.example.json';
+    const fetchMock = mockBoards();
+    try {
+      await new GreenhouseSource().fetch();
+    } finally {
+      if (original === undefined) delete process.env['PROFILE_PATH'];
+      else process.env['PROFILE_PATH'] = original;
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(10);
+  });
+});

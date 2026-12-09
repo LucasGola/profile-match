@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Empresas no Greenhouse (Profile Match, issue #75)</title>
+<!-- Unica referencia externa: a mesma fonte do mockup aprovado e do app. Sem ela cai em system-ui. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== tokens (iguais a web/src/styles/tokens.css) ===== */
+:root {
+  --bg: #f6f6f3; --surface: #ffffff; --text: #1c1c1a; --muted: #6b6a65;
+  --line: #e4e3de; --line-strong: #cfcec7; --graphic-gray: #8d8c86;
+  --hover: #fafaf8; --hover-line: #d3d2cb; --gray-soft: #efeeea;
+  --green: #1d6b4f; --green-hover: #185a42; --green-soft: #e3f1ea; --green-tint: #f1f7f4;
+  --red: #b42318; --on-green: #ffffff;
+  --radius: 8px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.5; text-decoration: none; white-space: nowrap; }
+.btn:hover, .btn:active { background: var(--hover); border-color: var(--hover-line); }
+.btn:disabled { background: var(--gray-soft); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.btn.primary, .btn.primary:hover, .btn.primary:active { background: var(--green); border-color: var(--green); color: var(--on-green); }
+.btn.primary:hover, .btn.primary:active { background: var(--green-hover); border-color: var(--green-hover); }
+.btn.primary:disabled { background: var(--gray-soft); border-color: var(--line); color: var(--muted); }
+
+/* ===== SOMENTE DO MOCKUP (nao faz parte do app): barra de estados e marcador de proposta ===== */
+.mockbar { background: #2b2b28; color: #f6f6f3; padding: 10px 32px 12px; border-bottom: 3px dashed #d9a400; font-size: 13px; }
+.mockbar-in { max-width: 1440px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; }
+.mocknote { flex-basis: 100%; margin: 0; color: #bdbdb5; }
+.mockbar strong { font-weight: 600; color: #ffd24d; }
+.mockgroup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mockgroup > span { color: #bdbdb5; margin-right: 2px; }
+.mockbar button { height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid #5b5b55; background: #3a3a36; color: #f6f6f3; font-size: 13px; }
+.mockbar button:hover { background: #4a4a45; }
+.mockbar button[aria-pressed='true'] { background: #ffd24d; border-color: #ffd24d; color: #1c1c1a; font-weight: 600; }
+.mockbar button:focus-visible { outline-color: #ffd24d; }
+.proposal { display: inline-block; padding: 1px 8px; border: 1px dashed #8a6d00; border-radius: 4px; background: #fff3c4; color: #5c4700; font-size: 13px; font-weight: 600; line-height: 1.5; }
+.mockmark { display: block; margin-bottom: 16px; padding: 8px 12px; border: 1px dashed #8a6d00; border-radius: 6px; background: #fff3c4; color: #5c4700; font-size: 13px; }
+
+/* ===== barra superior ===== */
+.top { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-in { display: flex; align-items: stretch; gap: 40px; max-width: 1440px; height: 56px; margin: 0 auto; padding: 0 32px; }
+.brand { display: flex; align-items: center; font-size: 16px; font-weight: 600; }
+.tabs { display: flex; gap: 4px; }
+.tab { margin-bottom: -1px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 14px; font-weight: 500; }
+.tab:hover { color: var(--text); }
+.tab[aria-current='page'] { color: var(--green); border-bottom-color: var(--green); }
+.main { max-width: 1440px; margin: 0 auto; padding: 28px 32px 64px; }
+
+/* ===== perfil ===== */
+.page { max-width: 720px; margin: 0 auto; }
+.page-h1 { font-size: 28px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+.page-lead { margin-top: 4px; font-size: 16px; color: var(--muted); }
+.sections { display: grid; gap: 16px; margin-top: 24px; }
+.section { padding: 24px; }
+.s-title { font-size: 16px; font-weight: 600; line-height: 1.35; }
+.s-help { margin: 2px 0 14px; color: var(--muted); }
+.mini .s-help { margin: 2px 0 0; }
+.spacer { height: 88px; }
+.strong { font-weight: 600; color: var(--text); }
+
+/* ===== barra de salvar (3.11) ===== */
+.savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 12px 32px; background: var(--surface); border-top: 1px solid var(--line); }
+.savebar-in { min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 720px; margin: 0 auto; }
+.save-msg { font-weight: 500; }
+.save-ok { color: var(--green); }
+.save-err { color: var(--red); }
+.save-buttons { display: flex; flex: none; gap: 8px; }
+
+/* ===== empresas ===== */
+.list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
+.list-count { font-weight: 500; }
+.crow-list { overflow: hidden; }
+.crow-list > li + li { border-top: 1px solid var(--line); }
+.crow { display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 16px; min-height: 56px; }
+.crow:hover { background: var(--hover); }
+.crow.is-new { background: var(--green-tint); }
+.cinfo { flex: 1; min-width: 0; display: block; }
+.cname { display: block; font-weight: 500; overflow-wrap: anywhere; }
+.ctoken { display: block; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.cnew { display: block; color: var(--green); font-weight: 500; }
+.cstatus { flex: none; display: flex; justify-content: flex-end; width: 240px; }
+.cstatus-narrow { display: none; margin-top: 6px; }
+.st { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.st.ok { padding: 0; color: var(--text); }
+.st.zero, .st.nf { background: var(--gray-soft); color: var(--muted); }
+.st.pending { padding: 0; color: var(--muted); font-weight: 400; }
+.rm { flex: none; min-width: 64px; height: 40px; padding: 0 11px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--green); font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.rm:hover { background: var(--hover); border-color: var(--hover-line); }
+.list-note { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.list-note + .list-note { margin-top: 6px; }
+.emptybox { padding: 40px 24px; border: 1px solid var(--line); border-radius: var(--radius); text-align: center; }
+.emptybox h3 { font-size: 20px; font-weight: 600; line-height: 1.3; }
+.emptybox p { max-width: 440px; margin: 8px auto 20px; font-size: 16px; color: var(--muted); }
+.stat-sum { margin-bottom: 10px; font-size: 13px; color: var(--muted); }
+.proposal.own { display: block; width: fit-content; margin-bottom: 6px; }
+.helpbox { margin-top: 14px; padding: 12px 14px; border-radius: var(--radius); background: var(--gray-soft); color: var(--text); }
+.helpbox strong { display: block; margin-bottom: 2px; font-weight: 600; }
+.helpbox p + p { margin-top: 6px; }
+.nowrap { white-space: nowrap; }
+
+.addform { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
+.addform h3 { font-size: 16px; font-weight: 600; line-height: 1.35; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; align-items: start; }
+.field label { display: block; margin-bottom: 6px; font-weight: 500; }
+.field input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--graphic-gray); border-radius: var(--radius); background: var(--surface); }
+.field input:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; border-color: var(--green); }
+.field input[aria-invalid='true'] { border-color: var(--red); }
+.f-help { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.f-hint { margin-top: 6px; font-size: 13px; color: var(--text); }
+.f-err { margin-top: 6px; font-size: 13px; color: var(--red); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; }
+.notice { margin-top: 12px; font-size: 13px; color: var(--green); font-weight: 500; }
+
+/* ===== responsivo ===== */
+@media (max-width: 1023px) {
+  .mockbar { padding: 10px 16px 12px; }
+  .top-in { flex-direction: column; gap: 0; height: auto; padding: 0 16px; }
+  .brand { height: 48px; }
+  .tabs { gap: 0; margin: 0 -16px; padding: 0 8px; }
+  .tab { flex: 1; height: 44px; }
+  .main { padding: 16px 16px 56px; }
+  .btn { height: 44px; }
+  .section { padding: 20px; }
+  .spacer { height: 120px; }
+  .savebar { padding: 12px 16px; }
+  .savebar-in { flex-direction: column; align-items: stretch; gap: 10px; }
+  .save-buttons > * { flex: 1; }
+  .crow { align-items: flex-start; padding: 6px 4px 6px 16px; }
+  .cinfo { padding: 8px 0; }
+  .cstatus { display: none; }
+  .cstatus-narrow { display: block; }
+  .rm { height: 44px; min-width: 72px; align-self: center; }
+  .fields { grid-template-columns: 1fr; gap: 16px; }
+  .field input { height: 44px; }
+  .actions .btn { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="mockbar" id="mockbar">
+  <div class="mockbar-in">
+    <p class="mocknote">Mockup aprovado da issue #75: adicionar e remover empresas do Greenhouse pelo Perfil. Esta barra e o marcador amarelo "Proposta" não fazem parte do app. As seções de cima do Perfil estão abreviadas; seguem como no mockup aprovado. A seção fica sempre no fim do Perfil.</p>
+    <strong>Somente no mockup</strong>
+    <div class="mockgroup" role="group" aria-label="Estados da seção"><span>Estado:</span>
+      <button type="button" data-preset="padrao">Lista padrão (10)</button>
+      <button type="button" data-preset="adicionada">Empresa adicionada, não salva</button>
+      <button type="button" data-preset="vazia">Lista vazia</button>
+      <button type="button" data-preset="salvo">Salvo</button>
+      <button type="button" data-preset="falha">Falha ao salvar</button>
+    </div>
+    <div class="mockgroup" role="group" aria-label="Erros de validação"><span>Erros ao adicionar:</span>
+      <button type="button" data-preset="erro-vazio">Campos vazios</button>
+      <button type="button" data-preset="erro-repetido">Token repetido</button>
+      <button type="button" data-preset="erro-espaco">Token com espaço</button>
+      <button type="button" data-preset="erro-url">Endereço colado</button>
+      <button type="button" data-preset="maiuscula">Token com maiúscula (aviso)</button>
+    </div>
+    <div class="mockgroup" role="group" aria-label="Proposta"><span>Proposta (fora desta implementação, não existe na API):</span>
+      <button type="button" data-toggle="status" aria-pressed="false">Status por empresa</button>
+    </div>
+    <div class="mockgroup" role="group" aria-label="Opções do mockup"><span>Opções:</span>
+      <button type="button" data-toggle="failSave" aria-pressed="false">Próximo salvar falha</button>
+    </div>
+  </div>
+</div>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">Profile Match</div>
+    <nav class="tabs" aria-label="Seções">
+      <button type="button" class="tab">Vagas</button>
+      <button type="button" class="tab" aria-current="page">Perfil</button>
+      <button type="button" class="tab">Análise</button>
+    </nav>
+  </div>
+</header>
+<main class="main" id="main"></main>
+<div id="savehost"></div>
+
+<script>
+'use strict';
+/* ===================== utilidades ===================== */
+const escHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const plural = (n, one, many) => (n === 1 ? one : many);
+const joinPt = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1]);
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const q = (t) => `“${t}”`; // aspas curvas
+
+/* ===================== dados ===================== */
+// Lista padrao: a de src/sources/greenhouse/companies.ts, na mesma ordem.
+const DEFAULT = [
+  { name: 'Nubank', token: 'nubank' }, { name: 'Stone', token: 'stone' }, { name: 'iFood', token: 'ifood' },
+  { name: 'Mercado Livre', token: 'mercadolivre' }, { name: 'VTEX', token: 'vtex' }, { name: 'TOTVS', token: 'totvs' },
+  { name: 'C6 Bank', token: 'c6bank' }, { name: 'QuintoAndar', token: 'quintoandar' },
+  { name: 'Wellhub (Gympass)', token: 'gympass' }, { name: 'PagBank', token: 'pagseguro' },
+];
+// PROPOSTA (nao existe na API): resultado da ultima coleta por token. Numeros reais de 08/12/2026; null = sem página de vagas no Greenhouse.
+const COLLECTED = { stone: 152, c6bank: 171, gympass: 73, quintoandar: 89, vtex: 30, nubank: 0, ifood: null, mercadolivre: null, totvs: null, pagseguro: null };
+const LOFT = { name: 'EBANX', token: 'ebanx' }; // empresa real, usada só como exemplo de empresa adicionada
+
+/* ===================== estado ===================== */
+const S = {
+  saved: clone(DEFAULT), draft: clone(DEFAULT),
+  form: { name: '', token: '' }, err: {}, notice: null,
+  phase: 'idle', sticky: false, failSave: false, status: false,
+  preset: 'padrao', refocus: null, timer: null,
+};
+const dirty = () => JSON.stringify(S.draft) !== JSON.stringify(S.saved);
+const isDefault = () => JSON.stringify(S.draft) === JSON.stringify(DEFAULT);
+
+function reset() {
+  S.saved = clone(DEFAULT); S.draft = clone(DEFAULT); S.form = { name: '', token: '' };
+  S.err = {}; S.notice = null; S.phase = 'idle'; S.sticky = false; S.refocus = null;
+  clearTimeout(S.timer);
+}
+function applyPreset(p) {
+  reset(); S.preset = p;
+  if (p === 'adicionada') { S.draft.push(clone(LOFT)); S.notice = `${q('EBANX')} entrou na lista. Falta salvar para valer na próxima coleta.`; }
+  if (p === 'vazia') S.draft = [];
+  if (p === 'salvo') { S.draft.push(clone(LOFT)); S.saved = clone(S.draft); S.phase = 'success'; S.sticky = true; }
+  if (p === 'falha') { S.draft.push(clone(LOFT)); S.phase = 'error'; }
+  if (p === 'erro-vazio') { S.err = { name: 'Escreva o nome da empresa.', token: 'Escreva o token do board.' }; S.refocus = 'f-name'; }
+  if (p === 'erro-repetido') { S.form = { name: 'Stone Brasil', token: 'Stone' }; submitForm(true); }
+  if (p === 'erro-espaco') { S.form = { name: 'Minha Empresa', token: 'minha empresa' }; submitForm(true); }
+  if (p === 'erro-url') { S.form = { name: 'VTEX', token: 'https://job-boards.greenhouse.io/vtex' }; submitForm(true); }
+  if (p === 'maiuscula') { S.form = { name: 'EBANX', token: 'EBANX' }; }
+}
+
+/* ===================== validacao ===================== */
+function checkToken(raw) {
+  const t = raw.trim();
+  if (!t) return { error: 'Escreva o token do board.' };
+  const url = t.match(/boards\.greenhouse\.io\/([^/?#\s]+)/i);
+  if (url) return { error: `Cole só o token, não o endereço inteiro. Neste endereço, o token é ${q(url[1].toLowerCase())}.` };
+  if (/[/.:]/.test(t)) return { error: 'Cole só o token, não o endereço inteiro. É o trecho que vem depois de greenhouse.io/.' };
+  const token = t.toLowerCase();
+  if (!/^[a-z0-9_-]+$/.test(token)) return { error: 'O token não pode ter espaços nem símbolos. Use só letras, números, hífen ou sublinhado.' };
+  if (!/^[a-z0-9]/.test(token)) return { error: 'O token precisa começar com uma letra ou um número.' };
+  const dup = S.draft.find((c) => c.token === token);
+  if (dup) return { error: `${q(token)} já está na lista, como ${dup.name}.` };
+  return { token };
+}
+function submitForm(silent) {
+  const name = S.form.name.trim();
+  const err = {};
+  if (!name) err.name = 'Escreva o nome da empresa.';
+  const t = checkToken(S.form.token);
+  if (t.error) err.token = t.error;
+  S.err = err; S.notice = null;
+  if (err.name || err.token) { S.refocus = err.name ? 'f-name' : 'f-token'; return; }
+  S.draft.push({ name, token: t.token });
+  S.notice = `${q(name)} entrou na lista. Falta salvar para valer na próxima coleta.`;
+  S.form = { name: '', token: '' }; S.refocus = 'f-name';
+  void silent;
+}
+/* ===================== render ===================== */
+function statusHTML(token, narrow) {
+  let inner;
+  if (!(token in COLLECTED) || !S.saved.some((c) => c.token === token)) inner = '<span class="st pending">Entra na próxima coleta</span>';
+  else {
+    const n = COLLECTED[token];
+    if (n === null) inner = '<span class="st nf">Sem página de vagas no Greenhouse</span>';
+    else if (n === 0) inner = '<span class="st zero">0 vagas</span>';
+    else inner = `<span class="st ok">${n} ${plural(n, 'vaga', 'vagas')}</span>`;
+  }
+  return narrow ? `<span class="cstatus-narrow">${inner}</span>` : `<span class="cstatus">${inner}</span>`;
+}
+function rowHTML(c) {
+  const isNew = !S.saved.some((s) => s.token === c.token);
+  return `<li class="crow ${isNew ? 'is-new' : ''}">
+    <span class="cinfo"><span class="cname">${escHtml(c.name)}</span>
+      <span class="ctoken">Token: ${escHtml(c.token)}${isNew ? '<span class="cnew">Adicionada, ainda não salva</span>' : ''}</span>
+      ${S.status ? statusHTML(c.token, true) : ''}</span>
+    ${S.status ? statusHTML(c.token, false) : ''}
+    <button type="button" class="rm" data-remove="${escHtml(c.token)}" aria-label="Remover ${escHtml(c.name)}">Remover</button>
+  </li>`;
+}
+function statusSummary() {
+  const rows = S.draft.filter((c) => S.saved.some((s) => s.token === c.token) && c.token in COLLECTED);
+  const withJobs = rows.filter((c) => COLLECTED[c.token] > 0).length;
+  const zero = rows.filter((c) => COLLECTED[c.token] === 0).length;
+  const nf = rows.filter((c) => COLLECTED[c.token] === null).length;
+  const fresh = S.draft.length - rows.length;
+  const parts = [];
+  if (withJobs) parts.push(`${withJobs} com vagas`);
+  if (zero) parts.push(`${zero} sem vagas abertas`);
+  if (nf) parts.push(`${nf} sem página de vagas no Greenhouse`);
+  if (fresh) parts.push(`${fresh} ${plural(fresh, 'nova entra', 'novas entram')} na próxima coleta`);
+  return `<p class="stat-sum"><span class="proposal own">Proposta (não existe na API hoje)</span>Última coleta, há 12 minutos: ${joinPt(parts)}. Os números são as vagas do quadro da empresa, antes do filtro de nota da tela Vagas.</p>`;
+}
+function listBlock() {
+  const n = S.draft.length;
+  const note = '<p class="list-note">Depois de salvar, a próxima coleta (a cada 30 minutos) já usa esta lista. Remover uma empresa não apaga as vagas que já foram coletadas dela: elas continuam em Vagas.</p>'
+    + (S.status ? '<p class="list-note"><span class="proposal own">Proposta (não existe na API hoje)</span>Sem página de vagas no Greenhouse quer dizer que o Greenhouse não tem uma página de vagas com esse token. A empresa provavelmente usa outro sistema, como o Gupy, ou o token está errado. Ela pode ficar na lista, só não traz vagas.</p>' : '');
+  if (n === 0) {
+    return `<div class="emptybox" role="status"><h3>Nenhuma empresa na lista</h3>
+      <p>Sem empresas, o Greenhouse não é coletado e nenhuma vaga nova chega por ele. Adicione uma empresa abaixo ou volte para a lista padrão.</p>
+      <button type="button" class="btn primary" data-act="restore" id="restore-main">Restaurar lista padrão</button></div>${note}`;
+  }
+  return `<div class="list-head"><p class="list-count" id="list-count">${n} ${plural(n, 'empresa', 'empresas')} na lista</p>
+      <button type="button" class="btn" data-act="restore" id="restore-main" ${isDefault() ? 'disabled' : ''}>Restaurar lista padrão</button></div>
+    ${S.status ? statusSummary() : ''}
+    <ul class="card crow-list" aria-label="Empresas pesquisadas no Greenhouse">${S.draft.map(rowHTML).join('')}</ul>${note}`;
+}
+function formBlock() {
+  const e = S.err;
+  const hint = !e.token && S.form.token.trim() && S.form.token.trim() !== S.form.token.trim().toLowerCase() && !/[\s/.:]/.test(S.form.token.trim())
+    ? `Vamos salvar como ${q(S.form.token.trim().toLowerCase())}: o token fica em minúsculas.` : '';
+  const dName = e.name ? 'e-name' : '';
+  const dTok = ['h-token', hint ? 'f-hint' : '', e.token ? 'e-token' : ''].filter(Boolean).join(' ');
+  return `<div class="addform"><h3 id="t-add">Adicionar uma empresa</h3>
+    <p class="s-help" id="h-add" style="margin-bottom:0">Só dá para buscar empresas que usam o Greenhouse.</p>
+    <div class="helpbox"><strong>Onde encontro o token?</strong>
+      <p>Abra a página de vagas da empresa e olhe o endereço. Se ele for <span class="nowrap">job-boards.greenhouse.io/nubank</span>, o token é <span class="strong">nubank</span>, o que vem depois da barra.</p>
+      <p>Se o endereço não for do greenhouse.io, a empresa usa outro sistema e não dá para adicioná-la aqui.</p></div>
+    <form id="addform" novalidate aria-labelledby="t-add">
+      <div class="fields">
+        <div class="field"><label for="f-name">Nome da empresa</label>
+          <input id="f-name" data-input="name" value="${escHtml(S.form.name)}" placeholder="Ex.: Nubank" autocomplete="off" ${e.name ? `aria-invalid="true" aria-describedby="${dName}"` : ''}>
+          ${e.name ? `<p class="f-err" id="e-name" role="alert">${e.name}</p>` : ''}</div>
+        <div class="field"><label for="f-token">Token do board</label>
+          <input id="f-token" data-input="token" value="${escHtml(S.form.token)}" placeholder="Ex.: nubank" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="${dTok}" ${e.token ? 'aria-invalid="true"' : ''}>
+          <p class="f-help" id="h-token">Só o que vem depois de greenhouse.io/, sem barras.</p>
+          <p class="f-hint" id="f-hint" ${hint ? '' : 'hidden'}>${hint}</p>
+          ${e.token ? `<p class="f-err" id="e-token" role="alert">${e.token}</p>` : ''}</div>
+      </div>
+      ${S.notice ? `<p class="notice" role="status">${S.notice}</p>` : ''}
+      <div class="actions"><button type="submit" class="btn">Adicionar empresa</button></div>
+    </form></div>`;
+}
+function companiesCard() {
+  return `<section class="card section" aria-labelledby="t-co"><h2 class="s-title" id="t-co">Empresas no Greenhouse</h2>
+    <p class="s-help">Escolha em quais empresas o Profile Match busca vagas. A coleta roda a cada 30 minutos e usa a lista salva aqui.</p>
+    ${listBlock()}${formBlock()}</section>`;
+}
+const MINIS = [
+  ['Tecnologias que você usa', 'TypeScript, Node.js, PostgreSQL, Docker'], ['Palavras-chave', 'backend, api'],
+  ['Termos a evitar', 'php, sap, estágio'], ['Senioridade', 'Sênior'], ['Trabalho remoto', 'Remoto'],
+  ['O que pesa mais na nota', 'Tecnologias 32%, Palavras-chave 24%, Senioridade 24%, Trabalho remoto 20%'],
+];
+const miniCard = ([t, v]) => `<section class="card section mini"><h2 class="s-title">${t}</h2><p class="s-help">${v}</p></section>`;
+
+function render() {
+  document.querySelectorAll('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === S.preset)));
+  document.querySelectorAll('[data-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(Boolean(S[b.dataset.toggle]))));
+  const minis = MINIS.map(miniCard).join('');
+  document.getElementById('main').innerHTML = `<section aria-label="Perfil"><div class="page">
+    <h1 class="page-h1">Seu perfil</h1>
+    <p class="page-lead">Diga o que você procura. A nota de cada vaga é calculada com base nisso.</p>
+    <div class="sections">
+      ${minis}
+      ${companiesCard()}
+    </div><div class="spacer" aria-hidden="true"></div></div></section>`;
+  renderSaveBar();
+  if (S.refocus) {
+    const el = document.getElementById(S.refocus);
+    if (el) { el.focus(); if (el.setSelectionRange && el.tagName === 'INPUT') el.setSelectionRange(el.value.length, el.value.length); }
+    S.refocus = null;
+  }
+}
+function renderSaveBar() {
+  const host = document.getElementById('savehost');
+  if (!dirty() && S.phase === 'idle') { host.innerHTML = ''; return; }
+  let msg = 'Você tem alterações não salvas.', cls = '', buttons = true, dis = false, role = 'status';
+  if (S.phase === 'saving') { msg = 'Salvando'; dis = true; }
+  if (S.phase === 'success') { msg = 'Salvo. A próxima coleta já usa a nova lista.'; cls = 'save-ok'; buttons = false; }
+  if (S.phase === 'error') { msg = 'Não foi possível salvar. Suas alterações continuam aqui, tente de novo.'; cls = 'save-err'; role = 'alert'; }
+  host.innerHTML = `<div class="savebar" role="${role === 'alert' ? 'alert' : 'status'}"><div class="savebar-in">
+    <p class="save-msg ${cls}">${msg}</p>
+    ${buttons ? `<div class="save-buttons"><button type="button" class="btn" data-act="discard" ${dis ? 'disabled' : ''}>Descartar</button><button type="button" class="btn primary" data-act="save" ${dis ? 'disabled' : ''}>Salvar alterações</button></div>` : ''}
+  </div></div>`;
+}
+
+/* ===================== eventos ===================== */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-preset],[data-toggle],[data-act],[data-remove]');
+  if (!t) return;
+  if (t.dataset.preset) { applyPreset(t.dataset.preset); render(); return; }
+  if (t.dataset.toggle) { S[t.dataset.toggle] = !S[t.dataset.toggle]; render(); return; }
+  if (t.dataset.remove) {
+    const i = S.draft.findIndex((c) => c.token === t.dataset.remove);
+    S.draft.splice(i, 1); S.notice = null;
+    const next = S.draft[Math.min(i, S.draft.length - 1)];
+    S.refocus = null; render();
+    const btn = next && [...document.querySelectorAll('[data-remove]')].find((b) => b.dataset.remove === next.token);
+    (btn || document.getElementById('restore-main'))?.focus();
+    return;
+  }
+  switch (t.dataset.act) {
+    case 'restore': S.draft = clone(DEFAULT); S.notice = null; render(); document.getElementById('list-count')?.scrollIntoView({ block: 'nearest' }); break;
+    case 'discard': S.draft = clone(S.saved); S.err = {}; S.notice = null; S.phase = 'idle'; render(); break;
+    case 'save':
+      S.phase = 'saving'; renderSaveBar();
+      clearTimeout(S.timer);
+      S.timer = setTimeout(() => {
+        if (S.failSave) { S.phase = 'error'; renderSaveBar(); return; }
+        S.saved = clone(S.draft); S.phase = 'success'; S.notice = null; render();
+        S.timer = setTimeout(() => { S.phase = 'idle'; renderSaveBar(); }, 3500);
+      }, 700);
+      break;
+  }
+});
+document.addEventListener('submit', (e) => {
+  if (e.target.id !== 'addform') return;
+  e.preventDefault(); submitForm(); render();
+});
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (!t.dataset || !t.dataset.input) return;
+  const f = t.dataset.input;
+  S.form[f] = t.value; S.notice = null;
+  const err = document.getElementById('e-' + f);
+  if (err) { err.remove(); delete S.err[f]; t.removeAttribute('aria-invalid'); if (f === 'name') t.removeAttribute('aria-describedby'); }
+  if (f === 'token') {
+    const v = t.value.trim(), hint = document.getElementById('f-hint');
+    const show = v && v !== v.toLowerCase() && !/[\s/.:]/.test(v);
+    hint.hidden = !show; hint.textContent = show ? `Vamos salvar como ${q(v.toLowerCase())}: o token fica em minúsculas.` : '';
+    t.setAttribute('aria-describedby', ['h-token', show ? 'f-hint' : ''].filter(Boolean).join(' '));
+  }
+  document.querySelector('.notice')?.remove();
+});
+
+/* ===================== entrada por URL (para screenshots) ===================== */
+const qs = new URLSearchParams(location.search);
+if (qs.get('status') === '1') S.status = true;
+if (qs.get('falhar') === '1') S.failSave = true;
+if (qs.get('bar') === '0') document.getElementById('mockbar').hidden = true;
+applyPreset(qs.get('estado') || 'padrao');
+render();
+</script>
+</body>
+</html>

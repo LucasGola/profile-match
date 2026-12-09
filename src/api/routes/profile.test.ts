@@ -80,6 +80,82 @@ describe('PUT /profile', () => {
     );
   });
 
+  it('só empresas do Greenhouse mudaram: salva sem re-pontuar (rescored 0)', async () => {
+    mockLoadProfile.mockReturnValue(profileSchema.parse({ stack: ['node'] }));
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/profile',
+      payload: { stack: ['node'], greenhouseCompanies: [{ name: 'Acme', boardToken: 'ACME' }] },
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json<{
+      profile: { greenhouseCompanies: { name: string; boardToken: string }[] };
+      rescored: number;
+    }>();
+    expect(body.rescored).toBe(0);
+    expect(body.profile.greenhouseCompanies).toEqual([{ name: 'Acme', boardToken: 'acme' }]);
+    expect(mockSaveProfile).toHaveBeenCalledOnce();
+    expect(mockRescore).not.toHaveBeenCalled();
+  });
+
+  it('empresas e critério de score mudaram juntos: re-pontua', async () => {
+    mockLoadProfile.mockReturnValue(profileSchema.parse({ stack: ['node'] }));
+    mockRescore.mockResolvedValue(3);
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/profile',
+      payload: { stack: ['go'], greenhouseCompanies: [] },
+    });
+
+    expect(response.json<{ rescored: number }>().rescored).toBe(3);
+    expect(mockRescore).toHaveBeenCalledOnce();
+  });
+
+  it('empresas inalteradas mas critério de score mudou: re-pontua', async () => {
+    mockLoadProfile.mockReturnValue(profileSchema.parse({ stack: ['node'] }));
+    mockRescore.mockResolvedValue(2);
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/profile',
+      payload: { stack: ['node', 'ts'] },
+    });
+
+    expect(response.json<{ rescored: number }>().rescored).toBe(2);
+    expect(mockRescore).toHaveBeenCalledOnce();
+  });
+
+  it('perfil salvo ilegível: re-pontua por segurança', async () => {
+    mockLoadProfile.mockImplementation(() => {
+      throw new Error('profile.json inválido');
+    });
+    mockRescore.mockResolvedValue(1);
+
+    const response = await app.inject({ method: 'PUT', url: '/profile', payload: {} });
+
+    expect(response.statusCode).toBe(200);
+    expect(mockRescore).toHaveBeenCalledOnce();
+  });
+
+  it('rejeita tokens duplicados de empresas com 400', async () => {
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/profile',
+      payload: {
+        greenhouseCompanies: [
+          { name: 'A', boardToken: 'acme' },
+          { name: 'B', boardToken: 'acme' },
+        ],
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(mockSaveProfile).not.toHaveBeenCalled();
+  });
+
   it('rejeita perfil inválido com 400 (sem salvar nem re-pontuar)', async () => {
     const response = await app.inject({
       method: 'PUT',

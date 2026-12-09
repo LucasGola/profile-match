@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
 import { logger } from '../logger.js';
+import { DEFAULT_GREENHOUSE_COMPANIES } from '../sources/greenhouse/companies.js';
 import {
   DEFAULT_MATCHING,
   DEFAULT_REMOTE_TERMS,
@@ -41,6 +42,34 @@ const matchingSchema = z.object({
   remoteTerms: termList(DEFAULT_REMOTE_TERMS),
 });
 
+/** Empresa cujo board do Greenhouse é coletado (token em minúsculas, só [a-z0-9_-]). */
+const greenhouseCompanySchema = z.object({
+  name: z.string().trim().min(1, 'nome da empresa não pode ser vazio'),
+  boardToken: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(
+      /^[a-z0-9][a-z0-9_-]*$/,
+      'token do board inválido: use letras, números, "-" ou "_", começando por letra ou número',
+    ),
+});
+
+/** Lista de empresas do Greenhouse, sem tokens repetidos (lista vazia é válida). */
+const greenhouseCompaniesSchema = z.array(greenhouseCompanySchema).superRefine((companies, ctx) => {
+  const seen = new Set<string>();
+  companies.forEach((company, index) => {
+    if (seen.has(company.boardToken)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [index, 'boardToken'],
+        message: `token de board duplicado: "${company.boardToken}"`,
+      });
+    }
+    seen.add(company.boardToken);
+  });
+});
+
 /**
  * Perfil de busca do usuário: o que ele procura numa vaga E como as vagas são
  * pontuadas. Tudo é configurável via `profile.json`; campos ausentes usam os
@@ -61,6 +90,13 @@ export const profileSchema = z.object({
   weights: weightsSchema.default(() => weightsSchema.parse({})),
   /** Regras de detecção e fuzzy. */
   matching: matchingSchema.default(() => matchingSchema.parse({})),
+  /**
+   * Empresas cujos boards do Greenhouse são coletados. Não influencia o score.
+   * Lista vazia = o Greenhouse não coleta nada.
+   */
+  greenhouseCompanies: greenhouseCompaniesSchema.default(() =>
+    DEFAULT_GREENHOUSE_COMPANIES.map((company) => ({ ...company })),
+  ),
 });
 
 export type Profile = z.infer<typeof profileSchema>;
