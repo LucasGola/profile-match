@@ -115,6 +115,19 @@
   margin-top: 2px;
 }
 
+.titleOk {
+  margin-top: 18px;
+}
+
+.titleOkAfterBlocks {
+  margin-top: 24px;
+}
+
+.titleOkDivided {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
 .total {
   display: flex;
   justify-content: space-between;

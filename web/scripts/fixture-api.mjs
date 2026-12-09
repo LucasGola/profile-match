@@ -45,10 +45,14 @@ const DEFAULT_MATCHING = {
   unknownSeniorityScore: 0.5,
   seniorityTerms: DEFAULT_SENIORITY_TERMS,
   remoteTerms: DEFAULT_REMOTE_TERMS,
+  titleFactor: 0.7,
 };
-// Pesos da fixture (36/23/23/18 %), na escala 0-10 do slider. Foram escolhidos para que as notas-base do
-// mockup de "Termos a evitar" (92, 88 e 48) existam com este perfil (5 techs, 3 palavras-chave): com os
-// 40/25/20/15 do mockup aprovado a nota 88 nao e alcancavel. A escala nao altera nenhuma nota.
+// Pesos da fixture (36/23/23/18 %), na escala 0-10 do slider. Foram escolhidos no mockup de "Termos a
+// evitar" para as notas-base 92, 88 e 48 existirem (com 3 palavras-chave). O filtro de titulo (mockup
+// "Titulo sem termos do perfil") pediu palavras de cargo nas palavras-chave ("engineer", "developer" e,
+// em portugues, "engenheiro" e "desenvolvedor"), para titulos tecnicos passarem; isso moveu as
+// notas-base (hoje 87, 79 e 39), mas o desenho dos casos e o mesmo.
+// A escala dos pesos nao altera nenhuma nota.
 const FIXTURE_WEIGHTS = { stack: 7, keywords: 4.5, seniority: 4.5, remote: 3.5 };
 
 // Lista padrao de empresas do Greenhouse (a mesma do backend, src/sources/greenhouse/companies.ts).
@@ -70,7 +74,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 const defaultProfile = () => ({
   stack: ['typescript', 'react', 'node.js', 'postgresql', 'docker'],
   seniority: 'senior',
-  keywords: ['backend', 'api', 'microservices'],
+  keywords: ['backend', 'api', 'microservices', 'engineer', 'developer', 'engenheiro', 'desenvolvedor'],
   avoid: ['php', 'sap', 'estágio'],
   remote: true,
   weights: { ...FIXTURE_WEIGHTS },
@@ -148,14 +152,16 @@ function parseProfile(body) {
         junior: m.seniorityTerms?.junior === undefined ? DEFAULT_SENIORITY_TERMS.junior : list(st.junior, 'matching.seniorityTerms.junior'),
       },
       remoteTerms: m.remoteTerms === undefined ? DEFAULT_REMOTE_TERMS : list(m.remoteTerms, 'matching.remoteTerms'),
+      titleFactor: num(m.titleFactor, 0.7, 'matching.titleFactor', 0, 1),
     },
     greenhouseCompanies: parseCompanies(body.greenhouseCompanies),
   };
 }
 
 // ---------------------------------------------------------------------------
-// Vagas (47, escritas a mao: as 42 do mockup aprovado, web/design/mockup-aprovado.html, mais 5 do
-// mockup de termos a evitar, web/design/mockup-termos-a-evitar.html, no fim da lista)
+// Vagas (49, escritas a mao: as 42 do mockup aprovado, web/design/mockup-aprovado.html, mais 5 do
+// mockup de termos a evitar, web/design/mockup-termos-a-evitar.html, e 2 do mockup do filtro de titulo,
+// web/design/mockup-filtro-titulo.html, no fim da lista)
 //
 // [titulo, empresa (ficticia), location, fonte, techs que a vaga cita, palavras-chave que cita,
 //  senioridade, remota?, frase extra da descricao (opcional)]
@@ -163,13 +169,22 @@ function parseProfile(body) {
 //
 // Termos a evitar (perfil: php, sap, estagio). Notas-base e finais com os pesos da fixture:
 //  - Brisa Digital: sem acerto ("estagiarios" nao casa "estagio": palavra inteira)
-//  - Quartz Labs: PHP so na descricao, 92 -> 74
-//  - Ventura Labs: PHP no titulo, 88 -> 44
-//  - Orbita Soft: PHP no titulo e SAP na descricao, 88 -> 44 -> 35
-//  - Cobalt Harbor: "Estagio" no titulo, 48 -> 24
+//  - Quartz Labs: PHP so na descricao, 87 -> 70
+//  - Ventura Labs: PHP no titulo, 79 -> 40
+//  - Orbita Soft: PHP no titulo e SAP na descricao, 79 -> 40 -> 32
+//  - Cobalt Harbor: "Estagio" no titulo, 39 -> 20 (o titulo nao cita termo do perfil: 20 -> 14)
 //  - Lumenwave (Node.js Platform): "ASAP" nao casa "sap", sem acerto
-// Alem delas, "Desenvolvedor PHP / Laravel" e "SAP ABAP Consultant" levam o corte pelo titulo, e
-// "Estagiario(a) em Desenvolvimento de Software" nao leva corte.
+// Filtro de titulo (matching.titleFactor 0,7): o titulo precisa citar uma tecnologia ou palavra-chave do
+// perfil, senao a nota cai 30%. Passa com 1 termo: "Principal Engineer, Distributed Systems"
+// ("engineer"). Passa com 2: "Senior Backend Engineer, Payments". Passa com 4: "Backend Engineer
+// (Node.js, TypeScript)". Titulos em portugues passam por "engenheiro" e "desenvolvedor". Cortada so pelo titulo: "Customer
+// Success Manager, Scale" (cita Node.js e TypeScript so na descricao), 44 -> 31. Cortada pelos dois:
+// "Laravel Specialist, Billing Systems" (PHP so na descricao), 36 -> 29 -> 20.
+// Alem delas, "Desenvolvedor PHP / Laravel" e "SAP ABAP Consultant" levam o corte de termo a evitar pelo
+// titulo, e "Estagiario(a) em Desenvolvimento de Software" nao leva corte de termo a evitar. Sem termo do
+// perfil no titulo, a vaga e cortada pelo filtro: "Gerente de Engenharia",
+// "Analista de Dados Pleno", "Analista de Suporte Tecnico N2", "SAP ABAP Consultant", "Estagio em
+// Desenvolvimento de Software" e "Estagiario(a) em Desenvolvimento de Software".
 
 const TECH = { T: 'TypeScript', R: 'React', N: 'Node.js', P: 'PostgreSQL', D: 'Docker' };
 const KW = { b: 'backend', a: 'api', m: 'microservices' };
@@ -181,7 +196,7 @@ const RAW_JOBS = [
   ['Senior Frontend Engineer', 'Pixelmoor', 'Worldwide', 'weworkremotely', 'TR', 'a', 'senior', true],
   ['Engenheiro de Software Pleno - APIs e Microsserviços', 'Ventura Labs', 'São Paulo, SP (remoto)', 'greenhouse', 'TNPD', 'am', 'mid', true],
   ['Backend Engineer (Node.js, TypeScript)', 'Orbita Soft', 'LATAM', 'remotive', 'NTPD', 'bam', null, true],
-  ['Tech Lead - Plataforma de Pagamentos e Conciliação Bancária Distribuída', 'Cobalt Harbor', 'Brasil', 'greenhouse', 'NPD', 'bm', 'senior', false],
+  ['Tech Lead Backend - Plataforma de Pagamentos e Conciliação Bancária Distribuída', 'Cobalt Harbor', 'Brasil', 'greenhouse', 'NPD', 'bm', 'senior', false],
   ['Senior React Developer', 'Tessera Systems', null, 'weworkremotely', 'TRD', 'a', 'senior', false],
   ['Full Stack Developer - React + Node', 'Aurora Stack', 'Remote - EMEA', 'remotive', 'NRTP', 'a', null, true],
   ['Desenvolvedor Full Stack Pleno', 'Maré Alta Software', 'Remoto (Brasil)', 'greenhouse', 'TRN', 'ba', 'mid', true],
@@ -224,6 +239,9 @@ const RAW_JOBS = [
   ['Engenheiro(a) Backend, Integrações com ERP (Node.js e PHP)', 'Orbita Soft', 'LATAM (remote)', 'remotive', 'TRNPD', 'bam', null, true, 'Integrations with SAP for our ERP.'],
   ['Estágio em Desenvolvimento de Software', 'Cobalt Harbor', 'Brasil (remoto)', 'greenhouse', 'TN', 'ba', 'junior', true, 'Programa de estágio com acompanhamento de uma pessoa mentora.'],
   ['Senior Software Engineer, Node.js Platform', 'Lumenwave', 'Remote (Americas)', 'remotive', 'TN', 'ba', 'senior', true, 'Build the internal developer platform. Must be available to start ASAP.'],
+  // casos do filtro de titulo (indices 47 e 48): o titulo nao cita nada do perfil, so a descricao
+  ['Customer Success Manager, Scale', 'Northwind Cloud', 'Remote (Americas)', 'remotive', 'TN', '', null, true, 'Own onboarding for enterprise customers adopting our platform. You will walk teams through our SDKs and run quarterly business reviews.'],
+  ['Laravel Specialist, Billing Systems', 'Aurora Pay', 'Brasil (remoto)', 'weworkremotely', '', 'ba', null, true, 'Maintain the billing system in PHP/Laravel. Own the REST API, ship fixes every week and work with our team, fully remote.'],
 ];
 // Idade, em horas, das vagas que nao seguem a formula de buildJobs (as do mockup de termos a evitar).
 const HOURS_AGO = new Map([
@@ -232,6 +250,8 @@ const HOURS_AGO = new Map([
   [44, 27],
   [45, 30],
   [46, 29],
+  [47, 14],
+  [48, 27],
 ]);
 const UNSCORED = new Set([39, 40, 41]);
 const NOTIFIED = new Set([0, 1, 2, 5, 10]);
@@ -307,6 +327,20 @@ function findAvoidHits(terms, job) {
   return [...inTitle, ...inDescription];
 }
 
+/** Termos do perfil (como salvos) que o titulo cita. `checked` e false quando o perfil nao tem termo nenhum. */
+function findTitleTerms(terms, job) {
+  const title = foldText(job.title);
+  const seen = new Set();
+  const found = [];
+  for (const term of terms) {
+    const folded = foldText(term).trim();
+    if (folded.length === 0 || seen.has(folded)) continue;
+    seen.add(folded);
+    if (wholeWord(folded).test(title)) found.push(term);
+  }
+  return { checked: seen.size > 0, found };
+}
+
 function applyAvoidPenalty(base, hits) {
   let running = base;
   const applied = hits.map((hit) => {
@@ -367,18 +401,42 @@ function scoreJob(job, profile) {
   const base = totalWeight === 0 ? 0 : Math.round((totalContribution / totalWeight) * 100);
 
   // Sem acertos o item `avoid` nao existe (o breakdown pode ficar vazio, como no backend).
+  let score = base;
   const avoidHits = findAvoidHits(profile.avoid, job);
-  if (avoidHits.length === 0) return { score: base, breakdown };
-  const { score, hits } = applyAvoidPenalty(base, avoidHits);
-  breakdown.push({
-    criterion: 'avoid',
-    score: base === 0 ? 1 : score / base,
-    weight: 0,
-    contribution: 0,
-    detail: hits.map((h) => `${h.term} (${h.where === 'title' ? 'título' : 'descrição'})`).join(', '),
-    base,
-    hits,
-  });
+  if (avoidHits.length > 0) {
+    const applied = applyAvoidPenalty(base, avoidHits);
+    score = applied.score;
+    breakdown.push({
+      criterion: 'avoid',
+      score: base === 0 ? 1 : score / base,
+      weight: 0,
+      contribution: 0,
+      detail: applied.hits.map((h) => `${h.term} (${h.where === 'title' ? 'título' : 'descrição'})`).join(', '),
+      base,
+      hits: applied.hits,
+    });
+  }
+
+  // Filtro de titulo (mesmas regras de src/scoring/title-gate.ts), DEPOIS dos cortes de termos a evitar:
+  // o titulo precisa citar ao menos um termo do perfil (tecnologias, depois palavras-chave), palavra
+  // inteira e sem caixa nem acento; senao a nota e multiplicada por matching.titleFactor. Sem nenhum
+  // termo no perfil o filtro nao existe e o item nao e emitido. O item vem por ultimo.
+  const gateTerms = findTitleTerms([...profile.stack, ...profile.keywords], job);
+  if (gateTerms.checked) {
+    const before = score;
+    const passes = gateTerms.found.length > 0;
+    if (!passes) score = Math.round(before * profile.matching.titleFactor);
+    breakdown.push({
+      criterion: 'title',
+      score: passes || before === 0 ? 1 : score / before,
+      weight: 0,
+      contribution: 0,
+      detail: passes ? `título: ${gateTerms.found.join(', ')}` : 'título sem termos do perfil',
+      before,
+      terms: gateTerms.found,
+      factor: profile.matching.titleFactor,
+    });
+  }
   return { score, breakdown };
 }
 

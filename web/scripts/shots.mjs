@@ -328,7 +328,7 @@ async function runViewport(browser, viewport) {
           await page.keyboard.press('Escape');
           await page.waitForTimeout(400);
         }
-        await page.getByRole('heading', { name: '47 vagas' }).waitFor();
+        await page.getByRole('heading', { name: '49 vagas' }).waitFor();
         await settle(page, { idle: false });
         const rows = page.locator('main ul > li > button');
         const last = rows.last();
@@ -361,7 +361,7 @@ async function runViewport(browser, viewport) {
       }
 
       if (withTabs) {
-        // Detalhe com dois acertos (Orbita Soft: PHP no titulo, SAP na descricao, 88 -> 35). Nota minima 0 para a vaga entrar na lista.
+        // Detalhe com dois acertos (Orbita Soft: PHP no titulo, SAP na descricao, 79 -> 40 -> 32). Nota minima 0 para a vaga entrar na lista.
         await capture('vagas-detalhe-termos', async () => {
           await loadApp(page);
           await firstRow(page).waitFor();
@@ -380,6 +380,35 @@ async function runViewport(browser, viewport) {
             await page.waitForTimeout(150);
           }
         });
+      }
+
+      if (withTabs) {
+        // Filtro de titulo: vaga que passa (1 termo), vaga cortada so pelo titulo e vaga cortada pelos dois
+        // (termo a evitar na descricao + titulo sem termos do perfil).
+        const titleCases = [
+          ['vagas-detalhe-titulo-passa', 'Senior Backend Engineer, Payments', 'O título cita'],
+          ['vagas-detalhe-titulo-corte', 'Customer Success Manager', 'Título sem termos do perfil'],
+          ['vagas-detalhe-titulo-e-termo', 'Laravel Specialist', 'Título sem termos do perfil'],
+        ];
+        for (const [name, title, marker] of titleCases) {
+          await capture(name, async () => {
+            await loadApp(page);
+            await firstRow(page).waitFor();
+            await showAllScores(page, viewport);
+            const row = page.locator('main ul button[type="button"]', { hasText: title });
+            await row.scrollIntoViewIfNeeded();
+            await row.click();
+            if (!isWide) await page.getByRole('button', { name: 'Voltar para a lista' }).waitFor();
+            await page.getByText(marker).first().waitFor();
+            await settle(page, { idle: false });
+            await shotTall(page, name, viewport, isWide ? 1250 : 1700);
+            await auditPage(page, name, viewport);
+            if (!isWide) {
+              await page.keyboard.press('Escape');
+              await page.waitForTimeout(150);
+            }
+          });
+        }
       }
 
       if (!withTabs) return;

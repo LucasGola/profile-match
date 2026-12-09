@@ -41,7 +41,7 @@ function Content({ job, profile, now, onEditProfile }: Pick<Props, 'job' | 'prof
   const level = scoreLevel(job.score);
   // Pendente: o pipeline ainda não pontuou (score ou breakdown nulos). Já pontuada com breakdown
   // vazio: o perfil não tem nenhum critério ativo, então a nota é 0 sem nada a explicar.
-  // O item de termos a evitar não é critério: só os itens de critério contam.
+  // Os itens de termos a evitar e de título não são critérios: só os quatro ponderados contam.
   const criteria = criteriaOf(job);
   const noCriteria = job.score !== null && criteria !== null && criteria.length === 0;
   return (
@@ -99,22 +99,36 @@ function Content({ job, profile, now, onEditProfile }: Pick<Props, 'job' | 'prof
               {row.explained.sub && <p className={styles.sub}>{row.explained.sub}</p>}
             </div>
           ))}
-          {explanation.avoid && (
-            <>
-              <div className={styles.subtotal}>
-                <span>Pontos dos critérios</span>
-                <span>{explanation.avoid.base} de 100</span>
+          {explanation.subtotal !== null && (
+            <div className={styles.subtotal}>
+              <span>Pontos dos critérios</span>
+              <span>{explanation.subtotal} de 100</span>
+            </div>
+          )}
+          {explanation.avoid?.rows.map((row) => (
+            <div key={row.term} className={styles.pen}>
+              <div className={styles.critTop}>
+                <span className={styles.critName}>Termo a evitar: “{row.term}”</span>
+                <span className={styles.critPoints}>{row.pointsLabel}</span>
               </div>
-              {explanation.avoid.rows.map((row) => (
-                <div key={row.term} className={styles.pen}>
-                  <div className={styles.critTop}>
-                    <span className={styles.critName}>Termo a evitar: “{row.term}”</span>
-                    <span className={styles.critPoints}>{row.pointsLabel}</span>
-                  </div>
-                  <p className={styles.sentence}>{row.sentence}</p>
-                </div>
-              ))}
-            </>
+              <p className={styles.sentence}>{row.sentence}</p>
+            </div>
+          ))}
+          {explanation.title?.cut && (
+            <div className={styles.pen}>
+              <div className={styles.critTop}>
+                <span className={styles.critName}>Título sem termos do perfil</span>
+                <span className={styles.critPoints}>{explanation.title.pointsLabel}</span>
+              </div>
+              <p className={styles.sentence}>{explanation.title.sentence}</p>
+            </div>
+          )}
+          {explanation.title && !explanation.title.cut && (
+            <p
+              className={`${styles.sentence} ${styles.titleOk} ${explanation.subtotal === null ? styles.titleOkDivided : styles.titleOkAfterBlocks}`}
+            >
+              {explanation.title.sentence}
+            </p>
           )}
           <div className={styles.total}>
             <span>Nota final</span>

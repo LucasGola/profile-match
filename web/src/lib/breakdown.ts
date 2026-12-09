@@ -1,4 +1,4 @@
-import type { AvoidItem, Criterion, CriterionItem, Job, Profile } from '../types';
+import type { AvoidItem, Criterion, CriterionItem, Job, Profile, TitleItem } from '../types';
 import { displayTerm, joinPt, largestRemainder, plural } from './format';
 
 const NAMES: Record<string, string> = {
@@ -15,16 +15,23 @@ export function criterionName(criterion: string): string {
   return NAMES[criterion] ?? 'Outro critério';
 }
 
-/** Itens de critério do breakdown (tudo menos o item `avoid`, que não é critério). */
+/** Itens de critério do breakdown (só os quatro ponderados: `avoid` e `title` não são critérios). */
 export function criteriaOf(job: Job): CriterionItem[] | null {
   if (!job.scoreBreakdown) return null;
-  return job.scoreBreakdown.filter((i): i is CriterionItem => i.criterion !== 'avoid');
+  return job.scoreBreakdown.filter(
+    (i): i is CriterionItem => i.criterion !== 'avoid' && i.criterion !== 'title',
+  );
 }
 
 /** Item "termos a evitar" só quando há acertos. */
 export function avoidOf(job: Job): AvoidItem | null {
   const item = job.scoreBreakdown?.find((i): i is AvoidItem => i.criterion === 'avoid');
   return item && item.hits.length > 0 ? item : null;
+}
+
+/** Item do filtro de título. null em vaga antiga (sem o item) ou perfil sem tecnologias e palavras-chave. */
+export function titleOf(job: Job): TitleItem | null {
+  return job.scoreBreakdown?.find((i): i is TitleItem => i.criterion === 'title') ?? null;
 }
 
 /** Termos entre aspas curvas, como foram salvos: “a”, “b” e “c”. */
@@ -199,9 +206,20 @@ export interface AvoidExplanation {
   rows: AvoidRow[];
 }
 
+export interface TitleExplanation {
+  /** true: o título não cita nada do perfil e a nota caiu; false: cita, só vale a linha discreta. */
+  cut: boolean;
+  /** "menos 14 pontos" (só no corte). */
+  pointsLabel: string;
+  sentence: string;
+}
+
 export interface JobExplanation {
   rows: PointsRow[];
   avoid: AvoidExplanation | null;
+  title: TitleExplanation | null;
+  /** Nota antes de todos os cortes (soma dos pontos dos critérios); só quando algum corte aparece. */
+  subtotal: number | null;
   zeroWeights: boolean;
   summary: string;
 }
@@ -215,8 +233,10 @@ export function explainJob(job: Job, profile: Profile | null): JobExplanation | 
   const items = criteriaOf(job);
   if (job.score === null || !items || items.length === 0) return null;
   const avoidItem = avoidOf(job);
-  // Com termos a evitar, os pontos dos critérios somam a nota antes dos cortes, não a nota final.
-  const base = avoidItem ? avoidItem.base : job.score;
+  const titleItem = titleOf(job);
+  // Os pontos dos critérios somam a nota antes de todos os cortes, não a nota final: com termos a evitar
+  // é o `base` deles; sem eles, a nota que chegou ao filtro de título.
+  const base = avoidItem ? avoidItem.base : titleItem ? titleItem.before : job.score;
   const sumWeight = items.reduce((a, i) => a + i.weight, 0);
   const zeroWeights = sumWeight <= 0;
   const pointsRaw = items.map((i) => (zeroWeights ? 0 : (i.contribution / sumWeight) * 100));
@@ -252,6 +272,30 @@ export function explainJob(job: Job, profile: Profile | null): JobExplanation | 
     avoid = { base: avoidItem.base, rows: avoidRows };
   }
 
+  // Filtro de título: sem nenhum termo do perfil no título a nota foi cortada. Com `before` 0 não havia
+  // nada a cortar, então o bloco não aparece (nem a linha de "título cita").
+  let title: TitleExplanation | null = null;
+  if (titleItem && titleItem.before > 0) {
+    const lost = titleItem.before - job.score;
+    // Sem termo no título mas sem queda (fator 1 ou arredondamento): nada a explicar.
+    if (titleItem.terms.length === 0 && lost > 0) {
+      const percent = Math.round((1 - titleItem.factor) * 100);
+      title = {
+        cut: true,
+        pointsLabel: `menos ${String(lost)} ${plural(lost, 'ponto', 'pontos')}`,
+        sentence: `O título não cita nenhuma tecnologia nem palavra-chave do seu perfil, então a nota caiu ${String(percent)}%: de ${String(titleItem.before)} para ${String(job.score)}.`,
+      };
+    } else if (titleItem.terms.length > 0) {
+      title = {
+        cut: false,
+        pointsLabel: '',
+        sentence: `O título cita ${quotedTerms(titleItem.terms)}, do seu perfil.`,
+      };
+    }
+  }
+  const titleCut = title?.cut === true;
+  const subtotal = avoid || titleCut ? base : null;
+
   let summary: string;
   if (zeroWeights) {
     summary = 'Todos os pesos estão zerados. Dê peso a pelo menos um critério no perfil.';
@@ -268,7 +312,11 @@ export function explainJob(job: Job, profile: Profile | null): JobExplanation | 
     const parts: string[] = [];
     if (avoidItem) {
       parts.push(
-        `Cita ${quotedTerms(avoidItem.hits.map((h) => h.term))}, que você quer evitar: a nota caiu de ${String(avoidItem.base)} para ${String(job.score)}.`,
+        `Cita ${quotedTerms(avoidItem.hits.map((h) => h.term))}, que você quer evitar${titleCut ? ', e o título não cita nada do seu perfil' : ''}: a nota caiu de ${String(avoidItem.base)} para ${String(job.score)}.`,
+      );
+    } else if (titleItem && titleCut) {
+      parts.push(
+        `O título não cita nada do seu perfil: a nota caiu de ${String(titleItem.before)} para ${String(job.score)}.`,
       );
     }
     if (strong.length > 0) {
@@ -280,5 +328,5 @@ export function explainJob(job: Job, profile: Profile | null): JobExplanation | 
     if (strong.length === 0 && weak.length === 0) parts.push('Nenhum critério se destaca.');
     summary = parts.join(' ');
   }
-  return { rows, avoid, zeroWeights, summary };
+  return { rows, avoid, title, subtotal, zeroWeights, summary };
 }
