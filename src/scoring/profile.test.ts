@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { DEFAULT_GREENHOUSE_COMPANIES } from '../sources/greenhouse/companies.js';
 import { defaultProfile, loadProfile, profileSchema } from './profile.js';
 import { DEFAULT_MATCHING, DEFAULT_WEIGHTS } from './scoring-config.js';
 
@@ -55,6 +56,57 @@ describe('profileSchema', () => {
   });
 });
 
+describe('profileSchema.greenhouseCompanies', () => {
+  it('default: as 10 empresas padrão', () => {
+    const { greenhouseCompanies } = profileSchema.parse({});
+    expect(greenhouseCompanies).toEqual(DEFAULT_GREENHOUSE_COMPANIES);
+    expect(greenhouseCompanies).toHaveLength(10);
+  });
+
+  it('o default não compartilha referência com a constante', () => {
+    const { greenhouseCompanies } = profileSchema.parse({});
+    expect(greenhouseCompanies).not.toBe(DEFAULT_GREENHOUSE_COMPANIES);
+    expect(greenhouseCompanies[0]).not.toBe(DEFAULT_GREENHOUSE_COMPANIES[0]);
+  });
+
+  it('normaliza nome (trim) e token (trim + minúsculas)', () => {
+    const { greenhouseCompanies } = profileSchema.parse({
+      greenhouseCompanies: [{ name: '  Acme  ', boardToken: '  Acme_Corp-1 ' }],
+    });
+    expect(greenhouseCompanies).toEqual([{ name: 'Acme', boardToken: 'acme_corp-1' }]);
+  });
+
+  it('rejeita token inválido', () => {
+    for (const boardToken of ['', 'com espaço', '-comeca', '_comeca', 'a/b', 'acentuação']) {
+      expect(() =>
+        profileSchema.parse({ greenhouseCompanies: [{ name: 'X', boardToken }] }),
+      ).toThrow();
+    }
+  });
+
+  it('rejeita nome vazio', () => {
+    expect(() =>
+      profileSchema.parse({ greenhouseCompanies: [{ name: '   ', boardToken: 'x' }] }),
+    ).toThrow();
+  });
+
+  it('rejeita tokens duplicados (mesmo após normalizar)', () => {
+    const result = profileSchema.safeParse({
+      greenhouseCompanies: [
+        { name: 'A', boardToken: 'acme' },
+        { name: 'B', boardToken: ' ACME ' },
+      ],
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toContain('duplicado');
+    expect(result.error?.issues[0]?.path).toEqual(['greenhouseCompanies', 1, 'boardToken']);
+  });
+
+  it('aceita lista vazia (Greenhouse não coleta nada)', () => {
+    expect(profileSchema.parse({ greenhouseCompanies: [] }).greenhouseCompanies).toEqual([]);
+  });
+});
+
 describe('loadProfile', () => {
   const original = process.env['PROFILE_PATH'];
   afterEach(() => {
@@ -71,5 +123,6 @@ describe('loadProfile', () => {
     process.env['PROFILE_PATH'] = 'profile.example.json';
     const profile = loadProfile();
     expect(profile.stack.length).toBeGreaterThan(0);
+    expect(profile.greenhouseCompanies).toEqual(DEFAULT_GREENHOUSE_COMPANIES);
   });
 });

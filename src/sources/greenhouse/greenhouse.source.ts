@@ -1,7 +1,8 @@
 import { logger } from '../../logger.js';
 import { normalizedJobSchema, type NormalizedJob } from '../../pipeline/job.schema.js';
 import type { JobSource } from '../job-source.js';
-import { greenhouseCompanies, type GreenhouseCompany } from './companies.js';
+import { loadProfile } from '../../scoring/profile.js';
+import type { GreenhouseCompany } from './companies.js';
 
 const GREENHOUSE_API_URL = 'https://boards-api.greenhouse.io/v1/boards';
 
@@ -22,25 +23,46 @@ interface GreenhouseResponse {
  *
  * Cada board é buscado de forma isolada: um board indisponível (404, comum
  * para empresas que usam outro ATS) é logado e ignorado, sem afetar os demais.
- * A lista de empresas vem do config (`greenhouseCompanies`) e pode ser injetada
- * no construtor — o seam para uma futura descoberta dinâmica de empresas.
+ * A lista de empresas vem do perfil (`greenhouseCompanies`), lida a cada
+ * `fetch()` — uma alteração salva vale na próxima coleta, sem reiniciar o
+ * worker. Também pode ser injetada no construtor (lista fixa ou função).
  */
 export class GreenhouseSource implements JobSource {
   readonly slug = 'greenhouse';
   readonly name = 'Greenhouse';
 
   private readonly timeoutMs: number;
-  private readonly companies: GreenhouseCompany[];
+  private readonly getCompanies: () => GreenhouseCompany[];
 
-  constructor(opts: { timeoutMs?: number; companies?: GreenhouseCompany[] } = {}) {
+  constructor(
+    opts: {
+      timeoutMs?: number;
+      companies?: GreenhouseCompany[] | (() => GreenhouseCompany[]);
+    } = {},
+  ) {
     this.timeoutMs = opts.timeoutMs ?? 10_000;
-    this.companies = opts.companies ?? greenhouseCompanies;
+    const companies = opts.companies;
+    this.getCompanies =
+      typeof companies === 'function'
+        ? companies
+        : companies
+          ? () => companies
+          : () => loadProfile().greenhouseCompanies;
   }
 
   async fetch(): Promise<NormalizedJob[]> {
+    const companies = this.getCompanies();
+    if (companies.length === 0) {
+      logger.info(
+        { source: this.slug },
+        'nenhuma empresa do Greenhouse configurada; nada a coletar',
+      );
+      return [];
+    }
+
     const all: NormalizedJob[] = [];
 
-    for (const company of this.companies) {
+    for (const company of companies) {
       try {
         const jobs = await this.fetchBoard(company);
         all.push(...this.normalize(jobs, company));
