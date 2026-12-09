@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../db/job-repository.js', () => ({
   findJobs: vi.fn(),
@@ -13,6 +13,12 @@ const mockListSources = vi.mocked(listSources);
 type SourceRow = Awaited<ReturnType<typeof listSources>>[number];
 
 const app = buildApp();
+
+// Carrega os plugins (CORS, Swagger) fora do timer do primeiro teste: sob carga
+// (CPU/memória disputadas) o cold start chegou a 4,3s dos 5s do testTimeout (#63).
+beforeAll(async () => {
+  await app.ready();
+}, 30_000);
 
 afterAll(async () => {
   await app.close();

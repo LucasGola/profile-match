@@ -1,7 +1,13 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from './server.js';
 
 const app = buildApp();
+
+// Carrega os plugins (CORS, Swagger) fora do timer do primeiro teste: sob carga
+// (CPU/memória disputadas) o cold start chegou a 4,3s dos 5s do testTimeout (#63).
+beforeAll(async () => {
+  await app.ready();
+}, 30_000);
 
 afterAll(async () => {
   await app.close();
