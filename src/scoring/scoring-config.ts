@@ -27,6 +27,8 @@ export interface MatchingConfig {
   seniorityTerms: SeniorityTerms;
   /** Termos que identificam uma vaga remota. */
   remoteTerms: string[];
+  /** Fator aplicado à nota quando o título não cita nenhum termo de stack nem palavra-chave do perfil (1 = desliga). */
+  titleFactor: number;
 }
 
 /** Pesos default: stack domina; keywords é o desempate mais fraco. */
@@ -62,4 +64,5 @@ export const DEFAULT_MATCHING: MatchingConfig = {
   unknownSeniorityScore: 0.5,
   seniorityTerms: DEFAULT_SENIORITY_TERMS,
   remoteTerms: DEFAULT_REMOTE_TERMS,
+  titleFactor: 0.7,
 };

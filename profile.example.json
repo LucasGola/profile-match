@@ -28,6 +28,7 @@
   "matching": {
     "fuzzyThreshold": 0.3,
     "unknownSeniorityScore": 0.5,
+    "titleFactor": 0.7,
     "seniorityTerms": {
       "senior": ["senior", "sênior", "sr", "lead", "staff", "principal"],
       "mid": ["pleno", "mid", "mid-level", "intermediate", "intermediário"],
