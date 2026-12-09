@@ -20,6 +20,12 @@ export interface Matching {
   remoteTerms: string[];
 }
 
+/** Empresa buscada no Greenhouse: `boardToken` é o trecho que vem depois de greenhouse.io/ (minúsculas). */
+export interface GreenhouseCompany {
+  name: string;
+  boardToken: string;
+}
+
 export interface Profile {
   stack: string[];
   seniority: Seniority | null;
@@ -29,6 +35,8 @@ export interface Profile {
   remote: boolean | null;
   weights: Weights;
   matching: Matching;
+  /** Empresas que a coleta do Greenhouse busca. Lista vazia: o Greenhouse não é coletado. */
+  greenhouseCompanies: GreenhouseCompany[];
 }
 
 export type Criterion = 'stack' | 'keywords' | 'seniority' | 'remote';

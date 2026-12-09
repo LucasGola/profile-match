@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
-import type { Profile, Weights } from '../types';
+import type { GreenhouseCompany, Profile, Weights } from '../types';
 
 export type LoadStatus = 'loading' | 'error' | 'ready';
 export type SavePhase = 'idle' | 'saving' | 'success' | 'error';
@@ -22,7 +22,12 @@ function sameList(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
-export function sameProfile(a: Profile, b: Profile): boolean {
+function sameCompanies(a: GreenhouseCompany[], b: GreenhouseCompany[]): boolean {
+  return a.length === b.length && a.every((c, i) => c.name === b[i].name && c.boardToken === b[i].boardToken);
+}
+
+/** Igual em tudo o que muda a nota das vagas (tudo menos a lista de empresas do Greenhouse). */
+function sameScoring(a: Profile, b: Profile): boolean {
   return (
     sameList(a.stack, b.stack) &&
     sameList(a.keywords, b.keywords) &&
@@ -31,6 +36,10 @@ export function sameProfile(a: Profile, b: Profile): boolean {
     a.remote === b.remote &&
     WEIGHT_KEYS.every((k) => a.weights[k] === b.weights[k])
   );
+}
+
+export function sameProfile(a: Profile, b: Profile): boolean {
+  return sameScoring(a, b) && sameCompanies(a.greenhouseCompanies, b.greenhouseCompanies);
 }
 
 export interface ProfileState {
@@ -42,6 +51,8 @@ export interface ProfileState {
   adjusted: boolean;
   savePhase: SavePhase;
   rescored: number;
+  /** O último salvamento mudou só a lista de empresas (as notas não mudaram, nada foi recalculado). */
+  savedOnlyCompanies: boolean;
   /** Sobe a cada perfil salvo: as notas das vagas mudam e as telas buscam de novo. */
   version: number;
   edit: (next: Profile) => void;
@@ -58,6 +69,7 @@ export function useProfile(): ProfileState {
   const [adjusted, setAdjusted] = useState(false);
   const [savePhase, setSavePhase] = useState<SavePhase>('idle');
   const [rescored, setRescored] = useState(0);
+  const [savedOnlyCompanies, setSavedOnlyCompanies] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [version, setVersion] = useState(0);
   const timer = useRef<number | undefined>(undefined);
@@ -105,6 +117,9 @@ export function useProfile(): ProfileState {
   const save = useCallback(() => {
     if (!draft) return;
     window.clearTimeout(timer.current);
+    // Decidido antes do PUT: depois dele, salvo e rascunho ficam iguais e a diferença se perde.
+    const onlyCompanies =
+      saved !== null && sameScoring(saved, draft) && !sameCompanies(saved.greenhouseCompanies, draft.greenhouseCompanies);
     setSavePhase('saving');
     // O perfil inteiro vai junto, com o `matching` carregado devolvido sem mudar.
     api
@@ -114,6 +129,7 @@ export function useProfile(): ProfileState {
         setDraft(res.profile);
         setAdjusted(false);
         setRescored(res.rescored);
+        setSavedOnlyCompanies(onlyCompanies);
         setVersion((n) => n + 1);
         setSavePhase('success');
         timer.current = window.setTimeout(() => {
@@ -123,7 +139,7 @@ export function useProfile(): ProfileState {
       .catch(() => {
         setSavePhase('error');
       });
-  }, [draft]);
+  }, [draft, saved]);
 
   const reload = useCallback(() => {
     setStatus('loading');
@@ -132,5 +148,5 @@ export function useProfile(): ProfileState {
 
   const dirty = saved !== null && draft !== null && (adjusted || !sameProfile(saved, draft));
 
-  return { status, saved, draft, dirty, adjusted, savePhase, rescored, version, edit, discard, save, reload };
+  return { status, saved, draft, dirty, adjusted, savePhase, rescored, savedOnlyCompanies, version, edit, discard, save, reload };
 }

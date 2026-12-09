@@ -20,7 +20,7 @@ const API_PORT = 3999;
 const APP_PORT = 5199;
 const APP_URL = `http://localhost:${String(APP_PORT)}/`;
 const API_URL = `http://localhost:${String(API_PORT)}`;
-const TOTAL_TIMEOUT_MS = 6 * 60 * 1000;
+const TOTAL_TIMEOUT_MS = 12 * 60 * 1000;
 const ACTION_TIMEOUT_MS = 15000;
 
 const VIEWPORTS = [
@@ -208,6 +208,14 @@ async function auditPage(page, label, viewport) {
   for (const issue of result) audit.push(`[${label}/${viewport.name}] ${issue}`);
 }
 
+/** Campos e lista da secao "Empresas no Greenhouse" do Perfil. */
+const companiesForm = (p) => ({
+  name: p.getByLabel('Nome da empresa'),
+  token: p.getByLabel('Token do board'),
+  add: p.getByRole('button', { name: 'Adicionar empresa' }),
+  list: p.getByRole('list', { name: 'Empresas pesquisadas no Greenhouse' }),
+});
+
 async function runViewport(browser, viewport) {
   console.log(`\n== ${viewport.name} (${String(viewport.width)}x${String(viewport.height)})`);
   const fixture = await startFixtureApi({ port: API_PORT });
@@ -386,6 +394,64 @@ async function runViewport(browser, viewport) {
         await auditPage(page, 'perfil-limpo', viewport);
       });
 
+      // Empresas no Greenhouse (fim do Perfil). Cada estado parte de um Perfil recarregado.
+      await capture('perfil-empresas-adicionada', async () => {
+        await freshPerfil(page);
+        const f = companiesForm(page);
+        await f.name.fill('EBANX');
+        await f.token.fill('ebanx');
+        await f.add.click();
+        await page.getByText('Falta salvar para valer na próxima coleta.').waitFor();
+        await page.getByText('Você tem alterações não salvas.').waitFor();
+        const focused = await f.name.evaluate((el) => document.activeElement === el);
+        audit.push(`[info/${viewport.name}] empresa adicionada: foco volta ao nome = ${String(focused)}`);
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-empresas-adicionada', viewport);
+        await auditPage(page, 'perfil-empresas-adicionada', viewport);
+      });
+      await capture('perfil-empresas-maiuscula', async () => {
+        await freshPerfil(page);
+        const f = companiesForm(page);
+        await f.name.fill('EBANX');
+        await f.token.fill('EBANX');
+        await page.getByText('Vamos salvar como “ebanx”').waitFor();
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-empresas-maiuscula', viewport);
+        await auditPage(page, 'perfil-empresas-maiuscula', viewport);
+      });
+      await capture('perfil-empresas-erro-url', async () => {
+        await freshPerfil(page);
+        const f = companiesForm(page);
+        await f.token.fill('https://job-boards.greenhouse.io/vtex');
+        await f.add.click();
+        await page.getByText('Escreva o nome da empresa.').waitFor();
+        await page.getByText('o token é “vtex”').waitFor();
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-empresas-erro-url', viewport);
+        await auditPage(page, 'perfil-empresas-erro-url', viewport);
+      });
+      await capture('perfil-empresas-erro-repetido', async () => {
+        await freshPerfil(page);
+        const f = companiesForm(page);
+        await f.name.fill('Stone Brasil');
+        await f.token.fill('Stone');
+        await f.add.click();
+        await page.getByText('“stone” já está na lista, como Stone.').waitFor();
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-empresas-erro-repetido', viewport);
+        await auditPage(page, 'perfil-empresas-erro-repetido', viewport);
+      });
+      await capture('perfil-empresas-vazia', async () => {
+        await freshPerfil(page);
+        const f = companiesForm(page);
+        const remove = f.list.getByRole('button', { name: /^Remover / });
+        while ((await remove.count()) > 0) await remove.first().click();
+        await page.getByText('Nenhuma empresa na lista').waitFor();
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-empresas-vazia', viewport);
+        await auditPage(page, 'perfil-empresas-vazia', viewport);
+      });
+
       // Termos a evitar: conflito nos dois sentidos (nada vira chip, o texto fica, a mensagem aparece).
       await capture('perfil-conflito', async () => {
         const input = page.getByRole('textbox', { name: 'Termos a evitar' });
@@ -542,6 +608,26 @@ async function runViewport(browser, viewport) {
           await shot(page, 'vagas-apos-salvar', viewport);
         });
 
+        // So a lista de empresas muda: a barra diz que a proxima coleta ja usa a lista (nada foi recalculado).
+        await capture('perfil-empresas-salvo', async () => {
+          await openTab(page, 'Perfil');
+          await page.getByText('Tecnologias que você usa').waitFor();
+          const f = companiesForm(page);
+          await f.name.fill('EBANX');
+          await f.token.fill('ebanx');
+          await f.add.click();
+          await page.getByRole('button', { name: 'Salvar alterações' }).click();
+          await page.getByText('Salvo. A próxima coleta já usa a nova lista.').waitFor();
+          await page.waitForTimeout(250);
+          await shot(page, 'perfil-empresas-salvo', viewport);
+          await auditPage(page, 'perfil-empresas-salvo', viewport);
+          await page.getByText(/^Salvo\./).waitFor({ state: 'detached' });
+          const stillThere = await f.list.getByText('EBANX', { exact: true }).count();
+          audit.push(`[info/${viewport.name}] depois de salvar, EBANX segue na lista: ${String(stillThere)} (esperado 1)`);
+          const marks = await page.getByText('Adicionada, ainda não salva').count();
+          audit.push(`[info/${viewport.name}] marcas "ainda não salva" depois de salvar: ${String(marks)} (esperado 0)`);
+        });
+
         // Estados salvos extras, por ultimo: a fixture e reiniciada a cada viewport, entao nada
         // depois deles (nem o proximo viewport) enxerga o perfil alterado.
         await capture('vagas-detalhe-sem-remoto', async () => {
@@ -558,7 +644,8 @@ async function runViewport(browser, viewport) {
         await capture('perfil-sem-criterios', async () => {
           await openTab(page, 'Perfil');
           await page.getByText('Tecnologias que você usa').waitFor();
-          const remove = page.getByRole('button', { name: /^Remover / });
+          // so os "x" dos campos de tags: a lista de empresas do Greenhouse tambem tem botoes "Remover ..."
+          const remove = page.locator('main section:not(:has(ul)) button[aria-label^="Remover "]');
           while ((await remove.count()) > 0) await remove.first().click();
           await checkRadio(page, 'Qualquer');
           await page.getByText('Nenhum critério está ativo, então todas as vagas ficam com nota 0.').waitFor();

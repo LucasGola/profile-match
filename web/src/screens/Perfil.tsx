@@ -9,6 +9,7 @@ import { displayTerm, foldTerm, largestRemainder, plural } from '../lib/format';
 import type { ProfileState } from '../lib/useProfile';
 import ui from '../styles/ui.module.css';
 import type { Profile, Seniority, Weights } from '../types';
+import { GreenhouseCompanies } from './GreenhouseCompanies';
 import styles from './Perfil.module.css';
 
 type SeniorityChoice = Seniority | 'any';
@@ -69,7 +70,7 @@ function applicable(profile: Profile, key: keyof Weights): boolean {
 }
 
 function SaveBar({ state }: { state: ProfileState }) {
-  const { dirty, adjusted, savePhase, rescored } = state;
+  const { dirty, adjusted, savePhase, rescored, savedOnlyCompanies } = state;
   if (!dirty && savePhase === 'idle') return null;
   const saving = savePhase === 'saving';
   const success = savePhase === 'success';
@@ -79,7 +80,9 @@ function SaveBar({ state }: { state: ProfileState }) {
     ? 'Ajustamos a escala dos pesos. Salve para aplicar.'
     : 'Você tem alterações não salvas.';
   if (saving) message = 'Salvando';
-  if (success) {
+  if (success && savedOnlyCompanies) {
+    message = 'Salvo. A próxima coleta já usa a nova lista.';
+  } else if (success) {
     message = `Salvo. ${String(rescored)} ${plural(rescored, 'vaga recalculada', 'vagas recalculadas')}.`;
   }
 
@@ -118,7 +121,7 @@ function LoadingCards() {
     <div role="status">
       <span className="visually-hidden">Carregando o seu perfil</span>
       <div className={styles.sections} aria-hidden="true">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
           <div key={i} className={`${ui.card} ${styles.section}`}>
             <Skeleton width="40%" height={20} />
             <Skeleton height={52} style={{ marginTop: 14, borderRadius: 8 }} />
@@ -355,6 +358,14 @@ export function Perfil({ state }: { state: ProfileState }) {
             )
           )}
         </section>
+
+        <GreenhouseCompanies
+          companies={draft.greenhouseCompanies}
+          saved={state.saved?.greenhouseCompanies ?? draft.greenhouseCompanies}
+          onChange={(greenhouseCompanies) => {
+            state.edit({ ...draft, greenhouseCompanies });
+          }}
+        />
       </div>
     );
   }
