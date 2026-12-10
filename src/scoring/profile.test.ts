@@ -54,6 +54,17 @@ describe('profileSchema', () => {
   it('rejeita fuzzyThreshold fora de 0..1', () => {
     expect(() => profileSchema.parse({ matching: { fuzzyThreshold: 2 } })).toThrow();
   });
+
+  it('matching.titleFactor: default 0,7, aceita 0..1 e rejeita fora disso', () => {
+    expect(profileSchema.parse({}).matching.titleFactor).toBe(0.7);
+    expect(profileSchema.parse({ matching: { fuzzyThreshold: 0.2 } }).matching.titleFactor).toBe(
+      0.7,
+    );
+    expect(profileSchema.parse({ matching: { titleFactor: 1 } }).matching.titleFactor).toBe(1);
+    expect(profileSchema.parse({ matching: { titleFactor: 0 } }).matching.titleFactor).toBe(0);
+    expect(() => profileSchema.parse({ matching: { titleFactor: 1.1 } })).toThrow();
+    expect(() => profileSchema.parse({ matching: { titleFactor: -0.1 } })).toThrow();
+  });
 });
 
 describe('profileSchema.greenhouseCompanies', () => {

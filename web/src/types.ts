@@ -18,6 +18,8 @@ export interface Matching {
   unknownSeniorityScore: number;
   seniorityTerms: SeniorityTerms;
   remoteTerms: string[];
+  /** Multiplicador da nota final quando o título não cita nada do perfil (0,7 = a nota cai 30%). */
+  titleFactor: number;
 }
 
 /** Empresa buscada no Greenhouse: `boardToken` é o trecho que vem depois de greenhouse.io/ (minúsculas). */
@@ -74,7 +76,27 @@ export interface AvoidItem {
   hits: AvoidHit[];
 }
 
-export type BreakdownItem = CriterionItem | AvoidItem;
+/**
+ * Filtro de título: só vem quando o perfil tem ao menos uma tecnologia ou palavra-chave, e vagas
+ * antigas não têm. Não é critério (peso e contribuição 0). Vem por último no `scoreBreakdown`, depois
+ * do item `avoid`. A nota da vaga é `before` se `terms` não é vazio, senão `round(before * factor)`.
+ */
+export interface TitleItem {
+  criterion: 'title';
+  /** Nota final dividida por `before`; 1 quando o título passa ou `before` é 0. */
+  score: number;
+  weight: 0;
+  contribution: 0;
+  detail: string;
+  /** Nota antes do filtro, já depois dos cortes de termos a evitar. */
+  before: number;
+  /** Termos do perfil que o título cita, como foram salvos. Vazio: a nota foi cortada. */
+  terms: string[];
+  /** Multiplicador aplicado quando o título não cita nada do perfil. */
+  factor: number;
+}
+
+export type BreakdownItem = CriterionItem | AvoidItem | TitleItem;
 
 export interface Job {
   id: string;

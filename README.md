@@ -78,7 +78,9 @@ O matching é 100% configurável pelo `profile.json` (veja `profile.example.json
 - **`weights`** — o peso de cada critério no score (default `stack:5`,
   `seniority:2`, `remote:2`, `keywords:1`).
 - **`matching`** — `fuzzyThreshold` (tolerância do fuzzy, 0–1),
-  `unknownSeniorityScore`, e as listas de termos que identificam senioridade
+  `unknownSeniorityScore`, `titleFactor` (fator aplicado à nota quando o título
+  não cita nenhum termo de `stack` nem `keywords`, 0–1, default `0.7`; `1`
+  desliga o filtro de título), e as listas de termos que identificam senioridade
   (`seniorityTerms`) e trabalho remoto (`remoteTerms`).
 
 O score é a **média ponderada** das aderências pelos pesos dos critérios
@@ -198,7 +200,17 @@ e `npm run dev` em `web/` seguem funcionando (frontend em http://localhost:5173)
   numa conversa técnica. Trade-off honesto: é baseado em texto, então uma vaga
   não-técnica de uma empresa de tecnologia pode pontuar por citar a stack na
   descrição — o _breakdown_ deixa isso visível, e o limiar de notificação corta o
-  ruído. Refinar (pesar título > descrição) é evolução futura.
+  ruído. Para atacar isso há um filtro de título: se o título não cita nenhum
+  termo de `stack` nem `keywords` do perfil (palavra inteira, sem fuzzy), a nota
+  final é multiplicada por 0,7, configurável em `matching.titleFactor` (1
+  desliga). Medido em ~955 vagas reais, o filtro tira do top 50 as vagas de
+  vendas e sucesso do cliente que só citam a stack na descrição, com a
+  ordenação geral quase intacta (Spearman ~0,987 contra o ranking anterior).
+  Pesar cada termo pelo lugar onde aparece (título 1, descrição 0,5–0,8) foi
+  medido e descartado: a stack quase não aparece em títulos (0,2% das vagas) e
+  a separação entre vagas técnicas e não técnicas piorou. O filtro depende de o
+  perfil ter palavras de cargo (ex.: "engineer", "desenvolvedor") em `stack` ou
+  `keywords`; sem elas, quase todo título reprova e o corte vira uniforme.
 - **Coleta "burra", relevância no scoring.** As fontes coletam tudo; o corte de
   relevância é responsabilidade explícita e configurável do scoring, não
   hardcoded na coleta.

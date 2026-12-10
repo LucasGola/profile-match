@@ -191,6 +191,14 @@ export function Perfil({ state }: { state: ProfileState }) {
       sum > 0 ? 100 : 0,
     );
 
+    // Filtro de título: a frase só vale se o perfil tem algum termo para o título citar e o corte existe.
+    const titleFactor: number = draft.matching.titleFactor;
+    const titleCutPercent = Math.round((1 - (Number.isFinite(titleFactor) ? titleFactor : 0.7)) * 100);
+    const titleHelp =
+      draft.stack.length + draft.keywords.length > 0 && titleCutPercent > 0
+        ? ` Se o título da vaga não cita nenhuma tecnologia nem palavra-chave sua, a nota cai ${String(titleCutPercent)}%.`
+        : '';
+
     const noneActive = CRITERIA.every((c) => !applicable(draft, c.key));
 
     const setWeight = (key: keyof Weights, value: number) => {
@@ -205,6 +213,7 @@ export function Perfil({ state }: { state: ProfileState }) {
           </h2>
           <p className={styles.help} id={stackHelpId}>
             Vagas que citam essas tecnologias ganham pontos. Quanto mais batem, melhor a nota.
+            {titleHelp}
             {draft.stack.length === 0 && ' Sem tecnologias, este critério não entra na nota.'}
           </p>
           <TagField
@@ -226,6 +235,7 @@ export function Perfil({ state }: { state: ProfileState }) {
           <p className={styles.help} id={keywordsHelpId}>
             Termos que descrevem o trabalho que você quer, como backend ou api. Aparecer no texto
             da vaga dá pontos.
+            {titleHelp}
             {draft.keywords.length === 0 && ' Sem palavras-chave, este critério não entra na nota.'}
           </p>
           <TagField

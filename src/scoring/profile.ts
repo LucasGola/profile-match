@@ -40,6 +40,7 @@ const matchingSchema = z.object({
   unknownSeniorityScore: z.number().min(0).max(1).default(DEFAULT_MATCHING.unknownSeniorityScore),
   seniorityTerms: seniorityTermsSchema.default(() => seniorityTermsSchema.parse({})),
   remoteTerms: termList(DEFAULT_REMOTE_TERMS),
+  titleFactor: z.number().min(0).max(1).default(DEFAULT_MATCHING.titleFactor),
 });
 
 /** Empresa cujo board do Greenhouse é coletado (token em minúsculas, só [a-z0-9_-]). */

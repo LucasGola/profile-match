@@ -8,6 +8,7 @@ import {
   DEFAULT_SENIORITY_TERMS,
   type SeniorityTerms,
 } from './scoring-config.js';
+import { applyTitleGate, findTitleTerms } from './title.js';
 import { foldText, normalizeText, wholeWordPattern } from './text.js';
 
 export type Criterion = 'stack' | 'seniority' | 'remote' | 'keywords';
@@ -42,11 +43,32 @@ export interface AvoidBreakdownItem {
   hits: AvoidPenaltyHit[];
 }
 
+/**
+ * Item do breakdown para o filtro de título. Aparece sempre que o perfil tem
+ * stack ou keywords (passando ou não). `weight` e `contribution` são sempre 0
+ * para não alterar a soma dos pesos dos critérios ponderados.
+ */
+export interface TitleBreakdownItem {
+  criterion: 'title';
+  /** Fração da nota que sobrou (final / before); 1 quando passa ou quando before é 0. */
+  score: number;
+  weight: 0;
+  contribution: 0;
+  /** Ex.: "título: engineer, backend" ou "título sem termos do perfil". */
+  detail: string;
+  /** Nota antes do filtro de título (já com os cortes de termos a evitar), 0..100. */
+  before: number;
+  /** Termos do perfil achados no título, como estão salvos; vazio = filtro reprovou. */
+  terms: string[];
+  /** Fator usado quando o título não cita nenhum termo (profile.matching.titleFactor). */
+  factor: number;
+}
+
 /** Qualquer item do breakdown (discriminado por `criterion`). */
-export type BreakdownEntry = BreakdownItem | AvoidBreakdownItem;
+export type BreakdownEntry = BreakdownItem | AvoidBreakdownItem | TitleBreakdownItem;
 
 export interface ScoreResult {
-  /** Aderência geral normalizada, 0..100 (já com os cortes de "termos a evitar"). */
+  /** Aderência geral normalizada, 0..100 (já com os cortes de "termos a evitar" e o filtro de título). */
   score: number;
   breakdown: BreakdownEntry[];
 }
@@ -123,7 +145,9 @@ export function detectRemote(text: string, terms: string[] = DEFAULT_REMOTE_TERM
  *
  * Cada critério só entra no cálculo se for aplicável (o perfil o especifica).
  * O score base é a média ponderada das aderências pelos pesos aplicáveis; os
- * "termos a evitar" do perfil então cortam esse base (ver `avoid.ts`).
+ * "termos a evitar" do perfil então cortam esse base (ver `avoid.ts`) e, por
+ * fim, o filtro de título aplica `matching.titleFactor` quando o título não cita
+ * nenhum termo de stack nem palavra-chave (ver `title.ts`).
  * Pesos e regras de detecção vêm do próprio perfil (`profile.weights` e
  * `profile.matching`).
  */
@@ -184,22 +208,43 @@ export function scoreJob(job: NormalizedJob, profile: Profile): ScoreResult {
   const totalContribution = weighted.reduce((acc, item) => acc + item.contribution, 0);
   const base = totalWeight === 0 ? 0 : Math.round((totalContribution / totalWeight) * 100);
 
-  // Termos a evitar: corta o score base por acerto (título pesa mais que descrição).
-  const avoidHits = findAvoidHits(profile.avoid, job);
-  if (avoidHits.length === 0) return { score: base, breakdown: weighted };
+  const breakdown: BreakdownEntry[] = [...weighted];
 
-  const { score, hits } = applyAvoidPenalty(base, avoidHits);
-  const avoidItem: AvoidBreakdownItem = {
-    criterion: 'avoid',
-    score: base === 0 ? 1 : score / base,
+  // Termos a evitar: corta o score base por acerto (título pesa mais que descrição).
+  let current = base;
+  const avoidHits = findAvoidHits(profile.avoid, job);
+  if (avoidHits.length > 0) {
+    const { score, hits } = applyAvoidPenalty(base, avoidHits);
+    current = score;
+    breakdown.push({
+      criterion: 'avoid',
+      score: base === 0 ? 1 : score / base,
+      weight: 0,
+      contribution: 0,
+      detail: hits
+        .map((hit) => `${hit.term} (${hit.where === 'title' ? 'título' : 'descrição'})`)
+        .join(', '),
+      base,
+      hits,
+    });
+  }
+
+  // Filtro de título: depois dos cortes de "termos a evitar" (ver `title.ts`).
+  const titleTerms = findTitleTerms(profile.stack, profile.keywords, job.title);
+  if (titleTerms === null) return { score: current, breakdown };
+
+  const final = applyTitleGate(current, titleTerms, matching.titleFactor);
+  breakdown.push({
+    criterion: 'title',
+    score: current === 0 ? 1 : final / current,
     weight: 0,
     contribution: 0,
-    detail: hits
-      .map((hit) => `${hit.term} (${hit.where === 'title' ? 'título' : 'descrição'})`)
-      .join(', '),
-    base,
-    hits,
-  };
+    detail:
+      titleTerms.length > 0 ? `título: ${titleTerms.join(', ')}` : 'título sem termos do perfil',
+    before: current,
+    terms: titleTerms,
+    factor: matching.titleFactor,
+  });
 
-  return { score, breakdown: [...weighted, avoidItem] };
+  return { score: final, breakdown };
 }
