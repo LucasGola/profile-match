@@ -1,4 +1,4 @@
-import type { JobsResponse, Profile, Stats } from './types';
+import type { GreenhouseBoard, JobsResponse, Profile, Stats } from './types';
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:3000';
 
@@ -39,4 +39,6 @@ export const api = {
   },
 
   getStats: () => request<Stats>('/stats'),
+
+  getGreenhouseBoards: () => request<GreenhouseBoard[]>('/sources/greenhouse/boards'),
 };

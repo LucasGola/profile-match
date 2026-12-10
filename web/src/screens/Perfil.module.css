@@ -111,6 +111,11 @@
     padding: 20px;
   }
 
+  /* Sem isto, um filho comprido (pílula de status da lista de empresas) alarga a coluna além do viewport. */
+  .sections > * {
+    min-width: 0;
+  }
+
   .spacer {
     height: 120px;
   }

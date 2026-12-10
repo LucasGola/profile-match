@@ -28,6 +28,19 @@ export interface GreenhouseCompany {
   boardToken: string;
 }
 
+/** Resultado da última coleta de um board do Greenhouse (`GET /sources/greenhouse/boards`). */
+export type GreenhouseBoardStatus = 'ok' | 'not_found' | 'error';
+
+export interface GreenhouseBoard {
+  boardToken: string;
+  /** `ok`: o board respondeu; `not_found`: o Greenhouse não tem página de vagas com esse token; `error`: o Greenhouse não respondeu ou deu erro. */
+  status: GreenhouseBoardStatus;
+  /** Vagas do quadro da empresa antes do filtro de nota. Só vem número quando `status` é `ok`. */
+  jobCount: number | null;
+  /** Quando a coleta olhou esse board (ISO). */
+  checkedAt: string;
+}
+
 export interface Profile {
   stack: string[];
   seniority: Seniority | null;
