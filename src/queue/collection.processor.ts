@@ -1,6 +1,12 @@
 import type { Job } from 'bullmq';
-import { recordSourceRun, saveJobs, upsertSource } from '../db/job-repository.js';
+import {
+  recordBoardResults,
+  recordSourceRun,
+  saveJobs,
+  upsertSource,
+} from '../db/job-repository.js';
 import { logger } from '../logger.js';
+import type { NormalizedJob } from '../pipeline/job.schema.js';
 import { getNotifyMinScore, notifyNewJobs } from '../notify/notify.js';
 import { createNotifier } from '../notify/notifier.js';
 import { loadProfile } from '../scoring/profile.js';
@@ -41,7 +47,20 @@ export async function processCollectionJob(job: Job<CollectionJobData>): Promise
   const profile = loadProfile();
 
   try {
-    const jobs = await source.fetch();
+    let jobs: NormalizedJob[];
+    if (source.fetchReport) {
+      const report = await source.fetchReport();
+      jobs = report.jobs;
+      // Antes do saveJobs: uma falha ao salvar as vagas não perde o status dos boards.
+      // Falha ao registrar os boards também não pode derrubar a coleta.
+      try {
+        await recordBoardResults(report.boards);
+      } catch (err) {
+        log.error({ err }, 'falha ao registrar o status dos boards');
+      }
+    } else {
+      jobs = await source.fetch();
+    }
     const scored: ScoredJob[] = jobs.map((job) => {
       const { score, breakdown } = scoreJob(job, profile);
       return { ...job, score, scoreBreakdown: breakdown };

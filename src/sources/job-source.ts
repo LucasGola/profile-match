@@ -1,5 +1,15 @@
 import type { NormalizedJob } from '../pipeline/job.schema.js';
 
+/** Resultado da última tentativa de coleta de um board (fontes que agregam vários). */
+export interface BoardResult {
+  /** Identificador do board na fonte (ex.: "vtex" no Greenhouse). */
+  boardToken: string;
+  /** `ok`: board respondeu; `not_found`: sem página de vagas (HTTP 404); `error`: demais falhas. */
+  status: 'ok' | 'not_found' | 'error';
+  /** Vagas do board antes de qualquer filtro; só é número quando o status é `ok`. */
+  jobCount: number | null;
+}
+
 /**
  * Contrato comum a todas as fontes de vagas.
  *
@@ -22,4 +32,11 @@ export interface JobSource {
    * o isolamento entre fontes é responsabilidade de quem orquestra a coleta.
    */
   fetch(): Promise<NormalizedJob[]>;
+
+  /**
+   * Opcional: como `fetch()`, mas devolve também o resultado de cada board
+   * consultado. Quando existe, o processador usa este método no lugar de
+   * `fetch()` e registra os boards.
+   */
+  fetchReport?(): Promise<{ jobs: NormalizedJob[]; boards: BoardResult[] }>;
 }
