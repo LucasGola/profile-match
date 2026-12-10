@@ -79,6 +79,18 @@ async function shot(page, name, viewport, { overlay = false } = {}) {
   console.log(`  ok  ${path.basename(file)}`);
 }
 
+/** So a secao "Empresas no Greenhouse", com o viewport do tamanho da pagina (a barra de salvar fica abaixo da secao, nao por cima). */
+async function shotCompanies(page, name, viewport) {
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.setViewportSize({ width: viewport.width, height: Math.min(Math.max(height, viewport.height), 4000) });
+  await page.waitForTimeout(150);
+  const file = path.join(OUT_DIR, `${name}-${viewport.name}.png`);
+  await page.getByRole('region', { name: 'Empresas no Greenhouse' }).screenshot({ path: file, ...SHOT_OPTS });
+  await page.setViewportSize({ width: viewport.width, height: viewport.height });
+  files.push(file);
+  console.log(`  ok  ${path.basename(file)}`);
+}
+
 /** Captura com o viewport mais alto (o detalhe em tela cheia rola por dentro, entao o viewport normal o corta). */
 async function shotTall(page, name, viewport, height) {
   await page.setViewportSize({ width: viewport.width, height });
@@ -479,6 +491,62 @@ async function runViewport(browser, viewport) {
         await settle(page, { idle: false });
         await shot(page, 'perfil-empresas-vazia', viewport);
         await auditPage(page, 'perfil-empresas-vazia', viewport);
+      });
+
+      // Resultado da ultima coleta por empresa (GET /sources/greenhouse/boards). A fixture serve a variante pedida
+      // por setBoards e volta para 'ok' no fim; so a secao e capturada (perfil-empresas-status-*).
+      const statusCases = [
+        ['padrao', 'ok', /Última coleta, há poucos minutos: 5 com vagas, 1 sem vagas abertas e 4 sem página de vagas no Greenhouse\./],
+        ['erro', 'erro', /Última coleta, há poucos minutos: 4 com vagas, 1 sem vagas abertas, 4 sem página de vagas no Greenhouse e 1 falhou\./],
+        ['antiga', 'antiga', /Última coleta, há poucos minutos: 5 com vagas/],
+        ['nunca', 'nunca', /O Greenhouse ainda não foi coletado\./],
+        ['falha', 'falha', /Não foi possível carregar o resultado da última coleta\./],
+      ];
+      for (const [label, variant, marker] of statusCases) {
+        await capture(`perfil-empresas-status-${label}`, async () => {
+          fixture.setBoards(variant);
+          try {
+            await freshPerfil(page);
+            await page.getByText(marker).waitFor();
+            if (label === 'antiga') await page.getByText('· há 3 dias').waitFor();
+            await settle(page, { idle: false });
+            await shotCompanies(page, `perfil-empresas-status-${label}`, viewport);
+            await auditPage(page, `perfil-empresas-status-${label}`, viewport);
+          } finally {
+            fixture.setBoards('ok');
+          }
+        });
+      }
+      // Carregando: a fixture so responde depois de 8s, entao a captura pega a lista sem status e a frase de carregando.
+      await capture('perfil-empresas-status-carregando', async () => {
+        fixture.setBoards('pendente');
+        try {
+          await loadApp(page);
+          await nav(page).getByRole('button', { name: 'Perfil' }).click();
+          await page.getByText('Tecnologias que você usa').waitFor();
+          await page.getByText('Carregando o resultado da última coleta...').waitFor();
+          await page.waitForTimeout(300);
+          await shotCompanies(page, 'perfil-empresas-status-carregando', viewport);
+          await auditPage(page, 'perfil-empresas-status-carregando', viewport);
+          const editable = await companiesForm(page).list.getByRole('button', { name: /^Remover / }).count();
+          audit.push(`[info/${viewport.name}] carregando o status: botoes Remover na lista = ${String(editable)} (esperado 10)`);
+        } finally {
+          fixture.setBoards('ok');
+        }
+      });
+      // Empresa adicionada e ainda nao salva: sem resultado, "Entra na proxima coleta" (e a lista segue editavel).
+      await capture('perfil-empresas-status-nova', async () => {
+        await freshPerfil(page);
+        await page.getByText(/Última coleta, há poucos minutos/).waitFor();
+        const f = companiesForm(page);
+        await f.name.fill('EBANX');
+        await f.token.fill('ebanx');
+        await f.add.click();
+        await page.getByText('Adicionada, ainda não salva').waitFor();
+        await page.getByText(/1 nova entra na próxima coleta\./).waitFor();
+        await settle(page, { idle: false });
+        await shotCompanies(page, 'perfil-empresas-status-nova', viewport);
+        await auditPage(page, 'perfil-empresas-status-nova', viewport);
       });
 
       // Termos a evitar: conflito nos dois sentidos (nada vira chip, o texto fica, a mensagem aparece).
