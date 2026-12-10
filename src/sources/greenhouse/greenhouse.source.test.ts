@@ -29,6 +29,32 @@ describe('GreenhouseSource.normalize', () => {
     });
   });
 
+  it('decodifica o content (entidades escapadas uma vez) para HTML normal na descrição', () => {
+    const [job] = source.normalize(
+      [
+        {
+          title: 'Dev',
+          absolute_url: 'https://job-boards.greenhouse.io/vtex/jobs/3',
+          content: '&lt;p&gt;R&amp;amp;D com Node.js&lt;/p&gt;',
+        },
+      ],
+      company,
+    );
+    expect(job?.description).toBe('<p>R&amp;D com Node.js</p>');
+  });
+
+  it('content vazio ou só com espaços vira description null', () => {
+    const jobs = source.normalize(
+      ['', '   \n '].map((content, i) => ({
+        title: 'Dev',
+        absolute_url: `https://job-boards.greenhouse.io/vtex/jobs/${String(10 + i)}`,
+        content,
+      })),
+      company,
+    );
+    expect(jobs.map((job) => job.description)).toEqual([null, null]);
+  });
+
   it('usa o nome do config quando company_name está ausente', () => {
     const [job] = source.normalize(
       [{ title: 'Dev', absolute_url: 'https://job-boards.greenhouse.io/vtex/jobs/2' }],
@@ -237,6 +263,16 @@ describe('GreenhouseSource.fetch (lista de empresas)', () => {
     const urls = fetchMock.mock.calls.map(([input]) => (typeof input === 'string' ? input : ''));
     expect(urls.filter((url) => url.includes('/boards/a/'))).toHaveLength(1);
     expect(urls.filter((url) => url.includes('/boards/b/'))).toHaveLength(1);
+  });
+
+  it('pede o corpo das vagas com content=true', async () => {
+    const fetchMock = mockBoards();
+    const source = new GreenhouseSource({ companies: [{ name: 'A', boardToken: 'a' }] });
+
+    await source.fetch();
+
+    const urls = fetchMock.mock.calls.map(([input]) => (typeof input === 'string' ? input : ''));
+    expect(urls).toEqual(['https://boards-api.greenhouse.io/v1/boards/a/jobs?content=true']);
   });
 
   it('lista vazia retorna [] sem chamar a API', async () => {
