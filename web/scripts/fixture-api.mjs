@@ -192,9 +192,9 @@ function parseProfile(body) {
 }
 
 // ---------------------------------------------------------------------------
-// Vagas (49, escritas a mao: as 42 do mockup aprovado, web/design/mockup-aprovado.html, mais 5 do
+// Vagas (51, escritas a mao: as 42 do mockup aprovado, web/design/mockup-aprovado.html, mais 5 do
 // mockup de termos a evitar, web/design/mockup-termos-a-evitar.html, e 2 do mockup do filtro de titulo,
-// web/design/mockup-filtro-titulo.html, no fim da lista)
+// web/design/mockup-filtro-titulo.html, e 2 de vagas unificadas pela issue 82, no fim da lista)
 //
 // [titulo, empresa (ficticia), location, fonte, techs que a vaga cita, palavras-chave que cita,
 //  senioridade, remota?, frase extra da descricao (opcional)]
@@ -275,6 +275,10 @@ const RAW_JOBS = [
   // casos do filtro de titulo (indices 47 e 48): o titulo nao cita nada do perfil, so a descricao
   ['Customer Success Manager, Scale', 'Northwind Cloud', 'Remote (Americas)', 'remotive', 'TN', '', null, true, 'Own onboarding for enterprise customers adopting our platform. You will walk teams through our SDKs and run quarterly business reviews.'],
   ['Laravel Specialist, Billing Systems', 'Aurora Pay', 'Brasil (remoto)', 'weworkremotely', '', 'ba', null, true, 'Maintain the billing system in PHP/Laravel. Own the REST API, ship fixes every week and work with our team, fully remote.'],
+  // casos de vagas unificadas (indices 49 e 50): copias da mesma vaga (mesma empresa e titulo sem o pais) viram uma so,
+  // com as locations unidas por "; " (o pais sai do titulo). Cinco paises e tres locais longos de Greenhouse.
+  ['Senior Software Engineer', 'Fluxo Pay', 'Mexico; Colombia; Chile; Brazil; Argentina', 'remotive', 'TRNPD', 'ba', 'senior', true, 'Build the payments APIs used by our fintech customers across Latin America.'],
+  ['Senior Backend Engineer, Core Banking', 'Verde Capital', 'Spain (Madrid - Hybrid); Portugal (Lisbon - Hybrid); Italy (Milan - Hybrid)', 'greenhouse', 'TRNPD', 'ba', 'senior', false, 'Hybrid, three days a week in the office. You will evolve our core banking services.'],
 ];
 // Idade, em horas, das vagas que nao seguem a formula de buildJobs (as do mockup de termos a evitar).
 const HOURS_AGO = new Map([
@@ -285,6 +289,8 @@ const HOURS_AGO = new Map([
   [46, 29],
   [47, 14],
   [48, 27],
+  [49, 6],
+  [50, 20],
 ]);
 const UNSCORED = new Set([39, 40, 41]);
 const NOTIFIED = new Set([0, 1, 2, 5, 10]);

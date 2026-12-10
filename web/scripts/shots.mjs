@@ -340,7 +340,7 @@ async function runViewport(browser, viewport) {
           await page.keyboard.press('Escape');
           await page.waitForTimeout(400);
         }
-        await page.getByRole('heading', { name: '49 vagas' }).waitFor();
+        await page.getByRole('heading', { name: '51 vagas' }).waitFor();
         await settle(page, { idle: false });
         const rows = page.locator('main ul > li > button');
         const last = rows.last();
