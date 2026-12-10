@@ -2,6 +2,7 @@ import { logger } from '../../logger.js';
 import { normalizedJobSchema, type NormalizedJob } from '../../pipeline/job.schema.js';
 import type { BoardResult, JobSource } from '../job-source.js';
 import { loadProfile } from '../../scoring/profile.js';
+import { decodeHtmlEntities } from '../../scoring/text.js';
 import type { GreenhouseCompany } from './companies.js';
 
 const GREENHOUSE_API_URL = 'https://boards-api.greenhouse.io/v1/boards';
@@ -12,6 +13,8 @@ interface GreenhouseJob {
   absolute_url?: string;
   company_name?: string;
   location?: { name?: string };
+  /** Corpo da vaga: HTML com as entidades escapadas uma vez (só vem com `?content=true`). */
+  content?: string;
 }
 
 interface GreenhouseResponse {
@@ -31,6 +34,7 @@ class GreenhouseBoardError extends Error {
 
 /**
  * Coletor do Greenhouse — agrega os boards públicos de várias empresas.
+ * Pede `?content=true` para receber também a descrição de cada vaga.
  *
  * Cada board é buscado de forma isolada: um board indisponível (404, comum
  * para empresas que usam outro ATS) é logado e ignorado, sem afetar os demais.
@@ -106,7 +110,8 @@ export class GreenhouseSource implements JobSource {
   }
 
   private async fetchBoard(company: GreenhouseCompany): Promise<GreenhouseJob[]> {
-    const url = `${GREENHOUSE_API_URL}/${company.boardToken}/jobs`;
+    // `content=true` faz a API incluir o corpo da vaga; sem ele só vem o título.
+    const url = `${GREENHOUSE_API_URL}/${company.boardToken}/jobs?content=true`;
     const response = await globalThis.fetch(url, {
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(this.timeoutMs),
@@ -130,7 +135,10 @@ export class GreenhouseSource implements JobSource {
         company: job.company_name ?? company.name,
         url: job.absolute_url,
         location: job.location?.name?.trim() || null,
-        description: null,
+        // O `content` vem com as entidades escapadas uma vez; decodificar uma vez
+        // devolve o HTML normal (mesmo formato da Remotive). O scorer decodifica
+        // de novo ao casar, então não é preciso remover as tags aqui.
+        description: job.content ? decodeHtmlEntities(job.content).trim() || null : null,
       });
 
       if (parsed.success) {
