@@ -69,7 +69,7 @@ model Job {
   location    String?
   description String?
 
-  /// Hash de deduplicação (empresa + título + url). Impede reinserção da mesma vaga.
+  /// Hash de deduplicação (empresa + título normalizados, sem a url). Impede reinserção da mesma vaga.
   dedupeHash String @unique
 
   /// Histórico: quando a vaga foi vista pela primeira e pela última vez numa coleta.

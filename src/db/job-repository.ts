@@ -1,4 +1,4 @@
-import { computeDedupeHash } from '../pipeline/dedupe.js';
+import { computeDedupeHash, mergeLocations } from '../pipeline/dedupe.js';
 import type { ScoredJob } from '../scoring/scorer.js';
 import type { BoardResult } from '../sources/job-source.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -69,30 +69,36 @@ export interface SaveJobsResult {
 /**
  * Persiste as vagas de uma fonte com semântica de histórico (upsert).
  *
- * - Deduplica dentro do próprio lote por `dedupeHash`.
+ * - Deduplica dentro do próprio lote por `dedupeHash` (empresa + título), juntando
+ *   as localizações das cópias (ex.: a mesma vaga publicada para vários países).
  * - Vaga inédita → inserida (firstSeenAt/lastSeenAt recebem o default now()).
- * - Vaga já conhecida → apenas o `lastSeenAt` é atualizado (firstSeenAt
- *   permanece), registrando que ela ainda está ativa.
+ * - Vaga já conhecida → o `lastSeenAt` é atualizado (firstSeenAt, notifiedAt e url
+ *   permanecem) e, só se a coleta trouxe uma localização nova, ela é somada à
+ *   `location` da linha existente.
  *
  * Usa consulta em lote (findMany → createMany + updateMany) em vez de N upserts
  * individuais: menos round-trips e contagens exatas de inserção/atualização.
+ * Updates por linha só acontecem para as que ganharam localização.
  */
 export async function saveJobs(sourceId: string, jobs: ScoredJob[]): Promise<SaveJobsResult> {
   if (jobs.length === 0) return { inserted: 0, updated: 0 };
 
-  // Deduplica o lote por hash.
+  // Deduplica o lote por hash; a primeira cópia vence, as localizações se somam.
   const byHash = new Map<string, ScoredJob>();
   for (const job of jobs) {
     const dedupeHash = computeDedupeHash(job);
-    if (!byHash.has(dedupeHash)) {
-      byHash.set(dedupeHash, job);
+    const first = byHash.get(dedupeHash);
+    if (!first) {
+      byHash.set(dedupeHash, { ...job, location: mergeLocations(job.location) });
+    } else {
+      first.location = mergeLocations(first.location, job.location);
     }
   }
 
-  // Quais desses hashes já existem no banco?
+  // Quais desses hashes já existem no banco (e com qual localização)?
   const existing = await prisma.job.findMany({
     where: { dedupeHash: { in: [...byHash.keys()] } },
-    select: { dedupeHash: true },
+    select: { id: true, dedupeHash: true, location: true },
   });
   const existingHashes = new Set(existing.map((row) => row.dedupeHash));
 
@@ -125,6 +131,21 @@ export async function saveJobs(sourceId: string, jobs: ScoredJob[]): Promise<Sav
       data: { lastSeenAt: new Date() },
     });
     updated = bumped.count;
+
+    // Só as linhas cuja localização ganhou um valor novo precisam de update próprio.
+    const locationUpdates = existing.flatMap((row) => {
+      const incoming = byHash.get(row.dedupeHash)?.location ?? null;
+      const current = mergeLocations(row.location);
+      const merged = mergeLocations(current, incoming);
+      return merged !== current ? [{ id: row.id, location: merged }] : [];
+    });
+    if (locationUpdates.length > 0) {
+      await prisma.$transaction(
+        locationUpdates.map(({ id, location }) =>
+          prisma.job.update({ where: { id }, data: { location } }),
+        ),
+      );
+    }
   }
 
   return { inserted, updated };

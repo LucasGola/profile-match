@@ -29,6 +29,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
+    "db:merge-duplicates": "tsx --env-file-if-exists=.env src/cli/merge-duplicates.ts",
     "postinstall": "prisma generate"
   },
   "keywords": [],
