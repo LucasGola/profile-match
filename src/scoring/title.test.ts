@@ -29,9 +29,59 @@ describe('findTitleTerms', () => {
     expect(findTitleTerms(['postgres'], [], 'PostgreSQL DBA')).toEqual([]);
   });
 
+  it('aceita gênero e plural do perfil no título: "desenvolvedor" casa "Pessoa Desenvolvedora" e "engenheiro" casa "Engenheira"', () => {
+    expect(
+      findTitleTerms([], ['desenvolvedor', 'engenheiro'], 'Pessoa Desenvolvedora Back-end'),
+    ).toEqual(['desenvolvedor']);
+    expect(findTitleTerms([], ['desenvolvedor', 'engenheiro'], 'Engenheira de Software')).toEqual([
+      'engenheiro',
+    ]);
+  });
+
+  it('a variação vale nos dois sentidos: "desenvolvedora" no perfil casa "Desenvolvedor Pleno"', () => {
+    expect(findTitleTerms([], ['desenvolvedora'], 'Desenvolvedor Pleno')).toEqual([
+      'desenvolvedora',
+    ]);
+    expect(findTitleTerms([], ['engenheira'], 'Engenheiros de Dados')).toEqual(['engenheira']);
+  });
+
+  it('aceita plural: "api" casa "APIs", "engineer" casa "Engineers", "desenvolvedor" casa "Desenvolvedores"', () => {
+    expect(findTitleTerms(['api'], [], 'Especialista em APIs')).toEqual(['api']);
+    expect(findTitleTerms([], ['engineer'], 'Software Engineers')).toEqual(['engineer']);
+    expect(findTitleTerms([], ['desenvolvedor'], 'Desenvolvedores Java')).toEqual([
+      'desenvolvedor',
+    ]);
+    expect(findTitleTerms([], ['desenvolvedor'], 'Desenvolvedoras Java')).toEqual([
+      'desenvolvedor',
+    ]);
+  });
+
+  it('variações do mesmo termo ("engenheiro" e "engenheira") contam uma vez, com a primeira grafia', () => {
+    expect(findTitleTerms([], ['engenheiro', 'engenheira'], 'Engenheira de Dados')).toEqual([
+      'engenheiro',
+    ]);
+    expect(findTitleTerms([], ['desenvolvedora', 'desenvolvedor'], 'Desenvolvedor Go')).toEqual([
+      'desenvolvedora',
+    ]);
+  });
+
+  it('as variações não viram fuzzy: sem outros sufixos nem letras coladas', () => {
+    expect(findTitleTerms([], ['engineer'], 'Engineering Manager')).toEqual([]);
+    expect(findTitleTerms([], ['engineer'], 'Engineered Systems')).toEqual([]);
+    expect(findTitleTerms([], ['desenvolvedor'], 'Desenvolvimento de Software')).toEqual([]);
+    expect(findTitleTerms([], ['engenheiro'], 'Engenharia de Dados')).toEqual([]);
+    expect(findTitleTerms(['api'], [], 'Rapid Therapist')).toEqual([]);
+  });
+
   it('termo vazio é ignorado e duplicado (por forma dobrada) conta uma vez, com a primeira grafia', () => {
     expect(findTitleTerms(['  ', 'Estágio'], ['estagio', ''], 'Estagio em Dev')).toEqual([
       'Estágio',
+    ]);
+  });
+
+  it('termo em -or também aceita o plural com "s": "contributor" casa "Contributors"', () => {
+    expect(findTitleTerms([], ['contributor'], 'Open Source Contributors')).toEqual([
+      'contributor',
     ]);
   });
 

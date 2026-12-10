@@ -9,7 +9,7 @@ export function foldText(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-function escapeRegExp(value: string): string {
+export function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
@@ -58,7 +58,15 @@ export function normalizeText(text: string): string {
   return foldText(decodeHtmlEntities(text));
 }
 
+/**
+ * Envolve um trecho de regex (já escapado) nas fronteiras de palavra Unicode:
+ * não pode haver letra ou dígito colado antes/depois.
+ */
+export function wholeWordFromSource(source: string): RegExp {
+  return new RegExp(`(?<![\\p{L}\\p{N}])${source}(?![\\p{L}\\p{N}])`, 'u');
+}
+
 /** Palavra inteira: não pode haver letra ou dígito colado antes/depois do termo. */
 export function wholeWordPattern(foldedTerm: string): RegExp {
-  return new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(foldedTerm)}(?![\\p{L}\\p{N}])`, 'u');
+  return wholeWordFromSource(escapeRegExp(foldedTerm));
 }
