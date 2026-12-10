@@ -549,6 +549,71 @@ async function runViewport(browser, viewport) {
         await auditPage(page, 'perfil-empresas-status-nova', viewport);
       });
 
+      // Empresa digitada e nao adicionada (issue #77): o aviso so aparece com texto nos campos E a barra de salvar na tela.
+      // Captura so o viewport, rolado ate o fim: formulario e barra de salvar ficam visiveis juntos.
+      const typedHint = 'Você digitou uma empresa que ainda não foi adicionada, então ela não será salva. Clique em Adicionar empresa.';
+      const barMessage = 'A empresa digitada ainda não foi adicionada';
+      const shotTypedCompany = async (name, { change, fill, add = false, expectHint, expectBar, top = false }) => {
+        await capture(name, async () => {
+          await freshPerfil(page);
+          const f = companiesForm(page);
+          if (change) await checkRadio(page, 'Pleno');
+          if (fill.name) await f.name.fill(fill.name);
+          if (fill.token) await f.token.fill(fill.token);
+          if (add) await f.add.click();
+          if (expectBar) await page.getByText('Você tem alterações não salvas.').waitFor();
+          await page.evaluate((toTop) => {
+            window.scrollTo(0, toTop ? 0 : document.documentElement.scrollHeight);
+          }, top);
+          await settle(page, { idle: false });
+          const barText = await page.locator('[class*="savebar"]').first().innerText().catch(() => '');
+          const barHas = barText.includes(barMessage);
+          audit.push(
+            `[info/${viewport.name}] ${name}: barra cita a empresa digitada = ${String(barHas)} (esperado ${expectBar ? 'true' : 'false'})`,
+          );
+          const hints = await page.getByText(typedHint).count();
+          const bars = await page.getByText('Você tem alterações não salvas.').count();
+          audit.push(
+            `[info/${viewport.name}] ${name}: aviso = ${String(hints)} (esperado ${expectHint ? '1' : '0'}), barra = ${String(bars)} (esperado ${expectBar ? '1' : '0'})`,
+          );
+          await shot(page, name, viewport, { overlay: true });
+          await auditPage(page, name, viewport);
+        });
+      };
+      await shotTypedCompany('emp-digitada-barra', {
+        change: true,
+        fill: { name: 'Stripe', token: 'stripe' },
+        expectHint: true,
+        expectBar: true,
+      });
+      await shotTypedCompany('emp-digitada-so-nome', {
+        change: true,
+        fill: { name: 'Stripe' },
+        expectHint: true,
+        expectBar: true,
+      });
+      await shotTypedCompany('emp-digitada-com-erro', {
+        change: true,
+        fill: { token: 'boards.greenhouse.io/stripe' },
+        add: true,
+        expectHint: false,
+        expectBar: true,
+      });
+      // Barra de salvar vista de longe do formulario: rolado ate o topo, o aviso da barra tem que bastar.
+      await shotTypedCompany('emp-digitada-topo', {
+        change: true,
+        fill: { name: 'Stripe', token: 'stripe' },
+        expectHint: true,
+        expectBar: true,
+        top: true,
+      });
+      await shotTypedCompany('emp-digitada-sem-barra', {
+        change: false,
+        fill: { name: 'Stripe', token: 'stripe' },
+        expectHint: false,
+        expectBar: false,
+      });
+
       // Termos a evitar: conflito nos dois sentidos (nada vira chip, o texto fica, a mensagem aparece).
       await capture('perfil-conflito', async () => {
         const input = page.getByRole('textbox', { name: 'Termos a evitar' });
@@ -723,6 +788,28 @@ async function runViewport(browser, viewport) {
           audit.push(`[info/${viewport.name}] depois de salvar, EBANX segue na lista: ${String(stillThere)} (esperado 1)`);
           const marks = await page.getByText('Adicionada, ainda não salva').count();
           audit.push(`[info/${viewport.name}] marcas "ainda não salva" depois de salvar: ${String(marks)} (esperado 0)`);
+        });
+
+        // Salvar com empresa digitada e nao adicionada: a barra de sucesso diz que ela ficou de fora.
+        await capture('emp-digitada-salvo', async () => {
+          await loadApp(page);
+          await openTab(page, 'Perfil');
+          await page.getByText('Tecnologias que você usa').waitFor();
+          const f = companiesForm(page);
+          await checkRadio(page, 'Pleno');
+          await f.name.fill('Stripe');
+          await f.token.fill('stripe');
+          await page.getByRole('button', { name: 'Salvar alterações' }).click();
+          await page.getByText(/^Salvo\./).waitFor();
+          await page.evaluate(() => {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+          });
+          await page.waitForTimeout(250);
+          const text = await page.locator('[class*="savebar"]').first().innerText();
+          audit.push(`[info/${viewport.name}] emp-digitada-salvo: barra = "${text.replace(/\s+/g, ' ')}"`);
+          await shot(page, 'emp-digitada-salvo', viewport, { overlay: true });
+          await auditPage(page, 'emp-digitada-salvo', viewport);
+          await page.getByText(/^Salvo\./).waitFor({ state: 'detached' });
         });
 
         // Estados salvos extras, por ultimo: a fixture e reiniciada a cada viewport, entao nada

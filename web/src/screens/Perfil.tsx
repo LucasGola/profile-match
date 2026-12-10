@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
 import { Segmented } from '../components/Segmented';
 import { Skeleton } from '../components/Skeleton';
@@ -69,9 +69,14 @@ function applicable(profile: Profile, key: keyof Weights): boolean {
   return profile.remote !== null;
 }
 
-function SaveBar({ state }: { state: ProfileState }) {
-  const { dirty, adjusted, savePhase, rescored, savedOnlyCompanies } = state;
-  if (!dirty && savePhase === 'idle') return null;
+/** A barra de salvar aparece com alteração pendente ou enquanto salva, mostra sucesso ou erro. */
+function saveBarVisible(state: ProfileState): boolean {
+  return state.dirty || state.savePhase !== 'idle';
+}
+
+function SaveBar({ state, typedCompany }: { state: ProfileState; typedCompany: boolean }) {
+  const { adjusted, savePhase, rescored, savedOnlyCompanies } = state;
+  if (!saveBarVisible(state)) return null;
   const saving = savePhase === 'saving';
   const success = savePhase === 'success';
   const error = savePhase === 'error';
@@ -79,12 +84,15 @@ function SaveBar({ state }: { state: ProfileState }) {
   let message = adjusted
     ? 'Ajustamos a escala dos pesos. Salve para aplicar.'
     : 'Você tem alterações não salvas.';
+  // Empresa digitada e não adicionada não entra no que for salvo: a barra avisa de qualquer ponto da página.
+  if (typedCompany) message += ' A empresa digitada ainda não foi adicionada e não será salva.';
   if (saving) message = 'Salvando';
   if (success && savedOnlyCompanies) {
     message = 'Salvo. A próxima coleta já usa a nova lista.';
   } else if (success) {
     message = `Salvo. ${String(rescored)} ${plural(rescored, 'vaga recalculada', 'vagas recalculadas')}.`;
   }
+  if (success && typedCompany) message += ' A empresa digitada ficou de fora porque não foi adicionada.';
 
   return (
     <div className={styles.savebar} role="status">
@@ -135,6 +143,8 @@ function LoadingCards() {
 export function Perfil({ state }: { state: ProfileState }) {
   const uid = useId();
   const { draft } = state;
+  // "Empresa digitada e ainda não adicionada": vem da seção de empresas, a barra de salvar também precisa saber.
+  const [typedCompany, setTypedCompany] = useState(false);
 
   const header = (
     <PageHeader
@@ -372,6 +382,8 @@ export function Perfil({ state }: { state: ProfileState }) {
         <GreenhouseCompanies
           companies={draft.greenhouseCompanies}
           saved={state.saved?.greenhouseCompanies ?? draft.greenhouseCompanies}
+          saveBarVisible={saveBarVisible(state)}
+          onPendingChange={setTypedCompany}
           onChange={(greenhouseCompanies) => {
             state.edit({ ...draft, greenhouseCompanies });
           }}
@@ -387,7 +399,7 @@ export function Perfil({ state }: { state: ProfileState }) {
         {content}
         <div className={styles.spacer} aria-hidden="true" />
       </div>
-      <SaveBar state={state} />
+      <SaveBar state={state} typedCompany={typedCompany} />
     </section>
   );
 }

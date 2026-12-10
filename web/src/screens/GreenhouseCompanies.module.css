@@ -282,6 +282,14 @@
   margin-top: 16px;
 }
 
+.pendingHint {
+  flex: 1 1 240px;
+  text-wrap: balance;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
 .notice {
   margin-top: 12px;
   font-size: 13px;

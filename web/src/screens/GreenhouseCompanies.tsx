@@ -13,6 +13,10 @@ type Props = {
   companies: GreenhouseCompany[];
   /** Lista salva: empresa que não está nela aparece marcada como "ainda não salva". */
   saved: GreenhouseCompany[];
+  /** A barra de salvar está na tela: é quando uma empresa digitada e não adicionada vai ficar de fora do que for salvo. */
+  saveBarVisible: boolean;
+  /** Avisa a página quando há texto nos campos de nova empresa que ainda não virou empresa (a barra de salvar também diz isso). */
+  onPendingChange: (pending: boolean) => void;
   onChange: (next: GreenhouseCompany[]) => void;
 };
 
@@ -129,7 +133,7 @@ function RowStatus({
   );
 }
 
-export function GreenhouseCompanies({ companies, saved, onChange }: Props) {
+export function GreenhouseCompanies({ companies, saved, saveBarVisible, onPendingChange, onChange }: Props) {
   const uid = useId();
   const titleId = `${uid}-title`;
   const addTitleId = `${uid}-add`;
@@ -137,6 +141,7 @@ export function GreenhouseCompanies({ companies, saved, onChange }: Props) {
   const tokenId = `${uid}-token`;
   const tokenHelpId = `${uid}-token-help`;
   const tokenHintId = `${uid}-token-hint`;
+  const pendingHintId = `${uid}-pending-hint`;
   const nameErrorId = `${uid}-name-error`;
   const tokenErrorId = `${uid}-token-error`;
 
@@ -181,6 +186,19 @@ export function GreenhouseCompanies({ companies, saved, onChange }: Props) {
   const count = companies.length;
   const hint = tokenError ? null : lowercaseHint(token);
   const isDefault = isDefaultList(companies);
+  // Texto nos campos que ainda não virou empresa: só vale avisar quando dá para salvar sem ela. Erro vermelho visível já diz que algo está errado.
+  const pendingTyped = name.trim() !== '' || token.trim() !== '';
+  const pendingHint = pendingTyped && saveBarVisible && !nameError && !tokenError;
+
+  // Na barra de salvar vale mesmo com erro vermelho nos campos: o texto continua sem entrar no que for salvo.
+  useEffect(() => {
+    onPendingChange(pendingTyped);
+  }, [pendingTyped, onPendingChange]);
+  useEffect(() => {
+    return () => {
+      onPendingChange(false);
+    };
+  }, [onPendingChange]);
 
   // O resultado só vale para empresa que está na lista SALVA: a coleta usa a lista salva, não o rascunho.
   const boardsReady = boardsState.status === 'ready';
@@ -441,9 +459,18 @@ export function GreenhouseCompanies({ companies, saved, onChange }: Props) {
             </p>
           )}
           <div className={styles.actions}>
-            <button type="submit" className={ui.btn}>
+            <button
+              type="submit"
+              className={ui.btn}
+              aria-describedby={pendingHint ? pendingHintId : undefined}
+            >
               Adicionar empresa
             </button>
+            {pendingHint && (
+              <p className={styles.pendingHint} id={pendingHintId}>
+                Você digitou uma empresa que ainda não foi adicionada, então ela não será salva. Clique em Adicionar empresa.
+              </p>
+            )}
           </div>
         </form>
       </div>
