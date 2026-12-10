@@ -1,10 +1,12 @@
 // Servidor HTTP fake que imita a API do PFMTH (GET /jobs, /jobs/:id, /stats, /sources, /profile, PUT /profile).
 // Usado para revisar o visual do frontend sem Postgres/Redis/API real.
 //
-//   node scripts/fixture-api.mjs                      (FIXTURE_PORT=3999, FIXTURE_MODE=ok)
+//   node scripts/fixture-api.mjs                      (FIXTURE_PORT=3999, FIXTURE_MODE=ok, FIXTURE_BOARDS=ok)
 //   import { startFixtureApi } from './fixture-api.mjs'
 //
 // Modos: ok | empty | error | slow (slow responde como ok depois de 8s).
+// Resultado da ultima coleta por empresa (GET /sources/greenhouse/boards): variantes proprias, separadas do modo,
+// com api.setBoards(variante): ok | erro | antiga | nunca | falha | pendente (ver BOARD_VARIANTS).
 // Dados deterministicos (sem Math.random), empresas ficticias.
 //
 // Fidelidade ao backend (src/scoring/scorer.ts, src/pipeline/rescore.ts, src/db/job-repository.ts):
@@ -22,6 +24,7 @@ const MODES = ['ok', 'empty', 'error', 'slow'];
 const SLOW_DELAY_MS = 8000;
 const HOUR_MS = 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 // ---------------------------------------------------------------------------
 // Perfil (defaults de matching copiados de src/scoring/scoring-config.ts)
@@ -68,6 +71,36 @@ const DEFAULT_GREENHOUSE_COMPANIES = [
   { name: 'Wellhub (Gympass)', boardToken: 'gympass' },
   { name: 'PagBank', boardToken: 'pagseguro' },
 ];
+
+// Resultado da ultima coleta por empresa (GET /sources/greenhouse/boards), com os numeros reais de 08/12/2026
+// (mockup web/design/mockup-empresas-greenhouse.html). checkedAt = hora da requisicao menos 12 minutos
+// (assim "ha poucos minutos" e deterministico). A API real ordena por boardToken e `jobCount` so existe em `ok`.
+const BOARD_RESULTS = {
+  c6bank: { status: 'ok', jobCount: 171 },
+  gympass: { status: 'ok', jobCount: 73 },
+  ifood: { status: 'not_found' },
+  mercadolivre: { status: 'not_found' },
+  nubank: { status: 'ok', jobCount: 0 },
+  pagseguro: { status: 'not_found' },
+  quintoandar: { status: 'ok', jobCount: 89 },
+  stone: { status: 'ok', jobCount: 152 },
+  totvs: { status: 'not_found' },
+  vtex: { status: 'ok', jobCount: 30 },
+};
+// ok: tudo certo | erro: VTEX falhou | antiga: Stone checada ha 3 dias | nunca: lista vazia (nunca coletado) |
+// falha: HTTP 500 | pendente: a resposta nunca chega a tempo (aguarda SLOW_DELAY_MS), para o estado "carregando".
+const BOARD_VARIANTS = ['ok', 'erro', 'antiga', 'nunca', 'falha', 'pendente'];
+
+function buildBoards(variant, now) {
+  if (variant === 'nunca') return [];
+  const checked = (agoMs) => new Date(now - agoMs).toISOString();
+  return Object.entries(BOARD_RESULTS).map(([boardToken, r]) => {
+    let board = { boardToken, status: r.status, jobCount: r.status === 'ok' ? r.jobCount : null, checkedAt: checked(12 * MINUTE_MS) };
+    if (variant === 'erro' && boardToken === 'vtex') board = { ...board, status: 'error', jobCount: null };
+    if (variant === 'antiga' && boardToken === 'stone') board = { ...board, checkedAt: checked(3 * DAY_MS + HOUR_MS) };
+    return board;
+  });
+}
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -579,6 +612,7 @@ export function startFixtureApi({ port = 3999 } = {}) {
   rescore(entries, profile, { includeUnscored: false });
   const sources = buildSources(now);
   let mode = 'ok';
+  let boardsVariant = 'ok';
   const timers = new Set();
 
   const send = (res, status, body) => {
@@ -637,6 +671,19 @@ export function startFixtureApi({ port = 3999 } = {}) {
 
     if (req.method === 'GET' && url.pathname === '/sources') {
       return send(res, 200, sources);
+    }
+
+    if (req.method === 'GET' && url.pathname === '/sources/greenhouse/boards') {
+      if (boardsVariant === 'falha') return send(res, 500, { error: 'erro interno simulado (fixture)' });
+      if (boardsVariant === 'pendente') {
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+          send(res, 200, buildBoards('ok', Date.now()));
+        }, SLOW_DELAY_MS);
+        timers.add(timer);
+        return undefined;
+      }
+      return send(res, 200, empty ? [] : buildBoards(boardsVariant, Date.now()));
     }
 
     if (req.method === 'GET' && url.pathname === '/profile') {
@@ -709,6 +756,12 @@ export function startFixtureApi({ port = 3999 } = {}) {
           }
           mode = next;
         },
+        setBoards(next) {
+          if (!BOARD_VARIANTS.includes(next)) {
+            throw new Error(`variante inválida: ${String(next)} (use ${BOARD_VARIANTS.join(' | ')})`);
+          }
+          boardsVariant = next;
+        },
         close() {
           for (const t of timers) clearTimeout(t);
           timers.clear();
@@ -730,6 +783,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const initialMode = process.env.FIXTURE_MODE ?? 'ok';
   const api = await startFixtureApi({ port });
   api.setMode(initialMode);
+  api.setBoards(process.env.FIXTURE_BOARDS ?? 'ok');
   console.log(`fixture API em http://localhost:${String(port)} (modo: ${initialMode})`);
   const stop = () => {
     void api.close().then(() => process.exit(0));

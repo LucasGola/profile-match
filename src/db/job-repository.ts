@@ -1,5 +1,6 @@
 import { computeDedupeHash } from '../pipeline/dedupe.js';
 import type { ScoredJob } from '../scoring/scorer.js';
+import type { BoardResult } from '../sources/job-source.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { prisma } from './client.js';
 
@@ -31,6 +32,31 @@ export async function recordSourceRun(sourceId: string, run: SourceRun): Promise
       lastRunDurationMs: run.durationMs,
     },
   });
+}
+
+/**
+ * Grava o resultado da última coleta de cada board do Greenhouse.
+ * Um registro por `boardToken`: cria na primeira vez e sobrescreve nas seguintes.
+ */
+export async function recordBoardResults(
+  results: BoardResult[],
+  checkedAt: Date = new Date(),
+): Promise<void> {
+  if (results.length === 0) return;
+  await prisma.$transaction(
+    results.map(({ boardToken, status, jobCount }) =>
+      prisma.greenhouseBoard.upsert({
+        where: { boardToken },
+        create: { boardToken, status, jobCount, checkedAt },
+        update: { status, jobCount, checkedAt },
+      }),
+    ),
+  );
+}
+
+/** Lista o status da última coleta de cada board do Greenhouse, ordenado por boardToken. */
+export async function listGreenhouseBoards() {
+  return prisma.greenhouseBoard.findMany({ orderBy: { boardToken: 'asc' } });
 }
 
 export interface SaveJobsResult {

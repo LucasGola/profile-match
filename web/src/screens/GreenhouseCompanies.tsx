@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { DEFAULT_GREENHOUSE_COMPANIES } from '../lib/constants';
-import { plural } from '../lib/format';
+import { joinPt, plural, relativeTime } from '../lib/format';
+import { useMediaQuery, useNow } from '../lib/hooks';
+import { useGreenhouseBoards } from '../lib/useGreenhouseBoards';
 import ui from '../styles/ui.module.css';
-import type { GreenhouseCompany } from '../types';
+import type { GreenhouseBoard, GreenhouseCompany } from '../types';
 import styles from './GreenhouseCompanies.module.css';
 import profileStyles from './Perfil.module.css';
 
@@ -67,6 +69,66 @@ function lowercaseHint(raw: string): string | null {
   return `Vamos salvar como ${q(text.toLowerCase())}: o token fica em minúsculas.`;
 }
 
+/** Texto do resumo acima da lista, a partir das linhas que já têm resultado e de quantas ainda não têm. */
+function summarize(rows: GreenhouseBoard[], fresh: number, time: string): string {
+  const freshPart = `${String(fresh)} ${plural(fresh, 'nova entra', 'novas entram')} na próxima coleta`;
+  if (rows.length === 0) return `${freshPart.charAt(0).toUpperCase()}${freshPart.slice(1)}.`;
+  const withJobs = rows.filter((r) => r.status === 'ok' && (r.jobCount ?? 0) > 0).length;
+  const zero = rows.filter((r) => r.status === 'ok' && (r.jobCount ?? 0) === 0).length;
+  const notFound = rows.filter((r) => r.status === 'not_found').length;
+  const failed = rows.filter((r) => r.status === 'error').length;
+  const parts: string[] = [];
+  if (withJobs) parts.push(`${String(withJobs)} com vagas`);
+  if (zero) parts.push(`${String(zero)} sem vagas abertas`);
+  if (notFound) parts.push(`${String(notFound)} sem página de vagas no Greenhouse`);
+  if (failed) parts.push(`${String(failed)} ${plural(failed, 'falhou', 'falharam')}`);
+  if (fresh) parts.push(freshPart);
+  return `Última coleta, ${time}: ${joinPt(parts)}. Os números são as vagas do quadro da empresa, antes do filtro de nota da tela Vagas.`;
+}
+
+/** Resultado da última coleta de uma empresa. Sem registro: a empresa ainda não foi coletada. */
+function RowStatus({
+  board,
+  summaryTime,
+  now,
+  narrow,
+}: {
+  board: GreenhouseBoard | null;
+  summaryTime: string;
+  now: number;
+  narrow: boolean;
+}) {
+  let label;
+  let time = null;
+  if (!board) {
+    label = <span className={`${styles.st} ${styles.stPending}`}>Entra na próxima coleta</span>;
+  } else {
+    if (board.status === 'not_found') {
+      label = <span className={`${styles.st} ${styles.stNotFound}`}>Sem página de vagas no Greenhouse</span>;
+    } else if (board.status === 'error') {
+      label = <span className={`${styles.st} ${styles.stError}`}>Falhou na última coleta</span>;
+    } else if ((board.jobCount ?? 0) === 0) {
+      label = <span className={`${styles.st} ${styles.stZero}`}>0 vagas</span>;
+    } else {
+      const n = board.jobCount ?? 0;
+      label = (
+        <span className={`${styles.st} ${styles.stOk}`}>
+          {n} {plural(n, 'vaga', 'vagas')}
+        </span>
+      );
+    }
+    // A hora só aparece na linha que foi checada em outro momento que o resto (o resumo já diz a da maioria).
+    const rowTime = relativeTime(board.checkedAt, now);
+    if (rowTime !== summaryTime) time = <span className={styles.stime}>· {rowTime}</span>;
+  }
+  return (
+    <span className={narrow ? styles.statusNarrow : styles.statusWide}>
+      {label}
+      {time}
+    </span>
+  );
+}
+
 export function GreenhouseCompanies({ companies, saved, onChange }: Props) {
   const uid = useId();
   const titleId = `${uid}-title`;
@@ -92,6 +154,10 @@ export function GreenhouseCompanies({ companies, saved, onChange }: Props) {
   const restoreRef = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<FocusTarget | null>(null);
 
+  const now = useNow();
+  const narrow = useMediaQuery('(max-width: 1023px)');
+  const boardsState = useGreenhouseBoards();
+
   // Depois de remover ou restaurar, o botão clicado some ou fica desabilitado: o foco vai para um vizinho.
   useEffect(() => {
     const target = pendingFocus.current;
@@ -115,6 +181,20 @@ export function GreenhouseCompanies({ companies, saved, onChange }: Props) {
   const count = companies.length;
   const hint = tokenError ? null : lowercaseHint(token);
   const isDefault = isDefaultList(companies);
+
+  // O resultado só vale para empresa que está na lista SALVA: a coleta usa a lista salva, não o rascunho.
+  const boardsReady = boardsState.status === 'ready';
+  const byToken = new Map<string, GreenhouseBoard>();
+  if (boardsState.status === 'ready') for (const b of boardsState.boards) byToken.set(b.boardToken, b);
+  const boardFor = (tokenOf: string): GreenhouseBoard | null =>
+    boardsReady && savedTokens.has(tokenOf) ? (byToken.get(tokenOf) ?? null) : null;
+  const rows = companies.map((c) => ({ company: c, board: boardFor(c.boardToken) }));
+  const collected = rows.flatMap((r) => (r.board ? [r.board] : []));
+  const latest = collected.reduce((m, b) => Math.max(m, new Date(b.checkedAt).getTime()), 0);
+  const summaryTime = collected.length > 0 ? relativeTime(new Date(latest).toISOString(), now) : '';
+  const neverCollected = boardsState.status === 'ready' && boardsState.boards.length === 0;
+  const hasNotFound = collected.some((b) => b.status === 'not_found');
+  const hasError = collected.some((b) => b.status === 'error');
 
   const remove = (index: number) => {
     const neighbor = companies[index + 1] ?? companies[index - 1];
@@ -201,13 +281,34 @@ export function GreenhouseCompanies({ companies, saved, onChange }: Props) {
               Restaurar lista padrão
             </button>
           </div>
+          {boardsState.status === 'loading' && (
+            <p className={styles.statSummary} role="status">
+              Carregando o resultado da última coleta...
+            </p>
+          )}
+          {boardsState.status === 'error' && (
+            <p className={styles.statSummary} role="status">
+              Não foi possível carregar o resultado da última coleta. A lista continua funcionando
+              normalmente.
+            </p>
+          )}
+          {boardsReady && (
+            <p className={styles.statSummary}>
+              {neverCollected
+                ? 'O Greenhouse ainda não foi coletado. O resultado de cada empresa aparece aqui depois da próxima coleta.'
+                : summarize(collected, count - collected.length, summaryTime)}
+            </p>
+          )}
           <ul
             ref={listRef}
             className={`${ui.card} ${styles.list}`}
             aria-label="Empresas pesquisadas no Greenhouse"
           >
-            {companies.map((c, i) => {
+            {rows.map(({ company: c, board }, i) => {
               const isNew = !savedTokens.has(c.boardToken);
+              const status = boardsReady ? (
+                <RowStatus board={board} summaryTime={summaryTime} now={now} narrow={narrow} />
+              ) : null;
               return (
                 <li key={c.boardToken} className={`${styles.row} ${isNew ? styles.rowNew : ''}`}>
                   <span className={styles.info}>
@@ -216,7 +317,9 @@ export function GreenhouseCompanies({ companies, saved, onChange }: Props) {
                       Token: {c.boardToken}
                       {isNew && <span className={styles.newMark}>Adicionada, ainda não salva</span>}
                     </span>
+                    {narrow && status}
                   </span>
+                  {!narrow && status}
                   <button
                     type="button"
                     className={styles.remove}
@@ -238,6 +341,19 @@ export function GreenhouseCompanies({ companies, saved, onChange }: Props) {
         Depois de salvar, a próxima coleta (a cada 30 minutos) já usa esta lista. Remover uma empresa
         não apaga as vagas que já foram coletadas dela: elas continuam em Vagas.
       </p>
+      {boardsReady && hasNotFound && (
+        <p className={styles.note}>
+          Sem página de vagas no Greenhouse quer dizer que o Greenhouse não tem uma página de vagas
+          com esse token. A empresa provavelmente usa outro sistema, como o Gupy, ou o token está
+          errado. Ela pode ficar na lista, só não traz vagas.
+        </p>
+      )}
+      {boardsReady && hasError && (
+        <p className={styles.note}>
+          Falhou na última coleta quer dizer que o Greenhouse não respondeu ou deu erro nessa
+          empresa. A próxima coleta tenta de novo.
+        </p>
+      )}
 
       <div className={styles.addForm}>
         <h3 className={styles.addTitle} id={addTitleId}>

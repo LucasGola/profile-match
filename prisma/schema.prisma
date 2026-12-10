@@ -36,6 +36,30 @@ model Source {
   @@map("sources")
 }
 
+/// Resultado da última tentativa de coleta de um board do Greenhouse.
+enum GreenhouseBoardStatus {
+  /// O board respondeu (mesmo que com zero vagas).
+  ok
+  /// A empresa não tem página de vagas no Greenhouse (HTTP 404).
+  not_found
+  /// Falha de rede, timeout, resposta inválida ou outro erro HTTP.
+  error
+}
+
+/// Status da última coleta de cada board do Greenhouse (uma linha por boardToken,
+/// sobrescrita a cada coleta). Linhas de empresas removidas do perfil podem permanecer.
+model GreenhouseBoard {
+  /// Token do board na URL do Greenhouse (ex.: "vtex").
+  boardToken String                @id
+  status     GreenhouseBoardStatus
+  /// Vagas do board antes do filtro de nota; null quando o status não é `ok`.
+  jobCount   Int?
+  /// Quando a última tentativa de coleta aconteceu.
+  checkedAt  DateTime
+
+  @@map("greenhouse_boards")
+}
+
 /// Vaga coletada e normalizada.
 model Job {
   id          String  @id @default(cuid())

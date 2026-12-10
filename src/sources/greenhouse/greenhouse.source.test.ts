@@ -81,6 +81,129 @@ describe('GreenhouseSource.fetch (isolamento por board)', () => {
   });
 });
 
+describe('GreenhouseSource.fetchReport (status por board)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const validJob = (token: string, n: number) => ({
+    title: 'Dev',
+    absolute_url: `https://job-boards.greenhouse.io/${token}/jobs/${String(n)}`,
+  });
+
+  function mockResponses(byToken: Record<string, () => Promise<Response>>) {
+    return vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = typeof input === 'string' ? input : '';
+      const token = /boards\/([^/]+)\/jobs/.exec(url)?.[1] ?? '';
+      const respond = byToken[token];
+      return respond ? respond() : Promise.resolve(new Response('?', { status: 500 }));
+    });
+  }
+
+  const json = (payload: unknown, status = 200) =>
+    Promise.resolve(new Response(JSON.stringify(payload), { status }));
+
+  it('200 com N vagas: ok e jobCount igual à contagem bruta (mesmo com vagas inválidas)', async () => {
+    mockResponses({
+      acme: () => json({ jobs: [validJob('acme', 1), validJob('acme', 2), { title: 'Sem URL' }] }),
+    });
+    const source = new GreenhouseSource({ companies: [{ name: 'Acme', boardToken: 'acme' }] });
+
+    const { jobs, boards } = await source.fetchReport();
+
+    expect(jobs).toHaveLength(2);
+    expect(boards).toEqual([{ boardToken: 'acme', status: 'ok', jobCount: 3 }]);
+  });
+
+  it('200 com 0 vagas: ok e jobCount 0', async () => {
+    mockResponses({ nubank: () => json({ jobs: [] }) });
+    const source = new GreenhouseSource({ companies: [{ name: 'Nubank', boardToken: 'nubank' }] });
+
+    const { jobs, boards } = await source.fetchReport();
+
+    expect(jobs).toEqual([]);
+    expect(boards).toEqual([{ boardToken: 'nubank', status: 'ok', jobCount: 0 }]);
+  });
+
+  it('404: not_found com jobCount null', async () => {
+    mockResponses({ ifood: () => Promise.resolve(new Response('not found', { status: 404 })) });
+    const source = new GreenhouseSource({ companies: [{ name: 'iFood', boardToken: 'ifood' }] });
+
+    const { jobs, boards } = await source.fetchReport();
+
+    expect(jobs).toEqual([]);
+    expect(boards).toEqual([{ boardToken: 'ifood', status: 'not_found', jobCount: null }]);
+  });
+
+  it('500: error com jobCount null', async () => {
+    mockResponses({ acme: () => Promise.resolve(new Response('boom', { status: 500 })) });
+    const source = new GreenhouseSource({ companies: [{ name: 'Acme', boardToken: 'acme' }] });
+
+    const { boards } = await source.fetchReport();
+
+    expect(boards).toEqual([{ boardToken: 'acme', status: 'error', jobCount: null }]);
+  });
+
+  it('timeout ou erro de rede: error', async () => {
+    mockResponses({
+      lento: () => Promise.reject(new DOMException('timeout', 'TimeoutError')),
+      rede: () => Promise.reject(new TypeError('fetch failed')),
+    });
+    const source = new GreenhouseSource({
+      companies: [
+        { name: 'Lento', boardToken: 'lento' },
+        { name: 'Rede', boardToken: 'rede' },
+      ],
+    });
+
+    const { boards } = await source.fetchReport();
+
+    expect(boards).toEqual([
+      { boardToken: 'lento', status: 'error', jobCount: null },
+      { boardToken: 'rede', status: 'error', jobCount: null },
+    ]);
+  });
+
+  it('JSON inválido: error', async () => {
+    mockResponses({ acme: () => Promise.resolve(new Response('<html>', { status: 200 })) });
+    const source = new GreenhouseSource({ companies: [{ name: 'Acme', boardToken: 'acme' }] });
+
+    const { boards } = await source.fetchReport();
+
+    expect(boards).toEqual([{ boardToken: 'acme', status: 'error', jobCount: null }]);
+  });
+
+  it('boards mistos na mesma coleta: cada um com o seu status, vagas só dos ok', async () => {
+    mockResponses({
+      a: () => json({ jobs: [validJob('a', 1), validJob('a', 2)] }),
+      b: () => Promise.resolve(new Response('', { status: 404 })),
+      c: () => Promise.resolve(new Response('', { status: 503 })),
+      d: () => json({ jobs: [] }),
+    });
+    const source = new GreenhouseSource({
+      companies: ['a', 'b', 'c', 'd'].map((token) => ({ name: token, boardToken: token })),
+    });
+
+    const { jobs, boards } = await source.fetchReport();
+
+    expect(jobs).toHaveLength(2);
+    expect(boards).toEqual([
+      { boardToken: 'a', status: 'ok', jobCount: 2 },
+      { boardToken: 'b', status: 'not_found', jobCount: null },
+      { boardToken: 'c', status: 'error', jobCount: null },
+      { boardToken: 'd', status: 'ok', jobCount: 0 },
+    ]);
+  });
+
+  it('lista vazia: { jobs: [], boards: [] } sem chamar a API', async () => {
+    const fetchMock = mockResponses({});
+    const source = new GreenhouseSource({ companies: [] });
+
+    expect(await source.fetchReport()).toEqual({ jobs: [], boards: [] });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe('GreenhouseSource.fetch (lista de empresas)', () => {
   afterEach(() => {
     vi.restoreAllMocks();

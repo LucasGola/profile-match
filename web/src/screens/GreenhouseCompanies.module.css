@@ -66,6 +66,69 @@
   font-weight: 500;
 }
 
+.statusWide {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px 8px;
+  width: 300px;
+}
+
+.statusNarrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 6px;
+}
+
+.st {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.stOk {
+  padding: 0;
+  color: var(--text);
+}
+
+.stZero,
+.stNotFound {
+  background: var(--gray-soft);
+  color: var(--muted);
+}
+
+.stPending {
+  padding: 0;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.stError {
+  padding: 0;
+  color: var(--red);
+}
+
+.stime {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.statSummary {
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 .remove {
   flex: none;
   min-width: 64px;
@@ -90,6 +153,10 @@
   margin-top: 10px;
   font-size: 13px;
   color: var(--muted);
+}
+
+.note + .note {
+  margin-top: 6px;
 }
 
 /* Estado vazio dentro do card da seção (3.12 só descreve o card solto). */
@@ -230,6 +297,24 @@
 
   .info {
     padding: 8px 0;
+  }
+
+  /* A pílula comprida ("Sem página de vagas no Greenhouse") pode quebrar de linha em vez de alargar o cartão. */
+  .st {
+    height: auto;
+    min-height: 26px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    border-radius: 13px;
+    white-space: normal;
+  }
+
+  .stOk,
+  .stPending,
+  .stError {
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
   }
 
   .remove {

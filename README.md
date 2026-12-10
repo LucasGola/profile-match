@@ -74,7 +74,9 @@ O matching é 100% configurável pelo `profile.json` (veja `profile.example.json
   empresas de tecnologia do Brasil, algumas sem board (404), que a coleta
   ignora. Lista vazia desliga o Greenhouse. É lida a cada coleta (vale na
   próxima, sem reiniciar o worker) e não altera o score: salvar só isso não
-  re-pontua as vagas.
+  re-pontua as vagas. O resultado da última coleta de cada board (vagas
+  encontradas, "sem página de vagas" ou erro, com a data) fica gravado e aparece
+  na tela Perfil; a API expõe o mesmo em `GET /sources/greenhouse/boards`.
 - **`weights`** — o peso de cada critério no score (default `stack:5`,
   `seniority:2`, `remote:2`, `keywords:1`).
 - **`matching`** — `fuzzyThreshold` (tolerância do fuzzy, 0–1),

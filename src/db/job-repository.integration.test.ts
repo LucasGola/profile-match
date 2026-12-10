@@ -130,6 +130,63 @@ describe('persistência de vagas (integração)', () => {
   });
 });
 
+describe('recordBoardResults / listGreenhouseBoards (integração)', () => {
+  beforeAll(async () => {
+    await db.prisma.greenhouseBoard.deleteMany();
+  });
+
+  it('cria o status do board e sobrescreve na coleta seguinte (um registro por token)', async () => {
+    const first = new Date('2026-12-10T10:00:00.000Z');
+    await repo.recordBoardResults(
+      [{ boardToken: 'ifood', status: 'not_found', jobCount: null }],
+      first,
+    );
+
+    const created = await db.prisma.greenhouseBoard.findUniqueOrThrow({
+      where: { boardToken: 'ifood' },
+    });
+    expect(created).toMatchObject({ status: 'not_found', jobCount: null });
+    expect(created.checkedAt).toEqual(first);
+
+    const second = new Date('2026-12-11T10:00:00.000Z');
+    await repo.recordBoardResults([{ boardToken: 'ifood', status: 'ok', jobCount: 7 }], second);
+
+    expect(await db.prisma.greenhouseBoard.count({ where: { boardToken: 'ifood' } })).toBe(1);
+    const updated = await db.prisma.greenhouseBoard.findUniqueOrThrow({
+      where: { boardToken: 'ifood' },
+    });
+    expect(updated).toMatchObject({ status: 'ok', jobCount: 7 });
+    expect(updated.checkedAt).toEqual(second);
+  });
+
+  it('grava vários boards de uma vez e lista ordenado por boardToken', async () => {
+    await repo.recordBoardResults([
+      { boardToken: 'vtex', status: 'ok', jobCount: 12 },
+      { boardToken: 'nubank', status: 'error', jobCount: null },
+      { boardToken: 'creditas', status: 'ok', jobCount: 0 },
+    ]);
+
+    const boards = await repo.listGreenhouseBoards();
+
+    expect(boards.map((board) => board.boardToken)).toEqual([
+      'creditas',
+      'ifood',
+      'nubank',
+      'vtex',
+    ]);
+    expect(boards.find((board) => board.boardToken === 'creditas')).toMatchObject({
+      status: 'ok',
+      jobCount: 0,
+    });
+  });
+
+  it('lista vazia não grava nada', async () => {
+    const before = await db.prisma.greenhouseBoard.count();
+    await repo.recordBoardResults([]);
+    expect(await db.prisma.greenhouseBoard.count()).toBe(before);
+  });
+});
+
 describe('findJobs / findJobById (integração)', () => {
   const scored = (over: Partial<ScoredJob> & Pick<ScoredJob, 'url' | 'score'>): ScoredJob => ({
     title: 'Job',

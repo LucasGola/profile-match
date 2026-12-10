@@ -1,6 +1,6 @@
 import { logger } from '../../logger.js';
 import { normalizedJobSchema, type NormalizedJob } from '../../pipeline/job.schema.js';
-import type { JobSource } from '../job-source.js';
+import type { BoardResult, JobSource } from '../job-source.js';
 import { loadProfile } from '../../scoring/profile.js';
 import type { GreenhouseCompany } from './companies.js';
 
@@ -16,6 +16,17 @@ interface GreenhouseJob {
 
 interface GreenhouseResponse {
   jobs?: GreenhouseJob[];
+}
+
+/** Resposta HTTP não-2xx de um board; o `status` distingue 404 (sem board) de outras falhas. */
+class GreenhouseBoardError extends Error {
+  constructor(
+    readonly boardToken: string,
+    readonly status: number,
+  ) {
+    super(`board ${boardToken} respondeu ${String(status)}`);
+    this.name = 'GreenhouseBoardError';
+  }
 }
 
 /**
@@ -51,22 +62,39 @@ export class GreenhouseSource implements JobSource {
   }
 
   async fetch(): Promise<NormalizedJob[]> {
+    return (await this.fetchReport()).jobs;
+  }
+
+  /**
+   * Busca as vagas e devolve também o resultado de cada board: `ok` (com a
+   * contagem bruta de vagas, antes da normalização), `not_found` (HTTP 404) ou
+   * `error` (qualquer outra falha).
+   */
+  async fetchReport(): Promise<{ jobs: NormalizedJob[]; boards: BoardResult[] }> {
     const companies = this.getCompanies();
     if (companies.length === 0) {
       logger.info(
         { source: this.slug },
         'nenhuma empresa do Greenhouse configurada; nada a coletar',
       );
-      return [];
+      return { jobs: [], boards: [] };
     }
 
-    const all: NormalizedJob[] = [];
+    const jobs: NormalizedJob[] = [];
+    const boards: BoardResult[] = [];
 
     for (const company of companies) {
       try {
-        const jobs = await this.fetchBoard(company);
-        all.push(...this.normalize(jobs, company));
+        const raw = await this.fetchBoard(company);
+        jobs.push(...this.normalize(raw, company));
+        boards.push({ boardToken: company.boardToken, status: 'ok', jobCount: raw.length });
       } catch (err) {
+        const notFound = err instanceof GreenhouseBoardError && err.status === 404;
+        boards.push({
+          boardToken: company.boardToken,
+          status: notFound ? 'not_found' : 'error',
+          jobCount: null,
+        });
         logger.warn(
           { source: this.slug, company: company.boardToken, err },
           'board do Greenhouse indisponível; ignorando',
@@ -74,7 +102,7 @@ export class GreenhouseSource implements JobSource {
       }
     }
 
-    return all;
+    return { jobs, boards };
   }
 
   private async fetchBoard(company: GreenhouseCompany): Promise<GreenhouseJob[]> {
@@ -85,7 +113,7 @@ export class GreenhouseSource implements JobSource {
     });
 
     if (!response.ok) {
-      throw new Error(`board ${company.boardToken} respondeu ${String(response.status)}`);
+      throw new GreenhouseBoardError(company.boardToken, response.status);
     }
 
     const body = (await response.json()) as GreenhouseResponse;
