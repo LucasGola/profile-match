@@ -49,7 +49,7 @@ function Content({ job, profile, now, onEditProfile }: Pick<Props, 'job' | 'prof
       <h2 className={styles.title}>{job.title}</h2>
       <p className={styles.meta}>
         {job.company} · {job.location ?? 'Local não informado'} ·{' '}
-        <time dateTime={job.firstSeenAt}>{relativeTime(job.firstSeenAt, now)}</time>
+        <time dateTime={job.firstSeenAt} className={styles.metaTime}>{relativeTime(job.firstSeenAt, now)}</time>
       </p>
 
       <div className={styles.verdict}>

@@ -222,6 +222,19 @@ e `npm run dev` em `web/` seguem funcionando (frontend em http://localhost:5173)
 - **PostgreSQL + Prisma.** Integridade no banco (constraint única de dedup, enum
   de status) e migrations versionadas — o histórico de migrations conta a
   evolução do modelo.
+- **Identidade da vaga = empresa + título normalizado (sem a URL).** A mesma
+  vaga chegava em várias cópias: a URL com e sem `utm`, slugs de repost no WWR
+  (`...-1` e `...-1-1`) e uma publicação por país no título ("Engineer
+  (Mexico)", "Engineer (Brazil)"). O hash agora ignora acentos, caixa e
+  pontuação, e um país entre parênteses no fim do título vira a localização da
+  vaga. Cópias com o mesmo hash viram uma linha, com as localizações somadas
+  (ex.: as várias cidades de uma vaga do Greenhouse). Trade-off: duas vagas
+  realmente diferentes, com o mesmo título na mesma empresa, viram uma só, e a
+  vaga vista no Remotive e no WWR passa a contar para a fonte que a viu
+  primeiro. Para um banco que já tem dados, rode uma vez
+  `npm run db:merge-duplicates` (`-- --dry-run` mostra o que seria feito sem
+  gravar): ele funde as cópias, preserva o `notifiedAt` e migra todas as linhas
+  para o novo hash; sem isso, a próxima coleta reinseriria e renotificaria tudo.
 - **`score-on-insert`.** A vaga é pontuada ao ser inserida; a re-coleta só
   atualiza `lastSeenAt` e não re-pontua, o que evita recalcular centenas de
   vagas a cada ciclo. Salvar o perfil (`PUT /profile`) re-pontua todas as vagas

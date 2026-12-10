@@ -84,6 +84,35 @@ describe('processCollectionJob', () => {
     expect(mockNotifyNewJobs).toHaveBeenCalledOnce();
   });
 
+  it('tira o país do fim do título e o grava como localização antes de pontuar e salvar', async () => {
+    const jobs: NormalizedJob[] = [
+      {
+        title: 'Senior Software Engineer (Mexico)',
+        company: 'Sezzle',
+        url: 'https://x.com/1',
+        location: 'Anywhere in the World',
+        description: null,
+      },
+      {
+        title: 'Backend Engineer (Ruby)',
+        company: 'GitLab',
+        url: 'https://x.com/2',
+        location: null,
+        description: null,
+      },
+    ];
+    const fetchMock = vi.fn<() => Promise<NormalizedJob[]>>().mockResolvedValue(jobs);
+    mockGetSourceBySlug.mockReturnValue({ slug: 'wwr', name: 'WWR', fetch: fetchMock });
+    mockUpsertSource.mockResolvedValue('source-id');
+    mockSaveJobs.mockResolvedValue({ inserted: 2, updated: 0 });
+
+    await processCollectionJob(makeJob('wwr'));
+
+    const [, savedJobs] = mockSaveJobs.mock.calls[0] ?? [];
+    expect(savedJobs?.[0]).toMatchObject({ title: 'Senior Software Engineer', location: 'Mexico' });
+    expect(savedJobs?.[1]).toMatchObject({ title: 'Backend Engineer (Ruby)', location: null });
+  });
+
   it('registra a falha (status error) e propaga o erro quando a coleta falha', async () => {
     const fetchMock = vi
       .fn<() => Promise<NormalizedJob[]>>()

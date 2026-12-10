@@ -109,6 +109,83 @@ describe('persistência de vagas (integração)', () => {
     expect(afterSecond.lastSeenAt.getTime()).toBeGreaterThan(afterFirst.lastSeenAt.getTime());
   });
 
+  it('a mesma vaga com urls diferentes vira uma linha só (identidade é empresa + título)', async () => {
+    await db.prisma.job.deleteMany();
+    const sourceId = await repo.upsertSource('remotive', 'Remotive');
+    const job = (url: string): ScoredJob => ({
+      title: 'Consumer Engineering Lead',
+      company: 'Acme',
+      url,
+      location: null,
+      description: null,
+      score: 50,
+      scoreBreakdown: [],
+    });
+
+    // Duas urls no mesmo lote: uma linha, com a url da primeira.
+    const first = await repo.saveJobs(sourceId, [
+      job('https://wwr/acme'),
+      job('https://wwr/acme?utm_source=rss'),
+    ]);
+    expect(first).toEqual({ inserted: 1, updated: 0 });
+
+    // Outra coleta traz uma terceira url: nada novo, a linha original fica como estava.
+    const second = await repo.saveJobs(sourceId, [job('https://wwr/acme-1')]);
+    expect(second).toEqual({ inserted: 0, updated: 1 });
+
+    const rows = await db.prisma.job.findMany();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.url).toBe('https://wwr/acme');
+  });
+
+  it('soma as localizações da mesma vaga, no lote e nas coletas seguintes', async () => {
+    await db.prisma.job.deleteMany();
+    const sourceId = await repo.upsertSource('remotive', 'Remotive');
+    const job = (url: string, location: string | null): ScoredJob => ({
+      title: 'Privacy Manager',
+      company: 'Wellhub',
+      url,
+      location,
+      description: null,
+      score: 60,
+      scoreBreakdown: [],
+    });
+
+    // No lote: localizações distintas se juntam (sem repetir, ignorando caixa).
+    await repo.saveJobs(sourceId, [
+      job('https://gh/1', 'Spain (Madrid - Hybrid)'),
+      job('https://gh/2', 'Portugal (Lisbon - Hybrid)'),
+      job('https://gh/3', 'spain (madrid - hybrid)'),
+    ]);
+    const created = await db.prisma.job.findFirstOrThrow();
+    expect(created.location).toBe('Spain (Madrid - Hybrid); Portugal (Lisbon - Hybrid)');
+    await db.prisma.job.update({
+      where: { id: created.id },
+      data: { notifiedAt: new Date('2026-01-01T00:00:00Z') },
+    });
+
+    // Coleta seguinte: uma localização nova entra na linha existente.
+    const result = await repo.saveJobs(sourceId, [
+      job('https://gh/4', 'Italy (Milan - Hybrid)'),
+      job('https://gh/5', null),
+    ]);
+    expect(result).toEqual({ inserted: 0, updated: 1 });
+    const merged = await db.prisma.job.findFirstOrThrow();
+    expect(merged.location).toBe(
+      'Spain (Madrid - Hybrid); Portugal (Lisbon - Hybrid); Italy (Milan - Hybrid)',
+    );
+    // Url, firstSeenAt e notifiedAt da linha existente não mudam.
+    expect(merged.url).toBe('https://gh/1');
+    expect(merged.firstSeenAt.getTime()).toBe(created.firstSeenAt.getTime());
+    expect(merged.notifiedAt?.toISOString()).toBe('2026-01-01T00:00:00.000Z');
+
+    // Rever uma localização já registrada não altera a linha (só o lastSeenAt).
+    await repo.saveJobs(sourceId, [job('https://gh/6', 'italy (milan - hybrid)')]);
+    const again = await db.prisma.job.findFirstOrThrow();
+    expect(again.location).toBe(merged.location);
+    expect(await db.prisma.job.count()).toBe(1);
+  });
+
   it('upsertSource é idempotente (mesmo slug retorna o mesmo id)', async () => {
     const first = await repo.upsertSource('remotive', 'Remotive');
     const second = await repo.upsertSource('remotive', 'Remotive Renomeada');
@@ -243,7 +320,7 @@ describe('findJobs / findJobById (integração)', () => {
 
 describe('findJobsToNotify / markNotified (integração)', () => {
   const scored = (url: string, score: number): ScoredJob => ({
-    title: 'Job',
+    title: `Job ${url}`,
     company: 'Co',
     url,
     location: null,
@@ -304,7 +381,7 @@ describe('rescoreAllJobs (integração)', () => {
 
 describe('getStats (integração)', () => {
   const scored = (url: string, score: number): ScoredJob => ({
-    title: 'Job',
+    title: `Job ${url}`,
     company: 'Co',
     url,
     location: null,
@@ -336,5 +413,132 @@ describe('getStats (integração)', () => {
     expect(buckets['40-59']).toBe(1);
 
     expect(stats.byDay.length).toBeGreaterThan(0);
+  });
+});
+
+describe('mergeDuplicateJobs (integração)', () => {
+  let merge: typeof import('./merge-duplicates.js');
+  let sourceId: string;
+  const hashOld = (n: number) => `hash-antigo-${n}`;
+
+  beforeAll(async () => {
+    merge = await import('./merge-duplicates.js');
+    sourceId = await repo.upsertSource('remotive', 'Remotive');
+  });
+
+  async function seed(): Promise<void> {
+    await db.prisma.job.deleteMany();
+    const row = (
+      n: number,
+      over: { title: string; location?: string | null; firstSeenAt: string; notifiedAt?: string },
+    ) => ({
+      title: over.title,
+      company: 'Sezzle',
+      url: `https://wwr/${n}`,
+      location: over.location === undefined ? 'Anywhere in the World' : over.location,
+      description: n === 2 ? 'descrição do segundo' : null,
+      dedupeHash: hashOld(n),
+      firstSeenAt: new Date(over.firstSeenAt),
+      lastSeenAt: new Date(over.firstSeenAt),
+      notifiedAt: over.notifiedAt ? new Date(over.notifiedAt) : null,
+      sourceId,
+      score: 70,
+    });
+    await db.prisma.job.createMany({
+      data: [
+        row(1, { title: 'Senior Software Engineer (Mexico)', firstSeenAt: '2026-01-01T00:00:00Z' }),
+        row(2, {
+          title: 'Senior Software Engineer (Brazil)',
+          firstSeenAt: '2026-01-02T00:00:00Z',
+          notifiedAt: '2026-01-03T00:00:00Z',
+        }),
+        row(3, { title: 'Senior Software Engineer (Chile)', firstSeenAt: '2026-01-04T00:00:00Z' }),
+        row(4, { title: 'SRE', location: null, firstSeenAt: '2026-01-05T00:00:00Z' }),
+      ],
+    });
+  }
+
+  it('--dry-run resume sem gravar nada', async () => {
+    await seed();
+    const summary = await merge.mergeDuplicateJobs({ dryRun: true });
+    expect(summary).toMatchObject({ totalRows: 4, groups: 2, deleted: 2, updated: 2 });
+    expect(await db.prisma.job.count()).toBe(4);
+    expect(
+      await db.prisma.job.count({ where: { dedupeHash: { startsWith: 'hash-antigo' } } }),
+    ).toBe(4);
+  });
+
+  it('funde as cópias, migra todas as linhas para o novo hash e preserva o notifiedAt', async () => {
+    await seed();
+    const summary = await merge.mergeDuplicateJobs();
+    expect(summary).toMatchObject({ totalRows: 4, groups: 2, deleted: 2, updated: 2 });
+    expect(summary.biggestGroups).toEqual([
+      { company: 'Sezzle', title: 'Senior Software Engineer', size: 3 },
+    ]);
+
+    const rows = await db.prisma.job.findMany({ orderBy: { firstSeenAt: 'asc' } });
+    expect(rows.map((r) => r.title)).toEqual(['Senior Software Engineer', 'SRE']);
+    expect(rows.every((r) => !r.dedupeHash.startsWith('hash-antigo'))).toBe(true);
+
+    const engineer = rows[0];
+    expect(engineer?.url).toBe('https://wwr/1');
+    expect(engineer?.location).toBe('Mexico; Brazil; Chile');
+    expect(engineer?.firstSeenAt.toISOString()).toBe('2026-01-01T00:00:00.000Z');
+    expect(engineer?.lastSeenAt.toISOString()).toBe('2026-01-04T00:00:00.000Z');
+    expect(engineer?.notifiedAt?.toISOString()).toBe('2026-01-03T00:00:00.000Z');
+    expect(engineer?.description).toBe('descrição do segundo');
+    expect(rows[1]?.location).toBeNull();
+  });
+
+  it('é idempotente: a segunda execução não muda nada', async () => {
+    await seed();
+    await merge.mergeDuplicateJobs();
+    const before = await db.prisma.job.findMany({ orderBy: { id: 'asc' } });
+
+    const summary = await merge.mergeDuplicateJobs();
+    expect(summary).toMatchObject({ totalRows: 2, groups: 2, deleted: 0, updated: 0 });
+    expect(await db.prisma.job.findMany({ orderBy: { id: 'asc' } })).toEqual(before);
+  });
+
+  it('o hash migrado é o mesmo que o saveJobs calcula: a próxima coleta não reinsere', async () => {
+    await seed();
+    await merge.mergeDuplicateJobs();
+    const result = await repo.saveJobs(sourceId, [
+      {
+        title: 'SRE',
+        company: 'Sezzle',
+        url: 'https://wwr/outra',
+        location: null,
+        description: null,
+        score: 70,
+        scoreBreakdown: [],
+      },
+    ]);
+    expect(result).toEqual({ inserted: 0, updated: 1 });
+  });
+
+  it('troca de hashes entre linhas (hash antigo de uma é o novo de outra) não viola a unicidade', async () => {
+    await db.prisma.job.deleteMany();
+    const { computeDedupeHash } = await import('../pipeline/dedupe.js');
+    const mk = (n: number, title: string, dedupeHash: string) => ({
+      title,
+      company: 'Acme',
+      url: `https://x/${n}`,
+      dedupeHash,
+      sourceId,
+    });
+    const hashA = computeDedupeHash({ company: 'Acme', title: 'Alpha' });
+    const hashB = computeDedupeHash({ company: 'Acme', title: 'Beta' });
+    await db.prisma.job.createMany({
+      data: [mk(1, 'Alpha', hashB), mk(2, 'Beta', hashA)],
+    });
+
+    await merge.mergeDuplicateJobs();
+
+    const rows = await db.prisma.job.findMany({ orderBy: { title: 'asc' } });
+    expect(rows.map((r) => [r.title, r.dedupeHash])).toEqual([
+      ['Alpha', hashA],
+      ['Beta', hashB],
+    ]);
   });
 });

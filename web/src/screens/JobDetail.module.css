@@ -18,6 +18,11 @@
   color: var(--muted);
 }
 
+/* "há 6 horas" nunca quebra no meio; o separador fica no fim da linha anterior. */
+.metaTime {
+  white-space: nowrap;
+}
+
 .verdict {
   display: flex;
   align-items: center;

@@ -6,6 +6,7 @@ import {
   upsertSource,
 } from '../db/job-repository.js';
 import { logger } from '../logger.js';
+import { splitCountrySuffix } from '../pipeline/country.js';
 import type { NormalizedJob } from '../pipeline/job.schema.js';
 import { getNotifyMinScore, notifyNewJobs } from '../notify/notify.js';
 import { createNotifier } from '../notify/notifier.js';
@@ -61,7 +62,11 @@ export async function processCollectionJob(job: Job<CollectionJobData>): Promise
     } else {
       jobs = await source.fetch();
     }
-    const scored: ScoredJob[] = jobs.map((job) => {
+    // País no fim do título vira localização antes de pontuar e de calcular o hash
+    // (uma só vez, para qualquer fonte): "Engineer (Brazil)" e "Engineer (Mexico)"
+    // são a mesma vaga.
+    const scored: ScoredJob[] = jobs.map((rawJob) => {
+      const job = splitCountrySuffix(rawJob);
       const { score, breakdown } = scoreJob(job, profile);
       return { ...job, score, scoreBreakdown: breakdown };
     });
