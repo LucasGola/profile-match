@@ -209,16 +209,26 @@ e `npm run dev` em `web/` seguem funcionando (frontend em http://localhost:5173)
   não-técnica de uma empresa de tecnologia pode pontuar por citar a stack na
   descrição — o _breakdown_ deixa isso visível, e o limiar de notificação corta o
   ruído. Para atacar isso há um filtro de título: se o título não cita nenhum
-  termo de `stack` nem `keywords` do perfil (palavra inteira, sem fuzzy), a nota
-  final é multiplicada por 0,7, configurável em `matching.titleFactor` (1
-  desliga). Medido em ~955 vagas reais, o filtro tira do top 50 as vagas de
-  vendas e sucesso do cliente que só citam a stack na descrição, com a
+  termo de `stack` nem `keywords` do perfil (palavra inteira, sem fuzzy, mas
+  aceitando só no título as variações simples de plural e gênero: `s`,
+  `-or`/`-ora` e `-eiro`/`-eira`, então "desenvolvedor" casa "Pessoa
+  Desenvolvedora" e "engenheiro" casa "Engenheira", enquanto "engineer" continua
+  sem casar "engineering"), a nota final é multiplicada por 0,7, configurável em
+  `matching.titleFactor` (1 desliga). Medido em ~955 vagas reais, o filtro tira
+  do top 50 as vagas de vendas e sucesso do cliente que só citam a stack na descrição, com a
   ordenação geral quase intacta (Spearman ~0,987 contra o ranking anterior).
   Pesar cada termo pelo lugar onde aparece (título 1, descrição 0,5–0,8) foi
   medido e descartado: a stack quase não aparece em títulos (0,2% das vagas) e
   a separação entre vagas técnicas e não técnicas piorou. O filtro depende de o
   perfil ter palavras de cargo (ex.: "engineer", "desenvolvedor") em `stack` ou
   `keywords`; sem elas, quase todo título reprova e o corte vira uniforme.
+  Exigir, além da palavra de cargo genérica ("engineer", "desenvolvedor"),
+  outro termo do perfil no título também foi medido (1.075 vagas reais) e
+  descartado: reprovaria 176 de 216 títulos técnicos (de 89% para 7% de
+  aprovação) e colocaria vagas não técnicas no top 30 e top 50. As vagas
+  comerciais e de suporte que passam só por "engineer" ("Sales Engineer",
+  "Customer Success Engineer", "Technical Support Engineer": 22 títulos) são
+  cobertas pela lista de termos a evitar (`avoid`), sem custo para as técnicas.
 - **Coleta "burra", relevância no scoring.** As fontes coletam tudo; o corte de
   relevância é responsabilidade explícita e configurável do scoring, não
   hardcoded na coleta.
