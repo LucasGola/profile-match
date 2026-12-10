@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mockup: Empresas no Greenhouse (Profile Match, issue #75)</title>
+<title>Mockup: Empresas no Greenhouse (Profile Match, issues #75 e #76)</title>
 <!-- Unica referencia externa: a mesma fonte do mockup aprovado e do app. Sem ela cai em system-ui. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,7 +35,7 @@ button { cursor: pointer; }
 .btn.primary:hover, .btn.primary:active { background: var(--green-hover); border-color: var(--green-hover); }
 .btn.primary:disabled { background: var(--gray-soft); border-color: var(--line); color: var(--muted); }
 
-/* ===== SOMENTE DO MOCKUP (nao faz parte do app): barra de estados e marcador de proposta ===== */
+/* ===== SOMENTE DO MOCKUP (nao faz parte do app): barra de estados ===== */
 .mockbar { background: #2b2b28; color: #f6f6f3; padding: 10px 32px 12px; border-bottom: 3px dashed #d9a400; font-size: 13px; }
 .mockbar-in { max-width: 1440px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; }
 .mocknote { flex-basis: 100%; margin: 0; color: #bdbdb5; }
@@ -46,8 +46,6 @@ button { cursor: pointer; }
 .mockbar button:hover { background: #4a4a45; }
 .mockbar button[aria-pressed='true'] { background: #ffd24d; border-color: #ffd24d; color: #1c1c1a; font-weight: 600; }
 .mockbar button:focus-visible { outline-color: #ffd24d; }
-.proposal { display: inline-block; padding: 1px 8px; border: 1px dashed #8a6d00; border-radius: 4px; background: #fff3c4; color: #5c4700; font-size: 13px; font-weight: 600; line-height: 1.5; }
-.mockmark { display: block; margin-bottom: 16px; padding: 8px 12px; border: 1px dashed #8a6d00; border-radius: 6px; background: #fff3c4; color: #5c4700; font-size: 13px; }
 
 /* ===== barra superior ===== */
 .top { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -91,12 +89,14 @@ button { cursor: pointer; }
 .cname { display: block; font-weight: 500; overflow-wrap: anywhere; }
 .ctoken { display: block; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .cnew { display: block; color: var(--green); font-weight: 500; }
-.cstatus { flex: none; display: flex; justify-content: flex-end; width: 240px; }
-.cstatus-narrow { display: none; margin-top: 6px; }
+.cstatus { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px 8px; width: 300px; }
+.cstatus-narrow { display: none; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 6px; }
 .st { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; }
 .st.ok { padding: 0; color: var(--text); }
 .st.zero, .st.nf { background: var(--gray-soft); color: var(--muted); }
 .st.pending { padding: 0; color: var(--muted); font-weight: 400; }
+.st.err { padding: 0; color: var(--red); }
+.stime { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .rm { flex: none; min-width: 64px; height: 40px; padding: 0 11px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--green); font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 .rm:hover { background: var(--hover); border-color: var(--hover-line); }
 .list-note { margin-top: 10px; font-size: 13px; color: var(--muted); }
@@ -105,7 +105,6 @@ button { cursor: pointer; }
 .emptybox h3 { font-size: 20px; font-weight: 600; line-height: 1.3; }
 .emptybox p { max-width: 440px; margin: 8px auto 20px; font-size: 16px; color: var(--muted); }
 .stat-sum { margin-bottom: 10px; font-size: 13px; color: var(--muted); }
-.proposal.own { display: block; width: fit-content; margin-bottom: 6px; }
 .helpbox { margin-top: 14px; padding: 12px 14px; border-radius: var(--radius); background: var(--gray-soft); color: var(--text); }
 .helpbox strong { display: block; margin-bottom: 2px; font-weight: 600; }
 .helpbox p + p { margin-top: 6px; }
@@ -141,7 +140,10 @@ button { cursor: pointer; }
   .crow { align-items: flex-start; padding: 6px 4px 6px 16px; }
   .cinfo { padding: 8px 0; }
   .cstatus { display: none; }
-  .cstatus-narrow { display: block; }
+  .cstatus-narrow { display: flex; }
+  .sections > * { min-width: 0; }
+  .st { height: auto; min-height: 26px; padding-top: 3px; padding-bottom: 3px; border-radius: 13px; white-space: normal; }
+  .st.ok, .st.pending, .st.err { min-height: 0; padding-top: 0; padding-bottom: 0; }
   .rm { height: 44px; min-width: 72px; align-self: center; }
   .fields { grid-template-columns: 1fr; gap: 16px; }
   .field input { height: 44px; }
@@ -153,7 +155,7 @@ button { cursor: pointer; }
 <body>
 <div class="mockbar" id="mockbar">
   <div class="mockbar-in">
-    <p class="mocknote">Mockup aprovado da issue #75: adicionar e remover empresas do Greenhouse pelo Perfil. Esta barra e o marcador amarelo "Proposta" não fazem parte do app. As seções de cima do Perfil estão abreviadas; seguem como no mockup aprovado. A seção fica sempre no fim do Perfil.</p>
+    <p class="mocknote">Mockup da issue #75 (adicionar e remover empresas do Greenhouse pelo Perfil), estendido na issue #76 com o status da última coleta por empresa. Esta barra não faz parte do app. As seções de cima do Perfil estão abreviadas; seguem como no mockup aprovado. A seção fica sempre no fim do Perfil.</p>
     <strong>Somente no mockup</strong>
     <div class="mockgroup" role="group" aria-label="Estados da seção"><span>Estado:</span>
       <button type="button" data-preset="padrao">Lista padrão (10)</button>
@@ -169,8 +171,13 @@ button { cursor: pointer; }
       <button type="button" data-preset="erro-url">Endereço colado</button>
       <button type="button" data-preset="maiuscula">Token com maiúscula (aviso)</button>
     </div>
-    <div class="mockgroup" role="group" aria-label="Proposta"><span>Proposta (fora desta implementação, não existe na API):</span>
-      <button type="button" data-toggle="status" aria-pressed="false">Status por empresa</button>
+    <div class="mockgroup" role="group" aria-label="Resultado da coleta"><span>Resultado da última coleta:</span>
+      <button type="button" data-collect="ok">Com resultado (padrão)</button>
+      <button type="button" data-collect="carregando">Carregando</button>
+      <button type="button" data-collect="falhou">Não foi possível carregar</button>
+      <button type="button" data-collect="nunca">Nunca coletado</button>
+      <button type="button" data-collect="erro">Com uma falha (VTEX)</button>
+      <button type="button" data-collect="antiga">Linha desatualizada (Stone)</button>
     </div>
     <div class="mockgroup" role="group" aria-label="Opções do mockup"><span>Opções:</span>
       <button type="button" data-toggle="failSave" aria-pressed="false">Próximo salvar falha</button>
@@ -207,15 +214,43 @@ const DEFAULT = [
   { name: 'C6 Bank', token: 'c6bank' }, { name: 'QuintoAndar', token: 'quintoandar' },
   { name: 'Wellhub (Gympass)', token: 'gympass' }, { name: 'PagBank', token: 'pagseguro' },
 ];
-// PROPOSTA (nao existe na API): resultado da ultima coleta por token. Numeros reais de 08/12/2026; null = sem página de vagas no Greenhouse.
-const COLLECTED = { stone: 152, c6bank: 171, gympass: 73, quintoandar: 89, vtex: 30, nubank: 0, ifood: null, mercadolivre: null, totvs: null, pagseguro: null };
+// Resultado da ultima coleta por token (GET /sources/greenhouse/boards): status ok | not_found | error, jobCount so para ok, checkedAt.
+// Numeros reais de 08/12/2026. min = minutos desde a coleta (checkedAt e calculado a partir de NOW, como a UI faz com relativeTime).
+const NOW = Date.now();
+const MIN = 60 * 1000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const BASE = {
+  stone: { status: 'ok', jobCount: 152, ago: 6 * MIN }, c6bank: { status: 'ok', jobCount: 171, ago: 6 * MIN },
+  gympass: { status: 'ok', jobCount: 73, ago: 5 * MIN }, quintoandar: { status: 'ok', jobCount: 89, ago: 5 * MIN },
+  vtex: { status: 'ok', jobCount: 30, ago: 4 * MIN }, nubank: { status: 'ok', jobCount: 0, ago: 4 * MIN },
+  ifood: { status: 'not_found', ago: 3 * MIN }, mercadolivre: { status: 'not_found', ago: 3 * MIN },
+  totvs: { status: 'not_found', ago: 2 * MIN }, pagseguro: { status: 'not_found', ago: 2 * MIN },
+};
+// Mesma regra de relativeTime em web/src/lib/format.ts.
+function relativeTime(ts) {
+  const diff = Math.max(0, NOW - ts);
+  const hours = Math.floor(diff / HOUR);
+  if (hours < 1) return 'há poucos minutos';
+  if (hours < 24) return `há ${hours} ${plural(hours, 'hora', 'horas')}`;
+  const days = Math.floor(diff / DAY);
+  if (days <= 30) return `há ${days} ${plural(days, 'dia', 'dias')}`;
+  return 'há mais de 30 dias';
+}
+// Registros conforme o estado escolhido na barra. Sem registro = a empresa ainda nao foi coletada.
+function boards() {
+  if (S.collect === 'nunca' || S.collect === 'carregando' || S.collect === 'falhou') return {};
+  const out = {};
+  for (const [t, b] of Object.entries(BASE)) out[t] = { status: b.status, jobCount: b.jobCount, checkedAt: NOW - b.ago };
+  if (S.collect === 'erro') out.vtex = { status: 'error', checkedAt: NOW - 4 * MIN };
+  if (S.collect === 'antiga') out.stone.checkedAt = NOW - (3 * DAY + HOUR);
+  return out;
+}
 const LOFT = { name: 'EBANX', token: 'ebanx' }; // empresa real, usada só como exemplo de empresa adicionada
 
 /* ===================== estado ===================== */
 const S = {
   saved: clone(DEFAULT), draft: clone(DEFAULT),
   form: { name: '', token: '' }, err: {}, notice: null,
-  phase: 'idle', sticky: false, failSave: false, status: false,
+  phase: 'idle', sticky: false, failSave: false, collect: 'ok',
   preset: 'padrao', refocus: null, timer: null,
 };
 const dirty = () => JSON.stringify(S.draft) !== JSON.stringify(S.saved);
@@ -267,44 +302,67 @@ function submitForm(silent) {
   void silent;
 }
 /* ===================== render ===================== */
-function statusHTML(token, narrow) {
-  let inner;
-  if (!(token in COLLECTED) || !S.saved.some((c) => c.token === token)) inner = '<span class="st pending">Entra na próxima coleta</span>';
-  else {
-    const n = COLLECTED[token];
-    if (n === null) inner = '<span class="st nf">Sem página de vagas no Greenhouse</span>';
-    else if (n === 0) inner = '<span class="st zero">0 vagas</span>';
-    else inner = `<span class="st ok">${n} ${plural(n, 'vaga', 'vagas')}</span>`;
-  }
-  return narrow ? `<span class="cstatus-narrow">${inner}</span>` : `<span class="cstatus">${inner}</span>`;
+const statusVisible = () => S.collect !== 'carregando' && S.collect !== 'falhou';
+function recordFor(token) { return S.saved.some((c) => c.token === token) ? boards()[token] || null : null; }
+// Linhas com resultado e o horario da coleta mais recente entre elas (o do resumo).
+function collected() {
+  const rows = S.draft.map((c) => ({ c, rec: recordFor(c.token) })).filter((r) => r.rec);
+  const latest = rows.reduce((m, r) => Math.max(m, r.rec.checkedAt), 0);
+  return { rows, summaryTime: rows.length ? relativeTime(latest) : '' };
 }
-function rowHTML(c) {
+function statusHTML(token, narrow, summaryTime) {
+  const rec = recordFor(token);
+  let inner;
+  if (!rec) inner = '<span class="st pending">Entra na próxima coleta</span>';
+  else {
+    if (rec.status === 'not_found') inner = '<span class="st nf">Sem página de vagas no Greenhouse</span>';
+    else if (rec.status === 'error') inner = '<span class="st err">Falhou na última coleta</span>';
+    else if (rec.jobCount === 0) inner = '<span class="st zero">0 vagas</span>';
+    else inner = `<span class="st ok">${rec.jobCount} ${plural(rec.jobCount, 'vaga', 'vagas')}</span>`;
+    const t = relativeTime(rec.checkedAt);
+    if (t !== summaryTime) inner += `<span class="stime">· ${t}</span>`;
+  }
+  return `<span class="${narrow ? 'cstatus-narrow' : 'cstatus'}">${inner}</span>`;
+}
+function rowHTML(c, summaryTime) {
   const isNew = !S.saved.some((s) => s.token === c.token);
+  const show = statusVisible();
   return `<li class="crow ${isNew ? 'is-new' : ''}">
     <span class="cinfo"><span class="cname">${escHtml(c.name)}</span>
       <span class="ctoken">Token: ${escHtml(c.token)}${isNew ? '<span class="cnew">Adicionada, ainda não salva</span>' : ''}</span>
-      ${S.status ? statusHTML(c.token, true) : ''}</span>
-    ${S.status ? statusHTML(c.token, false) : ''}
+      ${show ? statusHTML(c.token, true, summaryTime) : ''}</span>
+    ${show ? statusHTML(c.token, false, summaryTime) : ''}
     <button type="button" class="rm" data-remove="${escHtml(c.token)}" aria-label="Remover ${escHtml(c.name)}">Remover</button>
   </li>`;
 }
 function statusSummary() {
-  const rows = S.draft.filter((c) => S.saved.some((s) => s.token === c.token) && c.token in COLLECTED);
-  const withJobs = rows.filter((c) => COLLECTED[c.token] > 0).length;
-  const zero = rows.filter((c) => COLLECTED[c.token] === 0).length;
-  const nf = rows.filter((c) => COLLECTED[c.token] === null).length;
+  if (S.collect === 'carregando') return '<p class="stat-sum" role="status">Carregando o resultado da última coleta...</p>';
+  if (S.collect === 'falhou') return '<p class="stat-sum" role="status">Não foi possível carregar o resultado da última coleta. A lista continua funcionando normalmente.</p>';
+  const { rows, summaryTime } = collected();
   const fresh = S.draft.length - rows.length;
+  const freshPart = `${fresh} ${plural(fresh, 'nova entra', 'novas entram')} na próxima coleta`;
+  if (S.collect === 'nunca') return '<p class="stat-sum">O Greenhouse ainda não foi coletado. O resultado de cada empresa aparece aqui depois da próxima coleta.</p>';
+  if (!rows.length) return `<p class="stat-sum">${freshPart[0].toUpperCase() + freshPart.slice(1)}.</p>`;
+  const withJobs = rows.filter((r) => r.rec.status === 'ok' && r.rec.jobCount > 0).length;
+  const zero = rows.filter((r) => r.rec.status === 'ok' && r.rec.jobCount === 0).length;
+  const nf = rows.filter((r) => r.rec.status === 'not_found').length;
+  const failed = rows.filter((r) => r.rec.status === 'error').length;
   const parts = [];
-  if (withJobs) parts.push(`${withJobs} com vagas`);
-  if (zero) parts.push(`${zero} sem vagas abertas`);
-  if (nf) parts.push(`${nf} sem página de vagas no Greenhouse`);
-  if (fresh) parts.push(`${fresh} ${plural(fresh, 'nova entra', 'novas entram')} na próxima coleta`);
-  return `<p class="stat-sum"><span class="proposal own">Proposta (não existe na API hoje)</span>Última coleta, há 12 minutos: ${joinPt(parts)}. Os números são as vagas do quadro da empresa, antes do filtro de nota da tela Vagas.</p>`;
+  if (withJobs) parts.push(`${withJobs} com vagas`);
+  if (zero) parts.push(`${zero} sem vagas abertas`);
+  if (nf) parts.push(`${nf} sem página de vagas no Greenhouse`);
+  if (failed) parts.push(`${failed} ${plural(failed, 'falhou', 'falharam')}`);
+  if (fresh) parts.push(freshPart);
+  return `<p class="stat-sum">Última coleta, ${summaryTime}: ${joinPt(parts)}. Os números são as vagas do quadro da empresa, antes do filtro de nota da tela Vagas.</p>`;
 }
 function listBlock() {
   const n = S.draft.length;
+  const { rows, summaryTime } = collected();
+  const hasNf = rows.some((r) => r.rec.status === 'not_found');
+  const hasErr = rows.some((r) => r.rec.status === 'error');
   const note = '<p class="list-note">Depois de salvar, a próxima coleta (a cada 30 minutos) já usa esta lista. Remover uma empresa não apaga as vagas que já foram coletadas dela: elas continuam em Vagas.</p>'
-    + (S.status ? '<p class="list-note"><span class="proposal own">Proposta (não existe na API hoje)</span>Sem página de vagas no Greenhouse quer dizer que o Greenhouse não tem uma página de vagas com esse token. A empresa provavelmente usa outro sistema, como o Gupy, ou o token está errado. Ela pode ficar na lista, só não traz vagas.</p>' : '');
+    + (hasNf && statusVisible() ? '<p class="list-note">Sem página de vagas no Greenhouse quer dizer que o Greenhouse não tem uma página de vagas com esse token. A empresa provavelmente usa outro sistema, como o Gupy, ou o token está errado. Ela pode ficar na lista, só não traz vagas.</p>' : '')
+    + (hasErr && statusVisible() ? '<p class="list-note">Falhou na última coleta quer dizer que o Greenhouse não respondeu ou deu erro nessa empresa. A próxima coleta tenta de novo.</p>' : '');
   if (n === 0) {
     return `<div class="emptybox" role="status"><h3>Nenhuma empresa na lista</h3>
       <p>Sem empresas, o Greenhouse não é coletado e nenhuma vaga nova chega por ele. Adicione uma empresa abaixo ou volte para a lista padrão.</p>
@@ -312,8 +370,8 @@ function listBlock() {
   }
   return `<div class="list-head"><p class="list-count" id="list-count">${n} ${plural(n, 'empresa', 'empresas')} na lista</p>
       <button type="button" class="btn" data-act="restore" id="restore-main" ${isDefault() ? 'disabled' : ''}>Restaurar lista padrão</button></div>
-    ${S.status ? statusSummary() : ''}
-    <ul class="card crow-list" aria-label="Empresas pesquisadas no Greenhouse">${S.draft.map(rowHTML).join('')}</ul>${note}`;
+    ${statusSummary()}
+    <ul class="card crow-list" aria-label="Empresas pesquisadas no Greenhouse">${S.draft.map((c) => rowHTML(c, summaryTime)).join('')}</ul>${note}`;
 }
 function formBlock() {
   const e = S.err;
@@ -355,6 +413,7 @@ const miniCard = ([t, v]) => `<section class="card section mini"><h2 class="s-ti
 
 function render() {
   document.querySelectorAll('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === S.preset)));
+  document.querySelectorAll('[data-collect]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.collect === S.collect)));
   document.querySelectorAll('[data-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(Boolean(S[b.dataset.toggle]))));
   const minis = MINIS.map(miniCard).join('');
   document.getElementById('main').innerHTML = `<section aria-label="Perfil"><div class="page">
@@ -386,9 +445,10 @@ function renderSaveBar() {
 
 /* ===================== eventos ===================== */
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-preset],[data-toggle],[data-act],[data-remove]');
+  const t = e.target.closest('[data-preset],[data-collect],[data-toggle],[data-act],[data-remove]');
   if (!t) return;
   if (t.dataset.preset) { applyPreset(t.dataset.preset); render(); return; }
+  if (t.dataset.collect) { S.collect = t.dataset.collect; render(); return; }
   if (t.dataset.toggle) { S[t.dataset.toggle] = !S[t.dataset.toggle]; render(); return; }
   if (t.dataset.remove) {
     const i = S.draft.findIndex((c) => c.token === t.dataset.remove);
@@ -435,7 +495,7 @@ document.addEventListener('input', (e) => {
 
 /* ===================== entrada por URL (para screenshots) ===================== */
 const qs = new URLSearchParams(location.search);
-if (qs.get('status') === '1') S.status = true;
+if (['ok', 'carregando', 'falhou', 'nunca', 'erro', 'antiga'].includes(qs.get('coleta'))) S.collect = qs.get('coleta');
 if (qs.get('falhar') === '1') S.failSave = true;
 if (qs.get('bar') === '0') document.getElementById('mockbar').hidden = true;
 applyPreset(qs.get('estado') || 'padrao');
