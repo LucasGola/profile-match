@@ -89,6 +89,12 @@ O score é a **média ponderada** das aderências pelos pesos dos critérios
 aplicáveis, normalizada para 0–100. O limiar de _notificação_ é separado
 (`NOTIFY_MIN_SCORE`) — toda vaga é pontuada; o limiar só corta o que vira alerta.
 
+O default do limiar é **50**. Medido em ~1058 vagas reais, a maior nota foi 60 e
+`≥ 50` rende no máximo ~2 vagas por coleta; com 80 nenhum alerta chegaria a
+disparar. É um compromisso de **volume, não de precisão**: cerca de metade do
+que passa de 50 ainda é ruído. O valor será recalibrado junto com a escala do
+score (issue #93). Dá para ajustar com `NOTIFY_MIN_SCORE`.
+
 **Termos a evitar.** Depois da média ponderada, a nota base é cortada por cada
 termo de `avoid` que a vaga cita. O casamento é de **palavra inteira**, sem
 diferenciar maiúsculas nem acentos e **sem fuzzy** (`sap` não casa com "ASAP"),
