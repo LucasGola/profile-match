@@ -284,7 +284,7 @@ export function Perfil({ state }: { state: ProfileState }) {
             Senioridade
           </h2>
           <p className={styles.help}>
-            O nível que você procura. Vagas para outro nível perdem os pontos deste critério.
+            O nível que você procura. Vagas um nível acima ou abaixo ganham metade dos pontos deste critério; as de dois níveis de distância não pontuam.
           </p>
           <Segmented
             name={`${uid}-seniority`}
