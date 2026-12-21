@@ -31,6 +31,13 @@ export interface MatchingConfig {
   titleFactor: number;
 }
 
+/**
+ * Nota (0..1) do critério de senioridade quando a vaga está um nível acima ou
+ * abaixo do perfil (junior↔mid, mid↔senior). Dois níveis de distância
+ * (junior↔senior) continua 0 e o mesmo nível continua 1 (issue #85).
+ */
+export const ADJACENT_SENIORITY_SCORE = 0.5;
+
 /** Pesos default: stack domina; keywords é o desempate mais fraco. */
 export const DEFAULT_WEIGHTS: ScoreWeights = {
   stack: 5,
