@@ -85,6 +85,18 @@ O matching é 100% configurável pelo `profile.json` (veja `profile.example.json
   desliga o filtro de título), e as listas de termos que identificam senioridade
   (`seniorityTerms`) e trabalho remoto (`remoteTerms`).
 
+No critério de **senioridade**, a vaga do mesmo nível do perfil vale 1, a de um
+nível vizinho (júnior↔pleno, pleno↔sênior) vale **0,5**, a de dois níveis de
+distância (júnior↔sênior) vale 0 e a sem nível identificado vale
+`unknownSeniorityScore`. O valor do nível vizinho é uma constante do código
+(`ADJACENT_SENIORITY_SCORE`), não um campo do perfil. Medido em ~957 vagas reais
+(issue #85), no top 30 do perfil real as vagas relevantes foram de 9 para 11 (com
+desempate aleatório, o esperado no top 30 foi de 8,4 para 10,96) e as vagas não
+técnicas no top 50 caíram de 5 para 2, sem piora nos perfis de front-end e de
+dados. A meta de +3 não foi atingida. Filtros por termo de cargo e por família de
+função, `lead`/`principal` só no título e um controle só com `avoid` também foram
+medidos e descartados; os detalhes estão na issue #85.
+
 O score é a **média ponderada** das aderências pelos pesos dos critérios
 aplicáveis, normalizada para 0–100. O limiar de _notificação_ é separado
 (`NOTIFY_MIN_SCORE`) — toda vaga é pontuada; o limiar só corta o que vira alerta.
