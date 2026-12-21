@@ -418,13 +418,24 @@ function scoreJob(job, profile) {
   }
   if (profile.seniority !== null) {
     const detected = job.seniority; // 'junior' | 'mid' | 'senior' | null
+    // Espelha o backend (issue #85): nivel vizinho (junior<->mid, mid<->senior) vale metade.
+    const levels = ['junior', 'mid', 'senior'];
+    const adjacent =
+      detected !== null && Math.abs(levels.indexOf(detected) - levels.indexOf(profile.seniority)) === 1;
     const score =
       detected === null
         ? profile.matching.unknownSeniorityScore
         : detected === profile.seniority
           ? 1
-          : 0;
-    push('seniority', score, weights.seniority, `perfil: ${profile.seniority}; vaga: ${detected ?? 'n/d'}`);
+          : adjacent
+            ? 0.5
+            : 0;
+    push(
+      'seniority',
+      score,
+      weights.seniority,
+      `perfil: ${profile.seniority}; vaga: ${detected ?? 'n/d'}${adjacent ? ' (nível vizinho, vale metade)' : ''}`,
+    );
   }
   if (profile.remote !== null) {
     push(

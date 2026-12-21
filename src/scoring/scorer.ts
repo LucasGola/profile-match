@@ -3,6 +3,7 @@ import type { NormalizedJob } from '../pipeline/job.schema.js';
 import { applyAvoidPenalty, findAvoidHits, type AvoidPenaltyHit } from './avoid.js';
 import type { Profile } from './profile.js';
 import {
+  ADJACENT_SENIORITY_SCORE,
   DEFAULT_MATCHING,
   DEFAULT_REMOTE_TERMS,
   DEFAULT_SENIORITY_TERMS,
@@ -10,6 +11,9 @@ import {
 } from './scoring-config.js';
 import { applyTitleGate, findTitleTerms } from './title.js';
 import { foldText, normalizeText, wholeWordPattern } from './text.js';
+
+/** Níveis de senioridade em ordem crescente (a distância entre índices é a distância entre níveis). */
+const SENIORITY_LEVELS = ['junior', 'mid', 'senior'] as const;
 
 export type Criterion = 'stack' | 'seniority' | 'remote' | 'keywords';
 
@@ -184,13 +188,24 @@ export function scoreJob(job: NormalizedJob, profile: Profile): ScoreResult {
 
   if (profile.seniority !== null) {
     const detected = detectSeniority(text, matching.seniorityTerms);
+    // Nível vizinho (junior↔mid, mid↔senior) vale metade; dois níveis de distância vale 0.
+    const adjacent =
+      detected !== null &&
+      Math.abs(SENIORITY_LEVELS.indexOf(detected) - SENIORITY_LEVELS.indexOf(profile.seniority)) ===
+        1;
     const score =
-      detected === null ? matching.unknownSeniorityScore : detected === profile.seniority ? 1 : 0;
+      detected === null
+        ? matching.unknownSeniorityScore
+        : detected === profile.seniority
+          ? 1
+          : adjacent
+            ? ADJACENT_SENIORITY_SCORE
+            : 0;
     push(
       'seniority',
       score,
       weights.seniority,
-      `perfil: ${profile.seniority}; vaga: ${detected ?? 'n/d'}`,
+      `perfil: ${profile.seniority}; vaga: ${detected ?? 'n/d'}${adjacent ? ' (nível vizinho, vale metade)' : ''}`,
     );
   }
 

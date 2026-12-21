@@ -128,7 +128,10 @@ function explainTerms(
 }
 
 function explainSeniority(item: CriterionItem): Explained {
-  const m = /^perfil: (junior|mid|senior); vaga: (junior|mid|senior|n\/d)$/.exec(item.detail);
+  const m =
+    /^perfil: (junior|mid|senior); vaga: (junior|mid|senior|n\/d)( \(nível vizinho, vale metade\))?$/.exec(
+      item.detail,
+    );
   if (!m) return fallback(item);
   const wanted = SENIORITY_NAMES[m[1]];
   if (m[2] === 'n/d') {
@@ -136,6 +139,12 @@ function explainSeniority(item: CriterionItem): Explained {
     return { sentence: `A vaga não informa o nível, então vale ${share} deste critério.` };
   }
   const level = SENIORITY_NAMES[m[2]];
+  if (m[3]) {
+    return {
+      sentence: `A vaga é para ${level}; você busca ${wanted}.`,
+      sub: 'É um nível vizinho, então vale metade deste critério.',
+    };
+  }
   return {
     sentence:
       m[1] === m[2]

@@ -263,6 +263,73 @@ describe('scoreJob: acentos', () => {
   });
 });
 
+describe('scoreJob: senioridade vizinha (issue #85)', () => {
+  const job = (title: string): NormalizedJob => ({
+    title,
+    company: 'Acme',
+    url: 'https://x.com/vizinha',
+    location: null,
+    description: null,
+  });
+  const seniorityItem = (title: string, seniority: 'junior' | 'mid' | 'senior' | null) =>
+    scoreJob(job(title), makeProfile({ stack: [], seniority, remote: null })).breakdown.find(
+      (b) => b.criterion === 'seniority',
+    );
+
+  it('perfil pleno e vaga sênior: nível vizinho vale metade, com a explicação no detail', () => {
+    const item = seniorityItem('Desenvolvedor Sênior', 'mid');
+    expect(item?.score).toBe(0.5);
+    expect(item?.detail).toBe('perfil: mid; vaga: senior (nível vizinho, vale metade)');
+  });
+
+  it('perfil pleno e vaga júnior: nível vizinho vale metade', () => {
+    const item = seniorityItem('Desenvolvedor Júnior', 'mid');
+    expect(item?.score).toBe(0.5);
+    expect(item?.detail).toBe('perfil: mid; vaga: junior (nível vizinho, vale metade)');
+  });
+
+  it('perfil júnior e vaga pleno, e perfil sênior e vaga pleno: também valem metade', () => {
+    expect(seniorityItem('Desenvolvedor Pleno', 'junior')?.score).toBe(0.5);
+    expect(seniorityItem('Desenvolvedor Pleno', 'senior')?.score).toBe(0.5);
+  });
+
+  it('perfil júnior e vaga sênior: dois níveis de distância continua 0, sem a nota de vizinho', () => {
+    const item = seniorityItem('Desenvolvedor Sênior', 'junior');
+    expect(item?.score).toBe(0);
+    expect(item?.detail).toBe('perfil: junior; vaga: senior');
+  });
+
+  it('perfil sênior e vaga júnior: dois níveis de distância continua 0', () => {
+    expect(seniorityItem('Desenvolvedor Júnior', 'senior')?.score).toBe(0);
+  });
+
+  it('mesmo nível continua valendo 1, com o detail de sempre', () => {
+    const item = seniorityItem('Desenvolvedor Sênior', 'senior');
+    expect(item?.score).toBe(1);
+    expect(item?.detail).toBe('perfil: senior; vaga: senior');
+  });
+
+  it('vaga sem nível identificado continua valendo unknownSeniorityScore', () => {
+    const item = seniorityItem('Desenvolvedor', 'mid');
+    expect(item?.score).toBe(0.5);
+    expect(item?.detail).toBe('perfil: mid; vaga: n/d');
+    const custom = scoreJob(
+      job('Desenvolvedor'),
+      makeProfile({
+        stack: [],
+        seniority: 'mid',
+        remote: null,
+        matching: { unknownSeniorityScore: 0.2 },
+      }),
+    ).breakdown.find((b) => b.criterion === 'seniority');
+    expect(custom?.score).toBe(0.2);
+  });
+
+  it('perfil sem senioridade tira o critério do breakdown', () => {
+    expect(seniorityItem('Desenvolvedor Sênior', null)).toBeUndefined();
+  });
+});
+
 describe('scoreJob: termos a evitar', () => {
   const baseProfile = {
     stack: ['node'],
