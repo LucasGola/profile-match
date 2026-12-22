@@ -70,3 +70,27 @@ export function wholeWordFromSource(source: string): RegExp {
 export function wholeWordPattern(foldedTerm: string): RegExp {
   return wholeWordFromSource(escapeRegExp(foldedTerm));
 }
+
+const flexiblePatternCache = new Map<string, RegExp | null>();
+
+/**
+ * Palavra inteira com flexão genérica, para o casamento de `stack` e `keywords`
+ * (issue #93): dentro do termo, hífen, espaço e nada são intercambiáveis
+ * ("back-end" = "back end" = "backend") e o fim aceita plural simples ("s"/"es":
+ * "api" casa "APIs"). Símbolos de tech ("c++", "c#", ".net", "node.js") são
+ * escapados e tratados como parte do termo. Termo vazio (ou só hífen/espaço)
+ * devolve null: casaria em qualquer lugar.
+ */
+export function flexibleTermPattern(term: string): RegExp | null {
+  const folded = foldText(term).trim();
+  const cached = flexiblePatternCache.get(folded);
+  if (cached !== undefined) return cached;
+  const segments = folded
+    .split(/[- ]+/)
+    .filter((segment) => segment.length > 0)
+    .map(escapeRegExp);
+  const pattern =
+    segments.length === 0 ? null : wholeWordFromSource(`${segments.join('[- ]?')}(?:e?s)?`);
+  flexiblePatternCache.set(folded, pattern);
+  return pattern;
+}

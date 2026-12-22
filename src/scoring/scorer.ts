@@ -1,16 +1,15 @@
-import Fuse from 'fuse.js';
 import type { NormalizedJob } from '../pipeline/job.schema.js';
 import { applyAvoidPenalty, findAvoidHits, type AvoidPenaltyHit } from './avoid.js';
 import type { Profile } from './profile.js';
 import {
   ADJACENT_SENIORITY_SCORE,
-  DEFAULT_MATCHING,
   DEFAULT_REMOTE_TERMS,
   DEFAULT_SENIORITY_TERMS,
+  STACK_SATURATION,
   type SeniorityTerms,
 } from './scoring-config.js';
 import { applyTitleGate, findTitleTerms } from './title.js';
-import { foldText, normalizeText, wholeWordPattern } from './text.js';
+import { flexibleTermPattern, foldText, normalizeText, wholeWordPattern } from './text.js';
 
 /** Níveis de senioridade em ordem crescente (a distância entre índices é a distância entre níveis). */
 const SENIORITY_LEVELS = ['junior', 'mid', 'senior'] as const;
@@ -84,32 +83,16 @@ export interface ScoredJob extends NormalizedJob {
 }
 
 /**
- * Divide o texto em tokens, preservando símbolos comuns de tech (+, #, .).
- * Decodifica entidades e tira acentos ANTES de dividir; senão "integração"
- * seria cortada em "integra" + "o".
+ * Retorna quais dos `terms` aparecem no `text` como palavra inteira (issue #93),
+ * sem fuzzy: "node" casa "Node.js" e "node", mas não "model"; "ts" não casa
+ * "tests". Hífen, espaço e nada são intercambiáveis dentro do termo ("back-end"
+ * casa "backend" e "back end") e o fim aceita plural simples ("api" casa
+ * "APIs"). Sem diferenciar acentos nem caixa; devolve os termos como estão no perfil.
  */
-function tokenize(text: string): string[] {
-  return normalizeText(text)
-    .split(/[^a-z0-9+#.]+/)
-    .filter((token) => token.length > 0);
-}
-
-/**
- * Retorna quais dos `terms` aparecem no `text`, com tolerância a variação
- * (fuse.js): "node" casa "node.js", "postgres" casa "postgresql". Sem
- * diferenciar acentos nem caixa; devolve os termos como estão no perfil.
- */
-export function matchTerms(
-  terms: string[],
-  text: string,
-  threshold: number = DEFAULT_MATCHING.fuzzyThreshold,
-): string[] {
+export function matchTerms(terms: string[], text: string): string[] {
   if (terms.length === 0) return [];
-  const tokens = tokenize(text);
-  if (tokens.length === 0) return [];
-
-  const fuse = new Fuse(tokens, { threshold, ignoreLocation: true });
-  return terms.filter((term) => fuse.search(foldText(term)).length > 0);
+  const normalized = normalizeText(text);
+  return terms.filter((term) => flexibleTermPattern(term)?.test(normalized) === true);
 }
 
 /**
@@ -165,8 +148,9 @@ export function scoreJob(job: NormalizedJob, profile: Profile): ScoreResult {
   };
 
   if (profile.stack.length > 0) {
-    const matched = matchTerms(profile.stack, text, matching.fuzzyThreshold);
-    const score = matched.length / profile.stack.length;
+    const matched = matchTerms(profile.stack, text);
+    // Satura em STACK_SATURATION techs: citar 5 já é a stack inteira da vaga (issue #93).
+    const score = Math.min(1, matched.length / Math.min(profile.stack.length, STACK_SATURATION));
     push(
       'stack',
       score,
@@ -176,7 +160,7 @@ export function scoreJob(job: NormalizedJob, profile: Profile): ScoreResult {
   }
 
   if (profile.keywords.length > 0) {
-    const matched = matchTerms(profile.keywords, text, matching.fuzzyThreshold);
+    const matched = matchTerms(profile.keywords, text);
     const score = matched.length / profile.keywords.length;
     push(
       'keywords',

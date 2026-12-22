@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { decodeHtmlEntities, foldText, normalizeText, wholeWordPattern } from './text.js';
+import {
+  decodeHtmlEntities,
+  flexibleTermPattern,
+  foldText,
+  normalizeText,
+  wholeWordPattern,
+} from './text.js';
 
 describe('foldText', () => {
   it('tira acentos e põe em minúsculas', () => {
@@ -59,5 +65,51 @@ describe('wholeWordPattern', () => {
     expect(wholeWordPattern('c++').test('dev c++ senior')).toBe(true);
     expect(wholeWordPattern('c++').test('dev c senior')).toBe(false);
     expect(wholeWordPattern('(a|b)').test('dev x')).toBe(false);
+  });
+});
+
+describe('flexibleTermPattern', () => {
+  const matches = (term: string, text: string) =>
+    flexibleTermPattern(term)?.test(normalizeText(text)) === true;
+
+  it('palavra inteira: não casa dentro de outra palavra', () => {
+    expect(matches('node', 'the model')).toBe(false);
+    expect(matches('ts', 'unit tests')).toBe(false);
+    expect(matches('node', 'Node.js')).toBe(true);
+  });
+
+  it('hífen, espaço e nada são intercambiáveis dentro do termo', () => {
+    for (const text of ['back-end', 'back end', 'backend']) {
+      expect(matches('back-end', text)).toBe(true);
+      expect(matches('back end', text)).toBe(true);
+    }
+    // A flexão vale dentro do termo escrito: "backend" (sem separador) não vira "back-end".
+    expect(matches('backend', 'back-end')).toBe(false);
+  });
+
+  it('plural simples no fim: "s" e "es"', () => {
+    expect(matches('api', 'APIs')).toBe(true);
+    expect(matches('index', 'indexes')).toBe(true);
+    expect(matches('api', 'apis rest')).toBe(true);
+    expect(matches('api', 'apix')).toBe(false);
+  });
+
+  it('símbolos de tech são escapados e a fronteira vale depois do símbolo', () => {
+    expect(matches('c++', 'C++')).toBe(true);
+    expect(matches('c++', 'c++, java')).toBe(true);
+    expect(matches('c#', 'C# and F#')).toBe(true);
+    expect(matches('.net', 'on .NET 8')).toBe(true);
+    expect(matches('node.js', 'Node.js')).toBe(true);
+    expect(matches('node.js', 'nodexjs')).toBe(false);
+    expect(matches('c++', 'c')).toBe(false);
+  });
+
+  it('ignora acentos e caixa do termo e do texto', () => {
+    expect(matches('Integração', 'integracao de sistemas')).toBe(true);
+  });
+
+  it('termo vazio ou só de separadores devolve null', () => {
+    expect(flexibleTermPattern('')).toBeNull();
+    expect(flexibleTermPattern('  - ')).toBeNull();
   });
 });

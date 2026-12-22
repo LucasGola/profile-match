@@ -6,11 +6,11 @@ import { detectRemote, detectSeniority, matchTerms, scoreJob } from './scorer.js
 const makeProfile = (overrides: Record<string, unknown>) => profileSchema.parse(overrides);
 
 describe('matchTerms', () => {
-  it('casa termos com variação (node↔node.js, postgres↔postgresql)', () => {
+  it('casa termos como palavra inteira (node↔Node.js, typescript↔TypeScript)', () => {
     const text = 'Senior Node.js engineer with PostgreSQL and TypeScript';
-    expect(matchTerms(['node', 'postgres', 'typescript'], text).sort()).toEqual([
+    expect(matchTerms(['node', 'postgresql', 'typescript'], text).sort()).toEqual([
       'node',
-      'postgres',
+      'postgresql',
       'typescript',
     ]);
   });
@@ -19,9 +19,47 @@ describe('matchTerms', () => {
     expect(matchTerms(['python', 'rust'], 'Node.js backend role')).toEqual([]);
   });
 
-  it('respeita o threshold fuzzy (typo tolerado só com folga)', () => {
-    expect(matchTerms(['kubernetz'], 'we use kubernetes', 0.3)).toEqual(['kubernetz']);
-    expect(matchTerms(['kubernetz'], 'we use kubernetes', 0)).toEqual([]);
+  it('não casa por pedaço de palavra (issue #93): "ts" não casa "tests", "js" não casa "json"', () => {
+    expect(matchTerms(['ts'], 'We write unit tests and talk to clients')).toEqual([]);
+    expect(matchTerms(['js'], 'Parse json and yaml')).toEqual([]);
+    expect(matchTerms(['ts', 'js'], 'Strong TS and JS skills')).toEqual(['ts', 'js']);
+  });
+
+  it('"node" não casa "model" nem "understanding", mas casa "Node.js" e "node"', () => {
+    expect(matchTerms(['node'], 'Train the model and improve understanding')).toEqual([]);
+    expect(matchTerms(['node'], 'Backend em Node.js')).toEqual(['node']);
+    expect(matchTerms(['node'], 'We run node in production')).toEqual(['node']);
+  });
+
+  it('"api" não casa "rapid", "back" não casa "feedback", "developer" não casa "development"', () => {
+    expect(matchTerms(['api'], 'rapid growth')).toEqual([]);
+    expect(matchTerms(['back'], 'we love feedback')).toEqual([]);
+    expect(matchTerms(['developer'], 'software development team')).toEqual([]);
+  });
+
+  it('hífen, espaço e nada são intercambiáveis dentro do termo ("back-end" = "backend" = "back end")', () => {
+    for (const text of ['Back-end Engineer', 'Backend Engineer', 'Back end Engineer']) {
+      expect(matchTerms(['back-end'], text)).toEqual(['back-end']);
+    }
+    // A flexão vale dentro do termo escrito: "backend" (sem separador) não vira "back-end".
+    expect(matchTerms(['backend'], 'Back-end Engineer')).toEqual([]);
+    expect(matchTerms(['front end'], 'Frontend Engineer')).toEqual(['front end']);
+    expect(matchTerms(['back-end'], 'background check')).toEqual([]);
+  });
+
+  it('aceita plural simples no fim do termo ("api" casa "APIs", "pipeline" casa "pipelines")', () => {
+    expect(matchTerms(['api'], 'Design REST APIs')).toEqual(['api']);
+    expect(matchTerms(['pipeline'], 'build data pipelines')).toEqual(['pipeline']);
+    expect(matchTerms(['class'], 'two classes')).toEqual(['class']);
+  });
+
+  it('sem fuzzy: typo e variação de nome não casam ("kubernetz", "postgres" x "postgresql")', () => {
+    expect(matchTerms(['kubernetz'], 'we use kubernetes')).toEqual([]);
+    expect(matchTerms(['postgres'], 'we use PostgreSQL')).toEqual([]);
+  });
+
+  it('termo vazio ou só de separadores não casa nada', () => {
+    expect(matchTerms(['', ' ', '-'], 'qualquer texto aqui')).toEqual([]);
   });
 
   it('casa palavra-chave acentuada ("integração") com ou sem acento no texto', () => {
@@ -48,11 +86,19 @@ describe('matchTerms', () => {
     ]);
   });
 
-  it('continua casando c#, c++ e node.js', () => {
+  it('continua casando c#, c++, node.js e .net (símbolos fazem parte do termo)', () => {
     expect(matchTerms(['c#'], 'Senior C# developer')).toEqual(['c#']);
     expect(matchTerms(['c++'], 'Embedded C++ engineer')).toEqual(['c++']);
+    expect(matchTerms(['c++'], 'C++, Rust and Go')).toEqual(['c++']);
     expect(matchTerms(['node.js'], 'Backend em Node.js e PostgreSQL')).toEqual(['node.js']);
+    expect(matchTerms(['.net'], 'Experience with .NET Core')).toEqual(['.net']);
     expect(matchTerms(['c#', 'c++', 'node.js'], 'Java developer')).toEqual([]);
+  });
+
+  it('termos com símbolo respeitam a fronteira de palavra ("c++" não casa "c", ".net" não casa "asp.net")', () => {
+    expect(matchTerms(['c++'], 'Learn C and Java')).toEqual([]);
+    expect(matchTerms(['c#'], 'Learn c and java')).toEqual([]);
+    expect(matchTerms(['.net'], 'Experience with ASP.NET')).toEqual([]);
   });
 });
 
@@ -167,7 +213,7 @@ describe('detectRemote', () => {
 
 describe('scoreJob', () => {
   const profile = makeProfile({
-    stack: ['node', 'postgres', 'typescript'],
+    stack: ['node', 'postgresql', 'typescript'],
     seniority: 'senior',
     keywords: ['backend'],
     remote: true,
@@ -241,6 +287,60 @@ describe('scoreJob', () => {
 
     // Zerando o peso de remoto (que diverge), só a stack (que casa) conta.
     expect(scoreJob(job, stackHeavy).score).toBeGreaterThan(scoreJob(job, base).score);
+  });
+});
+
+describe('scoreJob: saturação da stack (issue #93)', () => {
+  const job = (description: string): NormalizedJob => ({
+    title: 'Engineer',
+    company: 'Acme',
+    url: 'https://x.com/saturacao',
+    location: null,
+    description,
+  });
+  const twelve = ['a1', 'b2', 'c3', 'd4', 'e5', 'f6', 'g7', 'h8', 'i9', 'j10', 'k11', 'l12'];
+  const stackItem = (description: string, stack: string[]) =>
+    scoreJob(
+      job(description),
+      makeProfile({ stack, seniority: null, remote: null }),
+    ).breakdown.find((b) => b.criterion === 'stack');
+
+  it('5 de 12 techs já valem a nota cheia do critério; o detail continua "N/M techs"', () => {
+    const item = stackItem('a1 b2 c3 d4 e5', twelve);
+    expect(item?.score).toBe(1);
+    expect(item?.detail).toBe('5/12 techs: a1, b2, c3, d4, e5');
+  });
+
+  it('mais de 5 techs não passa de 1', () => {
+    expect(stackItem('a1 b2 c3 d4 e5 f6 g7 h8', twelve)?.score).toBe(1);
+  });
+
+  it('abaixo do teto a nota é proporcional a 5 (2 de 12 = 0,4)', () => {
+    const item = stackItem('a1 b2', twelve);
+    expect(item?.score).toBeCloseTo(0.4);
+    expect(item?.detail).toBe('2/12 techs: a1, b2');
+  });
+
+  it('perfil com menos de 5 techs satura no próprio total (2 de 3 = 2/3)', () => {
+    const item = stackItem('a1 b2', ['a1', 'b2', 'c3']);
+    expect(item?.score).toBeCloseTo(2 / 3);
+    expect(item?.detail).toBe('2/3 techs: a1, b2');
+  });
+
+  it('nenhuma tech casada: nota 0 e detail sem lista', () => {
+    const item = stackItem('nada', twelve);
+    expect(item?.score).toBe(0);
+    expect(item?.detail).toBe('0/12 techs');
+  });
+
+  it('keywords seguem sem saturação (casadas / total)', () => {
+    const { breakdown } = scoreJob(
+      job('a1 b2'),
+      makeProfile({ stack: [], keywords: twelve, seniority: null, remote: null }),
+    );
+    const item = breakdown.find((b) => b.criterion === 'keywords');
+    expect(item?.score).toBeCloseTo(2 / 12);
+    expect(item?.detail).toBe('2/12 keywords: a1, b2');
   });
 });
 
