@@ -4,7 +4,7 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testconta
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { profileSchema } from '../scoring/profile.js';
-import type { ScoredJob } from '../scoring/scorer.js';
+import type { BreakdownEntry, ScoredJob } from '../scoring/scorer.js';
 
 let container: StartedPostgreSqlContainer;
 // Importados dinamicamente após DATABASE_URL apontar para o container.
@@ -183,6 +183,61 @@ describe('persistência de vagas (integração)', () => {
     await repo.saveJobs(sourceId, [job('https://gh/6', 'italy (milan - hybrid)')]);
     const again = await db.prisma.job.findFirstOrThrow();
     expect(again.location).toBe(merged.location);
+    expect(await db.prisma.job.count()).toBe(1);
+  });
+
+  it('preenche descrição, score e breakdown de vaga salva sem descrição; quem já tem não muda', async () => {
+    await db.prisma.job.deleteMany();
+    // Mesma fonte dos outros casos: o teste de upsertSource conta as fontes.
+    const sourceId = await repo.upsertSource('remotive', 'Remotive');
+    const job = (over: Partial<ScoredJob>): ScoredJob => ({
+      title: 'Platform Engineer',
+      company: 'Acme',
+      url: 'https://gh/platform',
+      location: null,
+      description: null,
+      score: 30,
+      scoreBreakdown: [],
+      ...over,
+    });
+
+    // Primeira coleta sem descrição (score só pelo título).
+    await repo.saveJobs(sourceId, [job({})]);
+    const created = await db.prisma.job.findFirstOrThrow();
+    expect(created.description).toBeNull();
+    await db.prisma.job.update({
+      where: { id: created.id },
+      data: { notifiedAt: new Date('2026-01-01T00:00:00Z') },
+    });
+
+    // Segunda coleta traz a descrição e um score diferente.
+    const breakdown: BreakdownEntry[] = [
+      { criterion: 'stack', score: 1, weight: 5, contribution: 5, detail: '3/3' },
+    ];
+    const second = await repo.saveJobs(sourceId, [
+      job({
+        url: 'https://gh/platform-novo',
+        description: 'Node e postgres.',
+        score: 85,
+        scoreBreakdown: breakdown,
+      }),
+    ]);
+    expect(second).toEqual({ inserted: 0, updated: 1 });
+
+    const filled = await db.prisma.job.findFirstOrThrow();
+    expect(filled.description).toBe('Node e postgres.');
+    expect(filled.score).toBe(85);
+    expect(filled.scoreBreakdown).toEqual(breakdown);
+    // firstSeenAt, notifiedAt e url não mudam.
+    expect(filled.firstSeenAt.getTime()).toBe(created.firstSeenAt.getTime());
+    expect(filled.notifiedAt?.toISOString()).toBe('2026-01-01T00:00:00.000Z');
+    expect(filled.url).toBe('https://gh/platform');
+
+    // Com descrição já gravada, outra coleta não sobrescreve descrição nem score.
+    await repo.saveJobs(sourceId, [job({ description: 'Outra descrição.', score: 10 })]);
+    const again = await db.prisma.job.findFirstOrThrow();
+    expect(again.description).toBe('Node e postgres.');
+    expect(again.score).toBe(85);
     expect(await db.prisma.job.count()).toBe(1);
   });
 
