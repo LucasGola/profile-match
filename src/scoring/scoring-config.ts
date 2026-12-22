@@ -19,7 +19,11 @@ export interface SeniorityTerms {
 }
 
 export interface MatchingConfig {
-  /** Tolerância do fuzzy match (fuse.js): 0 = exato, 1 = qualquer coisa. */
+  /**
+   * Ignorado desde a issue #93 (o casamento de stack e keywords é de palavra
+   * inteira, sem fuzzy). Continua no schema só para perfis salvos não deixarem
+   * de validar.
+   */
   fuzzyThreshold: number;
   /** Nota (0..1) quando a senioridade da vaga não é identificada. */
   unknownSeniorityScore: number;
@@ -37,6 +41,14 @@ export interface MatchingConfig {
  * (junior↔senior) continua 0 e o mesmo nível continua 1 (issue #85).
  */
 export const ADJACENT_SENIORITY_SCORE = 0.5;
+
+/**
+ * Quantas techs da stack bastam para a nota máxima do critério de stack: a nota
+ * é `min(1, casadas / min(total, STACK_SATURATION))`. Sem isso, uma vaga que cita
+ * 5 techs de um perfil com 12 ficava com 42% do critério e a escala nunca chegava
+ * perto de 100 (issue #93). Constante do código, não um campo do perfil.
+ */
+export const STACK_SATURATION = 5;
 
 /** Pesos default: stack domina; keywords é o desempate mais fraco. */
 export const DEFAULT_WEIGHTS: ScoreWeights = {

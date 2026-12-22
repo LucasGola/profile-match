@@ -28,7 +28,7 @@ matching explicável (sem ML), API cacheada, testes, CI/CD e deploy.
 | Fila / workers  | BullMQ + Redis                  |
 | Fontes          | Remotive, WWR (RSS), Greenhouse |
 | Banco de dados  | PostgreSQL + Prisma             |
-| Matching        | Regras + fuse.js                |
+| Matching        | Regras (palavra inteira)        |
 | Notificação     | Telegram (grammY)               |
 | Logs            | pino                            |
 | Testes          | Vitest + Testcontainers         |
@@ -46,7 +46,7 @@ flowchart TD
     SRC --> RM["Remotive<br/>(API JSON)"]
     SRC --> WR["We Work Remotely<br/>(RSS)"]
     SRC --> GH["Greenhouse<br/>(boards públicos)"]
-    RM & WR & GH --> SC["Scoring por perfil<br/>(regras + fuse.js)"]
+    RM & WR & GH --> SC["Scoring por perfil<br/>(regras)"]
     SC -->|"dedup + upsert + histórico"| PG[("PostgreSQL")]
     SC -->|"score ≥ limiar,<br/>ainda não notificada"| TG["Telegram<br/>(grammY)"]
     PG --> API["API Fastify<br/>cache Redis · Swagger /docs"]
@@ -79,8 +79,9 @@ O matching é 100% configurável pelo `profile.json` (veja `profile.example.json
   na tela Perfil; a API expõe o mesmo em `GET /sources/greenhouse/boards`.
 - **`weights`** — o peso de cada critério no score (default `stack:5`,
   `seniority:2`, `remote:2`, `keywords:1`).
-- **`matching`** — `fuzzyThreshold` (tolerância do fuzzy, 0–1),
-  `unknownSeniorityScore`, `titleFactor` (fator aplicado à nota quando o título
+- **`matching`**: `fuzzyThreshold` (**ignorado** desde a issue #93: o casamento
+  deixou de ser fuzzy; o campo continua aceito só para perfis salvos não
+  deixarem de validar), `unknownSeniorityScore`, `titleFactor` (fator aplicado à nota quando o título
   não cita nenhum termo de `stack` nem `keywords`, 0–1, default `0.7`; `1`
   desliga o filtro de título), e as listas de termos que identificam senioridade
   (`seniorityTerms`) e trabalho remoto (`remoteTerms`).
@@ -97,15 +98,35 @@ dados. A meta de +3 não foi atingida. Filtros por termo de cargo e por família
 função, `lead`/`principal` só no título e um controle só com `avoid` também foram
 medidos e descartados; os detalhes estão na issue #85.
 
+**Casamento de `stack` e `keywords`.** É de **palavra inteira**, sem fuzzy e sem
+diferenciar maiúsculas nem acentos: `node` casa "Node.js", mas não "model";
+`ts` não casa "tests" e `js` não casa "json". Dentro do termo, hífen, espaço e
+nada são intercambiáveis (`back-end` casa "back-end", "back end" e "backend") e o
+fim aceita plural simples (`api` casa "APIs"). O fuzzy antigo casava por pedaço
+de palavra: `node` aparecia em 882 de 957 vagas, quando só 27 citam a palavra
+(issue #93). Efeito colateral: `postgres` deixou de casar "PostgreSQL"; escreva
+o nome como a vaga o escreve (ou os dois, `postgres` e `postgresql`).
+
+**Saturação da stack.** A nota do critério de `stack` é
+`min(1, casadas / min(total, 5))`: citar **5 techs** do perfil já vale a nota
+cheia. Sem isso, um perfil com 12 techs nunca passava de ~40% no critério, mesmo
+numa vaga que cita a stack inteira, e a escala quase não chegava a 100. O 5 é
+uma constante do código (`STACK_SATURATION`), não um campo do perfil. As
+`keywords` seguem sem saturar (casadas / total). O `breakdown` continua mostrando
+"N/M techs" com o M do perfil inteiro, então a nota do critério pode estar cheia
+com N menor que M.
+
 O score é a **média ponderada** das aderências pelos pesos dos critérios
 aplicáveis, normalizada para 0–100. O limiar de _notificação_ é separado
 (`NOTIFY_MIN_SCORE`) — toda vaga é pontuada; o limiar só corta o que vira alerta.
 
-O default do limiar é **50**. Medido em ~1058 vagas reais, a maior nota foi 60 e
-`≥ 50` rende no máximo ~2 vagas por coleta; com 80 nenhum alerta chegaria a
-disparar. É um compromisso de **volume, não de precisão**: cerca de metade do
-que passa de 50 ainda é ruído. O valor será recalibrado junto com a escala do
-score (issue #93). Dá para ajustar com `NOTIFY_MIN_SCORE`.
+O default do limiar é **70**, na escala atual (casamento de palavra inteira e
+stack saturada em 5 techs, issue #93). Medido no conjunto congelado de 957 vagas
+reais da #85 com o perfil real e o gabarito estrito, em 70 passam **8 vagas**,
+**63%** delas relevantes, cerca de **0,4 alerta por dia**. A amostra é pequena,
+então trate o número como ponto de partida e ajuste com `NOTIFY_MIN_SCORE`. O
+limiar não resolve o **tipo de função**: SRE, Segurança e _Forward Deployed_
+ainda pontuam alto por citar a stack, e isso fica para a issue #96.
 
 **Termos a evitar.** Depois da média ponderada, a nota base é cortada por cada
 termo de `avoid` que a vaga cita. O casamento é de **palavra inteira**, sem

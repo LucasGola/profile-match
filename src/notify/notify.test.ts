@@ -55,9 +55,9 @@ describe('getNotifyMinScore', () => {
     else process.env['NOTIFY_MIN_SCORE'] = original;
   });
 
-  it('usa 50 por padrão', () => {
+  it('usa 70 por padrão', () => {
     delete process.env['NOTIFY_MIN_SCORE'];
-    expect(getNotifyMinScore()).toBe(50);
+    expect(getNotifyMinScore()).toBe(70);
   });
 
   it('respeita o valor do ambiente', () => {
