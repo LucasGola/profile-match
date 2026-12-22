@@ -15,12 +15,42 @@
 
 .meta {
   margin-top: 6px;
+}
+
+/* Só com 2 ou mais locais: mesmo tratamento da caixa de ajuda do Perfil (DESIGN.md 4.2). */
+.locsField {
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: var(--gray-soft);
+  border-radius: var(--radius);
+}
+
+.locsLabel {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.locsHelp {
+  margin-top: 2px;
+  font-size: 13px;
   color: var(--muted);
 }
 
-/* "há 6 horas" nunca quebra no meio; o separador fica no fim da linha anterior. */
-.metaTime {
-  white-space: nowrap;
+/* Lista em texto corrido separada por ponto e vírgula; quebra entre nomes, não no meio de "Costa Rica". */
+.locs {
+  margin-top: 8px;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.locs li {
+  display: inline;
+}
+
+.locs li:not(:last-child)::after {
+  content: '; ';
+  content: '; ' / '';
 }
 
 .verdict {
