@@ -25,6 +25,8 @@ const ACTION_TIMEOUT_MS = 15000;
 
 const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900, kind: 'wide' },
+  // 1280 e onde a coluna da lista e mais estreita (~346px): so as telas de Vagas (light: sem Perfil e Analise)
+  { name: 'laptop', width: 1280, height: 800, kind: 'wide', light: true },
   { name: 'tablet', width: 1100, height: 800, kind: 'tablet' },
   { name: 'mobile', width: 390, height: 844, kind: 'mobile' },
   { name: 'estreito', width: 360, height: 780, kind: 'narrow' },
@@ -260,7 +262,8 @@ async function runViewport(browser, viewport) {
 
   const isWide = viewport.kind === 'wide';
   const isMobile = viewport.kind === 'mobile' || viewport.kind === 'narrow';
-  const withTabs = viewport.kind === 'wide' || viewport.kind === 'mobile'; // tablet (1100) e estreito (360) cobrem so Vagas
+  // tablet (1100), estreito (360) e laptop (1280) cobrem so Vagas
+  const withTabs = (viewport.kind === 'wide' || viewport.kind === 'mobile') && !viewport.light;
 
   try {
     await step('ok', 'ok', async () => {
@@ -271,7 +274,7 @@ async function runViewport(browser, viewport) {
         await shot(page, isWide ? 'vagas-melhor-vaga' : 'vagas-lista', viewport);
         await auditPage(page, 'vagas', viewport);
         // Termos a evitar: a vaga de 74 (PHP so na descricao) mostra "cita" na meta da lista padrao (nota minima 60).
-        const cita = await page.getByText(/ · cita “php”$/).count();
+        const cita = await page.getByText(/^cita “php”$/).count();
         audit.push(`[info/${viewport.name}] linhas com "cita php" na lista padrao: ${String(cita)} (esperado 1)`);
         const listWidth = await firstRow(page).evaluate((el) => Math.round(el.getBoundingClientRect().width));
         audit.push(`[info/${viewport.name}] largura da linha de vaga: ${String(listWidth)}px`);
@@ -340,7 +343,7 @@ async function runViewport(browser, viewport) {
           await page.keyboard.press('Escape');
           await page.waitForTimeout(400);
         }
-        await page.getByRole('heading', { name: '51 vagas' }).waitFor();
+        await page.getByRole('heading', { name: '53 vagas' }).waitFor();
         await settle(page, { idle: false });
         const rows = page.locator('main ul > li > button');
         const last = rows.last();
@@ -392,6 +395,34 @@ async function runViewport(browser, viewport) {
             await page.waitForTimeout(150);
           }
         });
+      }
+
+      if (withTabs || viewport.light) {
+        // Varios locais (issue 91). A lista padrao (nota minima 60) ja mostra as duas vagas.
+        //  - Meridian Cloud: 15 locais, a linha diz "Mexico ou Colombia e mais 13 locais" e o detalhe traz "Locais" com a lista completa.
+        //  - Granite Peak Labs (Developer Platform): 2 locais, a linha diz "Brazil ou Portugal" e o "Locais" do detalhe tem 2 entradas.
+        const localCases = [
+          ['vagas-varios-locais', 'Meridian Cloud'],
+          ['vagas-2-locais', 'Developer Platform'],
+        ];
+        for (const [name, hasText] of localCases) {
+          await capture(name, async () => {
+            await loadApp(page);
+            await firstRow(page).waitFor();
+            const row = page.locator('main ul button[type="button"]', { hasText });
+            await row.scrollIntoViewIfNeeded();
+            await row.click();
+            if (!isWide) await page.getByRole('button', { name: 'Voltar para a lista' }).waitFor();
+            await page.getByText('Vale para qualquer um destes locais.').waitFor();
+            await settle(page, { idle: false });
+            await shotTall(page, name, viewport, isWide ? 1250 : 1700);
+            await auditPage(page, name, viewport);
+            if (!isWide) {
+              await page.keyboard.press('Escape');
+              await page.waitForTimeout(150);
+            }
+          });
+        }
       }
 
       if (withTabs) {

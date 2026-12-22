@@ -192,9 +192,9 @@ function parseProfile(body) {
 }
 
 // ---------------------------------------------------------------------------
-// Vagas (51, escritas a mao: as 42 do mockup aprovado, web/design/mockup-aprovado.html, mais 5 do
+// Vagas (53, escritas a mao: as 42 do mockup aprovado, web/design/mockup-aprovado.html, mais 5 do
 // mockup de termos a evitar, web/design/mockup-termos-a-evitar.html, e 2 do mockup do filtro de titulo,
-// web/design/mockup-filtro-titulo.html, e 2 de vagas unificadas pela issue 82, no fim da lista)
+// web/design/mockup-filtro-titulo.html, e 4 de vagas unificadas pela issue 82, no fim da lista)
 //
 // [titulo, empresa (ficticia), location, fonte, techs que a vaga cita, palavras-chave que cita,
 //  senioridade, remota?, frase extra da descricao (opcional)]
@@ -279,6 +279,10 @@ const RAW_JOBS = [
   // com as locations unidas por "; " (o pais sai do titulo). Cinco paises e tres locais longos de Greenhouse.
   ['Senior Software Engineer', 'Fluxo Pay', 'Mexico; Colombia; Chile; Brazil; Argentina', 'remotive', 'TRNPD', 'ba', 'senior', true, 'Build the payments APIs used by our fintech customers across Latin America.'],
   ['Senior Backend Engineer, Core Banking', 'Verde Capital', 'Spain (Madrid - Hybrid); Portugal (Lisbon - Hybrid); Italy (Milan - Hybrid)', 'greenhouse', 'TRNPD', 'ba', 'senior', false, 'Hybrid, three days a week in the office. You will evolve our core banking services.'],
+  // casos de varios locais da issue 91 (indices 51 e 52): dois locais ("Brazil ou Portugal") e quinze locais
+  // ("Mexico ou Colombia e mais 13 locais", com a lista completa na dica e no campo "Locais" do detalhe).
+  ['Senior Backend Engineer, Developer Platform', 'Granite Peak Labs', 'Brazil; Portugal', 'greenhouse', 'TNPD', 'ba', 'senior', true, 'Own the services behind our internal developer platform.'],
+  ['Staff Backend Engineer, Core Platform', 'Meridian Cloud', 'Mexico; Colombia; Chile; Brazil; Argentina; Peru; Uruguay; Costa Rica; Spain; Portugal; Germany; Netherlands; Poland; Ireland; United Kingdom', 'remotive', 'TNP', 'bm', 'senior', true, 'Design the APIs and services our product teams build on, across timezones.'],
 ];
 // Idade, em horas, das vagas que nao seguem a formula de buildJobs (as do mockup de termos a evitar).
 const HOURS_AGO = new Map([
@@ -291,6 +295,8 @@ const HOURS_AGO = new Map([
   [48, 27],
   [49, 6],
   [50, 20],
+  [51, 40],
+  [52, 9],
 ]);
 const UNSCORED = new Set([39, 40, 41]);
 const NOTIFIED = new Set([0, 1, 2, 5, 10]);
