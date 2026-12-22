@@ -45,3 +45,15 @@ O primeiro redesign passou em todas as regras e mesmo assim saiu feio e difícil
 - Gate antes de pedir review: `npm run build` e `npm run lint` em `web/` passando.
 - Screenshots para review: `npm run shots` em `web/` (sobe API de fixtures + Vite em processo, salva em `web/.screens/`).
 - Camada de dados (`web/src/api.ts`, `web/src/types.ts`) não é visual: só muda se a task for sobre dados.
+
+<!-- claude-config:projeto:begin -->
+## Projeto
+
+- Diretório do frontend: `web/`
+- Gate antes de pedir revisão: `npm run build` e `npm run lint` (rodados em `web/`); backend na raiz: `npm run build`, `npm run lint`, `npm run typecheck` e `npm test`
+- Screenshots: comando `npm run shots` (em `web/`), saída em `web/.screens/`
+- Documento de design: `web/DESIGN.md`
+- Mockup aprovado: `web/design/mockup-aprovado.html`
+- Pasta de mockups: `web/.mockups/`
+- Dados que não mudam salvo se a tarefa for sobre dados: `web/src/api.ts`, `web/src/types.ts`
+<!-- claude-config:projeto:end -->
