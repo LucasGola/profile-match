@@ -68,11 +68,8 @@
 }
 
 .meta {
-  display: block;
   margin-top: 4px;
   font-size: 13px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
 }
 
 .when {
@@ -82,7 +79,8 @@
   font-size: 13px;
   color: var(--muted);
   white-space: nowrap;
-  vertical-align: middle;
+  height: 22px;
+  vertical-align: top;
 }
 
 .nova {

@@ -1,0 +1,55 @@
+/* Linha de meta (empresa, local, tempo). Cada item é uma unidade e o ponto separador pertence ao item:
+   fica na margem esquerda dele (::before) e a meta corta o que passa da borda, então o item que cai no
+   começo de uma linha perde o ponto. O ponto só existe entre dois itens da mesma linha, nunca sobra no
+   fim da linha. A altura de linha é fixa (22px) para o selo "Nova" não mudar a altura entre linhas. */
+.meta {
+  display: block;
+  color: var(--muted);
+  line-height: 22px;
+  overflow: hidden;
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin-left: -14px;
+}
+
+.item {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  padding-left: 14px;
+  overflow-wrap: anywhere;
+}
+
+.item::before {
+  content: '·';
+  content: '·' / '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 14px;
+  text-align: center;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Local (`.clamp`): texto corrido como qualquer item; nunca passa de 2 linhas (rede de segurança para dado
+   absurdo: o texto completo está no title e no detalhe). Os nomes longos já chegam encurtados em
+   `locationParts`, então o fecho ("e mais N locais", `.tail`) cabe nas 2 linhas e não quebra por dentro. */
+.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.tail {
+  white-space: nowrap;
+}

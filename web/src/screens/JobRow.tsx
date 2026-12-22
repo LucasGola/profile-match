@@ -1,6 +1,8 @@
+import { Meta, MetaItem } from '../components/Meta';
 import { ScoreBadge } from '../components/ScoreBadge';
 import { avoidTerms, quotedTerms, stackHits } from '../lib/breakdown';
 import { displayTerm, isNew, relativeTime } from '../lib/format';
+import { locationParts, locationTooltip, parseLocations } from '../lib/locations';
 import type { Job } from '../types';
 import styles from './JobRow.module.css';
 
@@ -43,8 +45,9 @@ function Chips({ job, limit }: { job: Job; limit: number }) {
 export function JobRow({ job, now, compact, best, selected, onSelect, buttonRef }: Props) {
   const fresh = isNew(job.firstSeenAt, now);
   const when = <time dateTime={job.firstSeenAt}>{relativeTime(job.firstSeenAt, now)}</time>;
-  const place = job.location ?? 'Local não informado';
-  // Termos a evitar que a vaga cita: a meta termina com " · cita “php”" (nas duas variantes).
+  const locations = parseLocations(job.location);
+  const place = locationParts(locations);
+  // Termos a evitar que a vaga cita: a meta termina com o item "cita “php”" (nas duas variantes).
   const avoided = avoidTerms(job);
   return (
     <li>
@@ -67,19 +70,21 @@ export function JobRow({ job, now, compact, best, selected, onSelect, buttonRef 
             </span>
           )}
           <span className={styles.title}>{job.title}</span>
-          <span className={styles.meta}>
-            {job.company} · {place}
+          <Meta className={styles.meta}>
+            <MetaItem>{job.company}</MetaItem>
+            <MetaItem clamp tail={place.more} title={locationTooltip(locations)}>
+              {place.names}
+            </MetaItem>
             {!compact && (
-              <>
-                {' · '}
+              <MetaItem nowrap>
                 <span className={styles.when}>
                   {fresh && <span className={styles.nova}>Nova</span>}
                   {when}
                 </span>
-              </>
+              </MetaItem>
             )}
-            {avoided.length > 0 && ` · cita ${quotedTerms(avoided)}`}
-          </span>
+            {avoided.length > 0 && <MetaItem>cita {quotedTerms(avoided)}</MetaItem>}
+          </Meta>
           <Chips job={job} limit={compact ? 2 : 3} />
         </span>
         {!compact && <ScoreBadge score={job.score} size="list" />}

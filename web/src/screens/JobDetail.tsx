@@ -1,9 +1,11 @@
-import type { Ref } from 'react';
+import { useId, type Ref } from 'react';
 import { BackIcon, ExternalIcon } from '../components/Icons';
+import { Meta, MetaItem } from '../components/Meta';
 import { ScoreBadge } from '../components/ScoreBadge';
 import { Skeleton } from '../components/Skeleton';
 import { criteriaOf, explainJob } from '../lib/breakdown';
 import { relativeTime } from '../lib/format';
+import { locationSummary, parseLocations } from '../lib/locations';
 import { LEVEL_HEADLINE, scoreLevel } from '../lib/score';
 import ui from '../styles/ui.module.css';
 import type { Job, Profile } from '../types';
@@ -44,13 +46,36 @@ function Content({ job, profile, now, onEditProfile }: Pick<Props, 'job' | 'prof
   // Os itens de termos a evitar e de título não são critérios: só os quatro ponderados contam.
   const criteria = criteriaOf(job);
   const noCriteria = job.score !== null && criteria !== null && criteria.length === 0;
+  // Com 2 ou mais locais, o local sai da meta (não se repete) e vira o campo "Locais" com a lista completa.
+  const locations = parseLocations(job.location);
+  const multiLocation = locations.length > 1;
+  const locationsLabelId = useId();
   return (
     <>
       <h2 className={styles.title}>{job.title}</h2>
-      <p className={styles.meta}>
-        {job.company} · {job.location ?? 'Local não informado'} ·{' '}
-        <time dateTime={job.firstSeenAt} className={styles.metaTime}>{relativeTime(job.firstSeenAt, now)}</time>
-      </p>
+      <div className={styles.meta}>
+        <Meta>
+          <MetaItem>{job.company}</MetaItem>
+          {!multiLocation && <MetaItem>{locationSummary(locations)}</MetaItem>}
+          <MetaItem nowrap>
+            <time dateTime={job.firstSeenAt}>{relativeTime(job.firstSeenAt, now)}</time>
+          </MetaItem>
+        </Meta>
+      </div>
+
+      {multiLocation && (
+        <div className={styles.locsField}>
+          <h3 id={locationsLabelId} className={styles.locsLabel}>
+            Locais
+          </h3>
+          <p className={styles.locsHelp}>Vale para qualquer um destes locais.</p>
+          <ul className={styles.locs} aria-labelledby={locationsLabelId}>
+            {locations.map((place) => (
+              <li key={place}>{place}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className={styles.verdict}>
         <ScoreBadge score={job.score} size="detail" />
