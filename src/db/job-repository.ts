@@ -3,6 +3,7 @@ import type { ScoredJob } from '../scoring/scorer.js';
 import type { BoardResult } from '../sources/job-source.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { prisma } from './client.js';
+import { planExistingJobUpdate } from './job-update.js';
 
 /**
  * Garante que a fonte exista e retorna seu id.
@@ -75,10 +76,15 @@ export interface SaveJobsResult {
  * - Vaga já conhecida → o `lastSeenAt` é atualizado (firstSeenAt, notifiedAt e url
  *   permanecem) e, só se a coleta trouxe uma localização nova, ela é somada à
  *   `location` da linha existente.
+ * - Vaga já conhecida sem descrição (null), quando a coleta trouxe uma descrição
+ *   não vazia → `description`, `score` e `scoreBreakdown` passam a vir da coleta
+ *   (a pontuação antiga considerava só o título). Quem já tem descrição não muda.
+ *   Efeito: uma vaga corrigida que cruze o limiar de notificação será notificada
+ *   uma vez, pois o `notifiedAt` segue nulo.
  *
  * Usa consulta em lote (findMany → createMany + updateMany) em vez de N upserts
  * individuais: menos round-trips e contagens exatas de inserção/atualização.
- * Updates por linha só acontecem para as que ganharam localização.
+ * Updates por linha só acontecem para as que ganharam localização ou descrição.
  */
 export async function saveJobs(sourceId: string, jobs: ScoredJob[]): Promise<SaveJobsResult> {
   if (jobs.length === 0) return { inserted: 0, updated: 0 };
@@ -98,7 +104,7 @@ export async function saveJobs(sourceId: string, jobs: ScoredJob[]): Promise<Sav
   // Quais desses hashes já existem no banco (e com qual localização)?
   const existing = await prisma.job.findMany({
     where: { dedupeHash: { in: [...byHash.keys()] } },
-    select: { id: true, dedupeHash: true, location: true },
+    select: { id: true, dedupeHash: true, location: true, description: true },
   });
   const existingHashes = new Set(existing.map((row) => row.dedupeHash));
 
@@ -132,17 +138,25 @@ export async function saveJobs(sourceId: string, jobs: ScoredJob[]): Promise<Sav
     });
     updated = bumped.count;
 
-    // Só as linhas cuja localização ganhou um valor novo precisam de update próprio.
-    const locationUpdates = existing.flatMap((row) => {
-      const incoming = byHash.get(row.dedupeHash)?.location ?? null;
-      const current = mergeLocations(row.location);
-      const merged = mergeLocations(current, incoming);
-      return merged !== current ? [{ id: row.id, location: merged }] : [];
+    // Só as linhas com algo a mudar (localização nova ou descrição preenchida)
+    // precisam de update próprio; cada uma recebe um único update.
+    const rowUpdates = existing.flatMap((row) => {
+      const update = planExistingJobUpdate(row, byHash.get(row.dedupeHash));
+      return update ? [{ id: row.id, update }] : [];
     });
-    if (locationUpdates.length > 0) {
+    if (rowUpdates.length > 0) {
       await prisma.$transaction(
-        locationUpdates.map(({ id, location }) =>
-          prisma.job.update({ where: { id }, data: { location } }),
+        rowUpdates.map(({ id, update: { scoreBreakdown, ...rest } }) =>
+          prisma.job.update({
+            where: { id },
+            data: {
+              ...rest,
+              // Breakdown tipado → Json do Prisma (cast padrão para campos Json).
+              ...(scoreBreakdown && {
+                scoreBreakdown: scoreBreakdown as unknown as Prisma.InputJsonValue,
+              }),
+            },
+          }),
         ),
       );
     }
