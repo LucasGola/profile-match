@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: vaga em vários locais (Profile Match, issue #91)</title>
+<!-- Única referência externa: a mesma fonte do app. Sem ela cai em system-ui. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== tokens (iguais a web/src/styles/tokens.css) ===== */
+:root {
+  --bg: #f6f6f3; --surface: #ffffff; --text: #1c1c1a; --muted: #6b6a65;
+  --line: #e4e3de; --line-strong: #cfcec7; --graphic-gray: #8d8c86;
+  --hover: #fafaf8; --hover-line: #d3d2cb; --gray-soft: #efeeea;
+  --green: #1d6b4f; --green-hover: #185a42; --green-soft: #e3f1ea; --green-tint: #f1f7f4;
+  --amber: #8a5a00; --amber-soft: #fbf1dc; --red: #b42318; --on-green: #ffffff;
+  --scrim: rgba(28, 28, 26, 0.4); --sheet-shadow: 0 -8px 24px rgba(28, 28, 26, 0.12);
+  --radius: 8px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.5; text-decoration: none; white-space: nowrap; }
+.btn:hover, .btn:active { background: var(--hover); border-color: var(--hover-line); }
+.btn.primary, .btn.primary:hover, .btn.primary:active { background: var(--green); border-color: var(--green); color: var(--on-green); }
+.btn.primary:hover, .btn.primary:active { background: var(--green-hover); border-color: var(--green-hover); }
+
+/* =====================================================================
+   SOMENTE DO MOCKUP (não faz parte do app): barra de controles, quadros e notas
+   ===================================================================== */
+.mockbar { background: #2b2b28; color: #f6f6f3; padding: 10px 32px 12px; border-bottom: 3px dashed #d9a400; font-size: 13px; }
+.mockbar-in { max-width: 1500px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; }
+.mocknote { flex-basis: 100%; margin: 0; color: #bdbdb5; }
+.mockbar strong { font-weight: 600; color: #ffd24d; }
+.mockbar a { color: #ffd24d; }
+.mockgroup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mockgroup > span { color: #bdbdb5; margin-right: 2px; }
+.mockbar button { height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid #5b5b55; background: #3a3a36; color: #f6f6f3; font-size: 13px; }
+.mockbar button:hover { background: #4a4a45; }
+.mockbar button[aria-pressed='true'] { background: #ffd24d; border-color: #ffd24d; color: #1c1c1a; font-weight: 600; }
+.mockbar button:focus-visible { outline-color: #ffd24d; }
+.wrap-main { max-width: 1500px; margin: 0 auto; padding: 20px 32px 48px; }
+.frames { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; justify-content: center; }
+.frame-cap { margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+.frame-cap strong { color: var(--text); font-weight: 600; }
+.frame-box { position: relative; overflow: hidden; border: 1px solid var(--graphic-gray); border-radius: 8px; background: var(--bg); }
+.frame-box iframe { position: absolute; left: 0; top: 0; display: block; border: 0; transform-origin: 0 0; background: var(--bg); }
+
+.notes { max-width: 1180px; margin: 40px auto 0; padding: 24px 28px; background: #fffbea; border: 2px dashed #d9a400; border-radius: 8px; font-size: 14px; }
+.notes h2 { font-size: 20px; font-weight: 600; line-height: 1.3; }
+.notes h3 { margin: 20px 0 6px; font-size: 14px; font-weight: 600; }
+.notes p, .notes li { margin-top: 6px; }
+.notes ul { padding-left: 18px; list-style: disc; }
+.notes code { padding: 1px 5px; border-radius: 4px; background: #f2e8b8; font: 13px ui-monospace, Consolas, monospace; }
+.notes table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 13px; }
+.notes th, .notes td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid #e8d9a8; }
+.notes th { font-weight: 600; }
+.notes .ex { font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+.notes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+.sample { margin-top: 8px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+
+/* =====================================================================
+   O APP (o que vai para web/src)
+   ===================================================================== */
+/* barra superior */
+.top { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-in { display: flex; align-items: stretch; gap: 40px; max-width: 1440px; height: 56px; margin: 0 auto; padding: 0 32px; }
+.brand { display: flex; align-items: center; font-size: 16px; font-weight: 600; }
+.tabs { display: flex; gap: 4px; }
+.tab { margin-bottom: -1px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 14px; font-weight: 500; }
+.tab:hover { color: var(--text); }
+.tab[aria-current='page'] { color: var(--green); border-bottom-color: var(--green); }
+.main { max-width: 1440px; margin: 0 auto; padding: 28px 32px 64px; }
+.note-card { padding: 40px 24px; text-align: center; color: var(--muted); font-size: 16px; }
+
+/* vagas */
+.layout { display: grid; grid-template-columns: 260px minmax(0, 1fr) 420px; align-items: start; gap: 24px; }
+.filters-col, .detail-col { align-self: stretch; }
+.list-col { min-width: 0; }
+.mobile-bar { display: none; align-items: center; gap: 12px; margin-bottom: 16px; }
+.mobile-summary { font-size: 13px; color: var(--muted); }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.h1 { font-size: 20px; font-weight: 600; line-height: 1.3; }
+.summary { margin-top: 2px; color: var(--muted); }
+.strong { font-weight: 600; color: var(--text); }
+.rows { overflow: hidden; }
+.rows > li + li { border-top: 1px solid var(--line); }
+.seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--gray-soft); border-radius: var(--radius); }
+.seg .opt { position: relative; }
+.seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.seg .face { display: flex; align-items: center; justify-content: center; height: 40px; padding: 0 14px; border: 1px solid transparent; border-radius: 6px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.seg .opt:hover .face { color: var(--text); }
+.seg input:checked + .face { background: var(--surface); border-color: var(--line); color: var(--green); font-weight: 600; }
+.seg input:focus-visible + .face { outline: 2px solid var(--green); outline-offset: 1px; }
+
+.row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 16px 20px; border: 0; background: none; text-align: left; }
+.row:hover { background: var(--hover); }
+.row[aria-current='true'] { background: var(--green-tint); }
+.row[aria-current='true']::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--green); }
+.row:focus-visible { outline-offset: -2px; }
+.row-main { display: block; flex: 1; min-width: 0; }
+.best { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 600; color: var(--green); }
+.row-title { display: block; font-size: 16px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+
+/* ---------- NOVO: linha de meta (empresa, local, tempo) ----------
+   Cada item é uma unidade. O ponto separador é do item (::before, na margem esquerda dele) e a meta
+   corta o que sai pela esquerda: o item que cai no começo da linha perde o ponto. Resultado: o ponto
+   só existe entre dois itens da mesma linha, nunca sobra no fim nem aparece no começo de linha. */
+.meta { display: block; margin-top: 4px; font-size: 13px; line-height: 22px; color: var(--muted); overflow: hidden; }
+.meta-in { display: flex; flex-wrap: wrap; align-items: flex-start; margin-left: -14px; }
+.mi { position: relative; flex: 0 1 auto; min-width: 0; max-width: 100%; padding-left: 14px; overflow-wrap: anywhere; }
+.mi::before { content: '·'; content: '·' / ''; position: absolute; left: 0; top: 0; width: 14px; text-align: center; }
+.mi.nowrap { white-space: nowrap; }
+/* o local nunca passa de 2 linhas; o texto completo está no title e no detalhe */
+.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.when { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; vertical-align: top; height: 22px; }
+.nova { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; background: var(--green-soft); color: var(--green); font-size: 13px; font-weight: 600; line-height: 1; }
+
+.chips { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin-top: 10px; }
+.chip-s { display: block; flex: none; max-width: 140px; height: 26px; padding: 0 10px; line-height: 26px; border-radius: 999px; background: var(--gray-soft); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chips-none { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.more { flex: none; padding: 0 2px; font-size: 13px; color: var(--muted); }
+.more.narrow { display: none; }
+.topline { display: none; align-items: center; gap: 12px; margin-bottom: 10px; }
+
+/* selo de nota */
+.badge { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: var(--radius); font-weight: 500; }
+.badge .num { font-size: 28px; font-weight: 600; line-height: 1.1; }
+.badge .word { margin-top: 3px; font-size: 13px; font-weight: 500; line-height: 1.1; }
+.badge.great { background: var(--green-soft); color: var(--green); }
+.badge.good { background: var(--amber-soft); color: var(--amber); }
+.badge.weak { background: var(--gray-soft); color: var(--muted); }
+.badge.list { width: 84px; height: 68px; }
+.badge.detail { width: 96px; height: 80px; }
+.badge.compact { flex-direction: row; height: 32px; padding: 0 12px; gap: 6px; }
+.badge.compact .num { font-size: 20px; }
+.badge.compact .word { margin-top: 0; }
+
+/* filtros */
+.filters { position: sticky; top: 84px; padding: 20px; }
+.group + .group { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+.f-title { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; }
+.slider { position: relative; height: 40px; }
+.slider .track { position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: var(--line-strong); overflow: hidden; }
+.slider .fill { display: block; height: 100%; width: calc(12px + (100% - 24px) * var(--ratio)); background: var(--green); }
+.slider input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.slider input:focus-visible { outline: none; }
+.slider input::-webkit-slider-runnable-track { height: 24px; background: transparent; border: 0; }
+.slider input::-moz-range-track { height: 24px; background: transparent; border: 0; }
+.slider input::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; background: var(--green); border: 3px solid var(--surface); }
+.slider input::-moz-range-thumb { box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; background: var(--green); border: 3px solid var(--surface); }
+.slider input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--green); outline-offset: 2px; }
+.slider input:focus-visible::-moz-range-thumb { outline: 2px solid var(--green); outline-offset: 2px; }
+.ticks { display: grid; grid-template-columns: 1fr auto 1fr; margin-top: -4px; font-size: 13px; color: var(--muted); }
+.ticks span:last-child { justify-self: end; }
+.f-big { margin-top: 8px; font-size: 14px; }
+.f-help { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.radios { display: grid; gap: 2px; margin: 8px -8px 0; }
+.radio { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px; border-radius: 6px; cursor: pointer; }
+.radio:hover { background: var(--hover); }
+.radio input { width: 16px; height: 16px; margin: 0; accent-color: var(--green); }
+.select { width: 100%; height: 40px; margin-top: 4px; padding: 0 10px; border: 1px solid var(--graphic-gray); border-radius: var(--radius); background: var(--surface); }
+.f-note { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.link { background: none; border: 0; padding: 0; color: var(--green); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.sheet-head, .sheet-foot { display: none; }
+.scrim { position: fixed; inset: 0; z-index: 40; background: var(--scrim); opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s .2s; }
+.scrim.open { opacity: 1; visibility: visible; transition: opacity .2s ease; }
+
+/* estados: vazio, erro, carregando */
+.statecard { padding: 56px 24px; text-align: center; }
+.statecard h2 { font-size: 20px; font-weight: 600; line-height: 1.3; }
+.statecard p { max-width: 400px; margin: 8px auto 20px; font-size: 16px; color: var(--muted); }
+.statecard.err { border-left: 3px solid var(--red); }
+.sk { display: block; background: var(--gray-soft); border-radius: 4px; animation: pulse 1.2s ease-in-out infinite; }
+.sk-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; }
+.sk-main { flex: 1; min-width: 0; }
+.sk-badge { flex: none; width: 84px; height: 68px; border-radius: var(--radius); }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+
+/* painel de detalhe */
+.panel { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow: auto; padding: 24px; }
+.d-title { font-size: 20px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.d-meta { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.d-meta .meta { margin-top: 0; font-size: 14px; }
+/* ---------- NOVO: campo "Locais" (só com 2 ou mais locais) ---------- */
+.locs-field { margin-top: 16px; padding: 12px 14px; background: var(--gray-soft); border-radius: var(--radius); }
+.locs-label { font-size: 14px; font-weight: 600; }
+.locs-help { margin-top: 2px; font-size: 13px; color: var(--muted); }
+.locs { margin-top: 8px; font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
+.locs li { display: inline; }
+.locs li:not(:last-child)::after { content: '; '; }
+.verdict { display: flex; align-items: center; gap: 16px; margin-top: 20px; }
+.verdict-text { font-size: 14px; }
+.verdict-text strong { display: block; margin-bottom: 2px; font-size: 16px; font-weight: 600; }
+.why { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.why-title { margin-bottom: 14px; font-size: 14px; font-weight: 600; }
+.crit + .crit { margin-top: 18px; }
+.crit-top { display: flex; justify-content: space-between; gap: 12px; }
+.crit-name { font-weight: 500; }
+.crit-points { flex: none; font-size: 13px; color: var(--muted); }
+.bar { height: 6px; margin: 7px 0; border-radius: 3px; background: var(--gray-soft); overflow: hidden; }
+.bar-fill { display: block; height: 100%; background: var(--green); border-radius: 3px; }
+.sentence { font-size: 14px; }
+.sub { margin-top: 2px; font-size: 13px; color: var(--muted); }
+.title-ok { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.total { display: flex; justify-content: space-between; margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line-strong); font-weight: 600; }
+.panel-cta { margin-top: 24px; }
+.cta { width: 100%; }
+.panel-empty { padding: 40px 24px; text-align: center; }
+.panel-empty strong { display: block; font-size: 16px; font-weight: 600; }
+.panel-empty span { color: var(--muted); }
+
+/* tela cheia (< 1280) */
+.full { display: none; position: fixed; inset: 0; z-index: 60; flex-direction: column; background: var(--bg); overflow-y: auto; }
+.full-top { position: sticky; top: 0; z-index: 2; flex: none; background: var(--surface); border-bottom: 1px solid var(--line); }
+.back { display: flex; align-items: center; gap: 6px; width: 100%; max-width: 720px; height: 56px; margin: 0 auto; padding: 0 16px; border: 0; background: none; color: var(--green); font-size: 16px; font-weight: 500; }
+.full-body { flex: 1; width: 100%; max-width: 720px; margin: 0 auto; padding: 12px 16px 24px; }
+.full-card { padding: 20px; }
+.full-foot { position: sticky; bottom: 0; flex: none; padding: 12px 16px; background: var(--bg); border-top: 1px solid var(--line); }
+.cta-full { display: flex; max-width: 688px; height: 48px; margin: 0 auto; width: 100%; }
+
+/* responsivo */
+@media (max-width: 1279px) {
+  .layout { grid-template-columns: 240px minmax(0, 1fr); }
+  .detail-col { display: none; }
+  .full.open { display: flex; }
+}
+@media (max-width: 1023px) {
+  html { scroll-padding-top: 108px; }
+  .top-in { flex-direction: column; gap: 0; height: auto; padding: 0 16px; }
+  .brand { height: 48px; }
+  .tabs { gap: 0; margin: 0 -16px; padding: 0 8px; }
+  .tab { flex: 1; height: 44px; }
+  .main { padding: 16px 16px 56px; }
+  .btn { height: 44px; }
+  .layout { display: block; }
+  .filters-col { position: static; }
+  .mobile-bar { display: flex; }
+  .head { margin-bottom: 12px; }
+  .badge.list { width: 72px; height: 64px; }
+  .sk-badge { width: 72px; height: 64px; }
+  .radio { min-height: 44px; }
+  .select { height: 44px; }
+  .slider { height: 44px; }
+  .seg .face { height: 44px; }
+  .filters { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 50; display: flex; flex-direction: column; max-height: 88vh; padding: 0; border-radius: 12px 12px 0 0; box-shadow: var(--sheet-shadow); transform: translateY(100%); visibility: hidden; transition: transform .2s ease, visibility 0s .2s; }
+  .filters.open { transform: none; visibility: visible; transition: transform .2s ease; }
+  .sheet-head { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+  .sheet-title { font-size: 20px; font-weight: 600; line-height: 1.3; }
+  .sheet-body { flex: 1; overflow-y: auto; padding: 20px; }
+  .sheet-foot { display: block; flex: none; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--surface); }
+  .sheet-foot .btn { width: 100%; height: 48px; }
+  .f-note { display: none; }
+}
+@media (max-width: 639px) {
+  .row { display: block; padding: 14px 16px; }
+  .row-side { display: none; }
+  .topline { display: flex; }
+  .mi-when { display: none; }
+  .chips, .chips-none { margin-top: 8px; }
+  .chip-s.c2 { display: none; }
+  .more.wide { display: none; }
+  .more.narrow { display: block; }
+  .seg.sort .face { padding: 0 12px; }
+  .panel-cta { margin-top: 20px; }
+  .sk-row { padding: 14px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- ===================== MODO QUADROS (o que se abre no navegador) ===================== -->
+<div id="wrap" hidden>
+  <div class="mockbar">
+    <div class="mockbar-in">
+      <p class="mocknote"><strong>Somente no mockup, não faz parte do app.</strong> Proposta da issue #91: vaga em vários locais. Cada quadro é o app de verdade, em uma largura de verdade (1440 e 390), então rolagem, folha de filtros e detalhe em tela cheia funcionam. Clique nas vagas. <a href="#notas">Ir para as notas do mockup</a>.</p>
+      <div class="mockgroup" role="group" aria-label="Tela"><span>Tela:</span>
+        <button type="button" data-vista="ambos">Lado a lado</button>
+        <button type="button" data-vista="desktop">Desktop 1440</button>
+        <button type="button" data-vista="mobile">Mobile 390</button>
+      </div>
+      <div class="mockgroup" role="group" aria-label="Estado"><span>Estado:</span>
+        <button type="button" data-estado="lista">Lista</button>
+        <button type="button" data-estado="detalhe">Detalhe da vaga com 15 locais</button>
+        <button type="button" data-estado="vazio">Lista vazia</button>
+        <button type="button" data-estado="carregando">Carregando</button>
+        <button type="button" data-estado="erro">Erro</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap-main">
+    <div class="frames" id="frames"></div>
+
+    <section class="notes" id="notas" aria-labelledby="notas-h">
+      <h2 id="notas-h">Notas do mockup</h2>
+      <p>Só desenho. Nenhum arquivo do app foi alterado. A base de CSS e de estrutura é o <code>mockup-filtro-titulo.html</code> (aprovado em 09/12/2026), que já está alinhado ao DESIGN.md e à linha de vaga atual; o <code>mockup-aprovado.html</code> está marcado como histórico (fonte na meta, corte de título em 2 linhas, selo sem a regra nova).</p>
+
+      <div class="notes-grid">
+        <div>
+          <h3>Decisões</h3>
+          <ul>
+            <li><b>Regra do texto do local (só frontend).</b> Separa o <code>location</code> só em <code>"; "</code> (vírgula é parte do nome: "Remote, Brazil" é um local só), aparando espaços e ignorando vazios e repetidos. Nenhum: "Local não informado". Um: como veio. Dois: "A ou B". Três ou mais: "A ou B e mais N locais" ("e mais 1 local" no singular). O "ou" é o que diz que são alternativas.</li>
+            <li><b>Limite.</b> O item de local da meta nunca passa de 2 linhas (<code>line-clamp: 2</code>, só nele; o título da vaga continua sem corte). Com a regra acima, só um nome de lugar absurdamente longo chega perto disso. O texto completo vai no <code>title</code> (passar o mouse), em uma lista com um local por linha.</li>
+            <li><b>Toque não tem tooltip.</b> No celular, a lista completa está no campo "Locais" do detalhe (a linha da lista é só o resumo).</li>
+            <li><b>Separador.</b> Cada item da meta é uma unidade (<code>flex-wrap</code>). O ponto é do item, desenhado na margem esquerda dele, e a meta corta o que passa da borda: o item que cai no começo da linha perde o ponto. Então o ponto só aparece entre dois itens da mesma linha. Descartei: ponto no fim do item anterior (é o bug de hoje, o ponto fica pendurado no fim da linha); ponto grudado no começo do item (vira ponto no começo da linha); sem ponto (empresa e local se misturam). Efeito colateral aceito: a meta passa a ter altura de linha fixa de 22px (antes 1,5 = 19,5px), para o selo "Nova" não variar a altura entre linhas.</li>
+            <li><b>Detalhe.</b> Um local: a meta continua "Empresa · Local · há 3 horas". Dois ou mais: o local sai da meta (fica "Empresa · há 3 horas", sem repetir) e entra o campo <b>Locais</b> logo abaixo do título: rótulo 14/600, ajuda 13px "Vale para qualquer um destes locais." e a lista completa em texto corrido, separada por ponto e vírgula, cada nome inteiro (quebra entre nomes, não no meio de "Costa Rica"). Sem chips, em caixa <code>--gray-soft</code> com raio 8 e padding 12 14, o mesmo tratamento da caixa de ajuda do Perfil (DESIGN 4.2, item 7).</li>
+            <li><b>Dados.</b> Nada novo. Tudo sai de <code>Job.location</code> (string) por parsing no frontend. Não há proposta de API neste mockup.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Textos que mudam</h3>
+          <table>
+            <thead><tr><th>Onde</th><th>Hoje</th><th>Proposto</th></tr></thead>
+            <tbody>
+              <tr><td>Linha, 5 locais</td><td class="ex">Mexico; Colombia; Chile; Brazil; Argentina</td><td class="ex">Mexico ou Colombia e mais 3 locais</td></tr>
+              <tr><td>Linha, 15 locais</td><td class="ex">15 nomes, várias linhas</td><td class="ex">Mexico ou Colombia e mais 13 locais</td></tr>
+              <tr><td>Linha, 2 locais</td><td class="ex">Brazil; Portugal</td><td class="ex">Brazil ou Portugal</td></tr>
+              <tr><td>Linha, 3 locais</td><td class="ex">Brazil; Portugal; Spain</td><td class="ex">Brazil ou Portugal e mais 1 local</td></tr>
+              <tr><td>Linha, 1 local</td><td class="ex">Remote, Brazil</td><td class="ex">sem mudança</td></tr>
+              <tr><td>Dica (title) da linha</td><td>não existe</td><td class="ex">"Vale para qualquer um destes locais:" e um local por linha</td></tr>
+              <tr><td>Detalhe, meta (2 ou mais)</td><td class="ex">Empresa · lista inteira · há 3 horas</td><td class="ex">Empresa · há 3 horas</td></tr>
+              <tr><td>Detalhe, campo novo</td><td>não existe</td><td class="ex">"Locais" / "Vale para qualquer um destes locais." / lista completa</td></tr>
+            </tbody>
+          </table>
+          <h3>Dúvidas deixadas para quem aprova</h3>
+          <ul>
+            <li>Decidido na aprovação: a ajuda do campo termina em ponto final ("Vale para qualquer um destes locais."), como as outras ajudas do DESIGN.md.</li>
+            <li>Decidido na aprovação: a regra "local completo, nunca cortado" do DESIGN.md (3.2 e 3.3) mudou. Na lista vira resumo (no máximo 2 linhas, lista completa na dica); o completo fica no detalhe.</li>
+            <li>Com 3 locais o resumo ("e mais 1 local") ocupa quase o mesmo espaço do nome do terceiro. Mantive a regra única para não ter caso especial.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ===================== MODO APP (dentro dos quadros; ?frame=1) ===================== -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="top-in">
+      <div class="brand">Profile Match</div>
+      <nav class="tabs" aria-label="Seções">
+        <button type="button" class="tab" data-tab="vagas">Vagas</button>
+        <button type="button" class="tab" data-tab="perfil">Perfil</button>
+        <button type="button" class="tab" data-tab="analise">Análise</button>
+      </nav>
+    </div>
+  </header>
+  <main class="main" id="main"></main>
+  <div id="overlayhost"></div>
+</div>
+
+<script>
+'use strict';
+/* ===================== utilidades ===================== */
+const NAMES = { typescript: 'TypeScript', 'node.js': 'Node.js', postgresql: 'PostgreSQL', docker: 'Docker' };
+const displayTerm = (t) => NAMES[t.trim().toLowerCase()] ?? t;
+const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const plural = (n, one, many) => (n === 1 ? one : many);
+const joinPt = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1]);
+const quoted = (terms) => joinPt(terms.map((t) => '“' + t + '”'));
+const ICON_BACK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>';
+const ICON_EXT = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h5v5M14 2 7 9M12 10v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/></svg>';
+
+/* ===================== NOVO: regra dos locais (o app faz isto no frontend) ===================== */
+// Só "; " separa locais. Vírgula é parte do nome ("Remote, Brazil", "São Paulo, SP").
+function parseLocations(raw) {
+  if (!raw) return [];
+  const seen = new Set();
+  return raw.split(';').map((s) => s.trim()).filter((s) => {
+    if (!s || seen.has(norm(s))) return false;
+    seen.add(norm(s));
+    return true;
+  });
+}
+// 0: "Local não informado" | 1: como veio | 2: "A ou B" | 3+: "A ou B e mais N locais"
+function placeText(locs) {
+  if (locs.length === 0) return 'Local não informado';
+  if (locs.length === 1) return locs[0];
+  const [a, b, ...rest] = locs;
+  if (rest.length === 0) return `${a} ou ${b}`;
+  return `${a} ou ${b} e mais ${rest.length} ${plural(rest.length, 'local', 'locais')}`;
+}
+// title da linha (desktop): a lista completa, um local por linha
+const placeTitle = (locs) => 'Vale para qualquer um destes locais:\n' + locs.join('\n');
+
+/* ===================== dados (coerentes com o perfil abaixo) ===================== */
+// Perfil: tecnologias typescript, node.js, postgresql, docker (10 pontos cada, máx. 40);
+// palavras-chave backend, api, microservices (8 cada, máx. 24); Sênior (20); remoto (16). Soma 100.
+const P_STACK = ['typescript', 'node.js', 'postgresql', 'docker'];
+const P_KW = ['backend', 'api', 'microservices'];
+const MAX = { stack: 40, keywords: 24, seniority: 20, remote: 16 };
+const NAME = { stack: 'Tecnologias', keywords: 'Palavras-chave', seniority: 'Senioridade', remote: 'Remoto' };
+const SEN_TEXT = {
+  same: ['A vaga é para Sênior, o nível que você procura.', 20, 1],
+  near: ['A vaga é para Pleno; você busca Sênior.', 10, 0.5, 'É um nível vizinho, então vale metade deste critério.'],
+  nd: ['A vaga não informa o nível, então vale metade deste critério.', 10, 0.5],
+};
+const JOBS = [
+  { id: 'A', title: 'Senior Backend Engineer, Developer Platform', company: 'Granite Peak Labs', hours: 3,
+    loc: 'Mexico; Colombia; Chile; Brazil; Argentina; Peru; Uruguay; Costa Rica; Spain; Portugal; Germany; Netherlands; Poland; Ireland; United Kingdom',
+    techs: ['typescript', 'node.js', 'postgresql', 'docker'], kws: ['backend', 'api'], sen: 'same', remote: true },
+  { id: 'B', title: 'Desenvolvedor(a) Backend Sênior, Node.js e PostgreSQL', company: 'Brisa Digital', hours: 9,
+    loc: 'Remote, Brazil',
+    techs: ['typescript', 'node.js', 'postgresql'], kws: ['backend', 'api', 'microservices'], sen: 'same', remote: true },
+  { id: 'C', title: 'Staff Software Engineer, Backend Infrastructure', company: 'Quartz Labs', hours: 20,
+    loc: 'Mexico; Colombia; Chile; Brazil; Argentina',
+    techs: ['node.js', 'postgresql', 'docker'], kws: ['backend', 'microservices'], sen: 'same', remote: true },
+  { id: 'D', title: 'Backend Engineer, Payments API', company: 'Orbita Soft', hours: 27,
+    loc: 'Brazil; Portugal',
+    techs: ['typescript', 'node.js'], kws: ['backend', 'api'], sen: 'near', remote: true },
+  { id: 'E', title: 'Platform Engineer, Node.js e PostgreSQL', company: 'Aurora Stack', hours: 50,
+    loc: 'Área Metropolitana de Buenos Aires, Provincia de Buenos Aires, Argentina',
+    techs: ['typescript', 'node.js', 'postgresql'], kws: ['api'], sen: 'nd', remote: true },
+  { id: 'F', title: 'Senior Software Engineer (TypeScript)', company: 'Vela Cloud', hours: 74,
+    loc: 'Brazil; Portugal; Spain',
+    techs: ['typescript', 'node.js'], kws: ['api', 'backend'], sen: 'same', remote: true },
+];
+
+function missingLine(all, found, fmt) {
+  const m = all.filter((t) => !found.includes(t)).map(fmt);
+  return m.length ? `${m.length === 1 ? 'Não aparece' : 'Não aparecem'}: ${m.join(', ')}.` : undefined;
+}
+function termsCrit(key, all, found, perHit, fmt, many, verb) {
+  const n = found.length, N = all.length;
+  let sentence, sub;
+  if (n === 0) sentence = `Nenhuma das ${N} ${many} do seu perfil aparece na vaga.`;
+  else if (n === N) sentence = `A vaga ${verb} todas as ${N} ${many} do seu perfil: ${found.map(fmt).join(', ')}.`;
+  else { sentence = `A vaga ${verb} ${n} das ${N} ${many} do seu perfil: ${found.map(fmt).join(', ')}.`; sub = missingLine(all, found, fmt); }
+  return { key, name: NAME[key], pts: n * perHit, max: MAX[key], score: n / N, sentence, sub };
+}
+function scoreJob(j) {
+  const s = SEN_TEXT[j.sen];
+  const crit = [
+    termsCrit('stack', P_STACK, j.techs, 10, displayTerm, 'tecnologias', 'cita'),
+    termsCrit('keywords', P_KW, j.kws, 8, (t) => t, 'palavras-chave', 'menciona'),
+    { key: 'seniority', name: NAME.seniority, pts: s[1], max: MAX.seniority, score: s[2], sentence: s[0], sub: s[3] },
+    { key: 'remote', name: NAME.remote, pts: 16, max: MAX.remote, score: 1, sentence: 'A vaga é remota, como você prefere.' },
+  ];
+  const score = crit.reduce((a, c) => a + c.pts, 0);
+  const titleTerms = [...P_STACK, ...P_KW].filter((t) => new RegExp('(?<![\\p{L}\\p{N}])' + escRe(norm(t)) + '(?![\\p{L}\\p{N}])', 'u').test(norm(j.title)));
+  return { ...j, crit, score, titleTerms, locs: parseLocations(j.loc) };
+}
+const SCORED = JOBS.map(scoreJob);
+
+/* ===================== estado ===================== */
+const q = new URLSearchParams(location.search);
+const IS_FRAME = q.get('frame') === '1';
+const state = { tela: 'vagas', estado: ['lista', 'vazio', 'carregando', 'erro'].includes(q.get('estado')) ? q.get('estado') : 'lista',
+  job: q.get('job') || 'A', open: q.get('aberto') === '1', minScore: q.get('min') ? Number(q.get('min')) : 60, sort: 'best', sheet: false };
+if (state.estado === 'vazio' && !q.get('min')) state.minScore = 95;
+const relTime = (h) => (h < 1 ? 'há poucos minutos' : h < 24 ? `há ${h} ${plural(h, 'hora', 'horas')}` : `há ${Math.floor(h / 24)} ${plural(Math.floor(h / 24), 'dia', 'dias')}`);
+function visibleJobs() {
+  const list = SCORED.filter((j) => j.score >= state.minScore);
+  return list.sort(state.sort === 'best' ? (a, b) => b.score - a.score || a.hours - b.hours : (a, b) => a.hours - b.hours);
+}
+const level = (s) => (s >= 80 ? ['great', 'Ótima', 'Combina muito com o seu perfil.'] : s >= 60 ? ['good', 'Boa', 'Combina em parte com o seu perfil.'] : ['weak', 'Fraca', 'Combina pouco com o seu perfil.']);
+function badge(score, cls) { const [c, w] = level(score); return `<span class="badge ${c} ${cls}"><span class="num">${score}</span><span class="word">${w}</span></span>`; }
+
+/* ===================== NOVO: meta (empresa, local, tempo) ===================== */
+function whenHtml(h) {
+  const nova = h < 24 ? '<span class="nova">Nova</span>' : '';
+  return `<span class="when">${nova}<time>${relTime(h)}</time></span>`;
+}
+// items: [{ html, cls, title }]
+function metaHtml(items) {
+  return `<span class="meta"><span class="meta-in">${items.map((it) => `<span class="mi ${it.cls || ''}"${it.title ? ` title="${escHtml(it.title)}"` : ''}>${it.html}</span>`).join('')}</span></span>`;
+}
+function rowMeta(j) {
+  const text = placeText(j.locs);
+  const tip = j.locs.length > 1 ? placeTitle(j.locs) : '';
+  return metaHtml([
+    { html: escHtml(j.company) },
+    { html: `<span class="clamp">${escHtml(text)}</span>`, title: tip },
+    { html: whenHtml(j.hours), cls: 'mi-when nowrap' },
+  ]);
+}
+
+/* ===================== lista ===================== */
+function rowHtml(j, idx, bestFirst) {
+  const techs = j.techs;
+  const chips = techs.slice(0, 3).map((t, i) => `<span class="chip-s c${i}">${escHtml(displayTerm(t))}</span>`).join('');
+  const moreW = techs.length > 3 ? `<span class="more wide">+${techs.length - 3}</span>` : '';
+  const moreN = techs.length > 2 ? `<span class="more narrow">+${techs.length - 2}</span>` : '';
+  const chipRow = techs.length ? `<span class="chips">${chips}${moreW}${moreN}</span>` : '<span class="chips-none">Nenhuma das suas tecnologias</span>';
+  const best = bestFirst && idx === 0 && j.score >= 60 ? '<span class="best">Melhor combinação</span>' : '';
+  return `<li><button type="button" class="row" data-job="${j.id}" aria-current="${state.job === j.id}">
+    <span class="row-main">${best}
+      <span class="topline">${badge(j.score, 'compact')}${whenHtml(j.hours)}</span>
+      <span class="row-title">${escHtml(j.title)}</span>
+      ${rowMeta(j)}
+      ${chipRow}
+    </span>
+    <span class="row-side">${badge(j.score, 'list')}</span>
+  </button></li>`;
+}
+function skeletonRows() {
+  return `<div role="status"><span class="visually-hidden">Carregando as vagas</span><ul class="card rows" aria-hidden="true">${[0, 1, 2, 3, 4].map(() =>
+    `<li><div class="sk-row"><div class="sk-main"><i class="sk" style="width:60%;height:16px"></i><i class="sk" style="width:40%;height:13px;margin-top:10px"></i></div><i class="sk sk-badge"></i></div></li>`).join('')}</ul></div>`;
+}
+function listHtml(list) {
+  if (state.estado === 'carregando') {
+    return `<div class="head"><div><h2 class="h1">Vagas</h2><p class="summary">Buscando vagas</p></div></div>${skeletonRows()}`;
+  }
+  if (state.estado === 'erro') {
+    return `<div class="card statecard err" role="alert"><h2>Não conseguimos carregar as vagas</h2><p>A API não respondeu. Confira se ela está no ar e tente de novo.</p><button type="button" class="btn primary" data-act="retry">Tentar de novo</button></div>`;
+  }
+  if (!list.length) {
+    const best = Math.max(...SCORED.map((j) => j.score));
+    const floor = Math.floor(best / 5) * 5;
+    return `<div class="card statecard" role="status"><h2>Nenhuma vaga com nota ${state.minScore} ou mais</h2><p>Tente baixar a nota mínima. A melhor nota hoje é ${best}.</p><button type="button" class="btn primary" data-act="min" data-v="${floor}">Mostrar vagas com nota ${floor} ou mais</button></div>`;
+  }
+  const novas = list.filter((j) => j.hours < 24).length;
+  const otimas = list.filter((j) => j.score >= 80).length;
+  const summary = `<span class="strong">${novas}</span> ${plural(novas, 'nova', 'novas')} nas últimas 24 horas · <span class="strong">${otimas}</span> ${plural(otimas, 'ótima', 'ótimas')}`;
+  return `<div class="head"><div><h2 class="h1">${list.length} ${plural(list.length, 'vaga', 'vagas')}</h2><p class="summary">${summary}</p></div>
+      <div class="seg sort" role="radiogroup" aria-label="Ordenar vagas">
+        <label class="opt"><input type="radio" name="sort" value="best" ${state.sort === 'best' ? 'checked' : ''}><span class="face">Melhor nota</span></label>
+        <label class="opt"><input type="radio" name="sort" value="recent" ${state.sort === 'recent' ? 'checked' : ''}><span class="face">Mais recentes</span></label></div></div>
+    <ul class="card rows">${list.map((j, i) => rowHtml(j, i, state.sort === 'best')).join('')}</ul>`;
+}
+
+/* ===================== detalhe ===================== */
+function summaryParts(j) {
+  const ORDER = ['stack', 'keywords', 'seniority', 'remote'];
+  const byOrder = (a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key);
+  const strong = j.crit.filter((c) => c.score >= 0.75).sort((a, b) => b.score - a.score || byOrder(a, b)).slice(0, 2).map((c) => c.name.toLowerCase());
+  const weak = j.crit.filter((c) => c.score <= 0.34).sort((a, b) => a.score - b.score || byOrder(a, b)).slice(0, 2).map((c) => c.name.toLowerCase());
+  const parts = [];
+  if (strong.length) parts.push(`Vai bem em ${joinPt(strong)}.`);
+  if (weak.length) parts.push(`Vai mal em ${joinPt(weak)}.`);
+  if (!strong.length && !weak.length) parts.push('Nenhum critério se destaca.');
+  return parts;
+}
+// NOVO: com 2 ou mais locais, o local sai da meta e vira o campo "Locais".
+function detailHead(j, uid) {
+  const multi = j.locs.length > 1;
+  const items = multi
+    ? [{ html: escHtml(j.company) }, { html: `<time>${relTime(j.hours)}</time>`, cls: 'nowrap' }]
+    : [{ html: escHtml(j.company) }, { html: escHtml(placeText(j.locs)) }, { html: `<time>${relTime(j.hours)}</time>`, cls: 'nowrap' }];
+  const field = multi
+    ? `<div class="locs-field"><h3 class="locs-label" id="locs-${uid}">Locais</h3><p class="locs-help">Vale para qualquer um destes locais.</p>
+        <ul class="locs" aria-labelledby="locs-${uid}">${j.locs.map((l) => `<li>${escHtml(l)}</li>`).join('')}</ul></div>`
+    : '';
+  return `<h2 class="d-title">${escHtml(j.title)}</h2><div class="d-meta">${metaHtml(items)}</div>${field}`;
+}
+function detailContent(j, uid) {
+  const [, , headline] = level(j.score);
+  const crits = j.crit.map((c) => `<div class="crit">
+      <div class="crit-top"><span class="crit-name">${c.name}</span><span class="crit-points">${c.pts} de ${c.max} pontos</span></div>
+      <div class="bar" role="img" aria-label="${Math.round(c.score * 100)}% de acerto"><span class="bar-fill" style="width:${Math.round(c.score * 100)}%"></span></div>
+      <p class="sentence">${c.sentence}</p>${c.sub ? `<p class="sub">${c.sub}</p>` : ''}</div>`).join('');
+  return `${detailHead(j, uid)}
+    <div class="verdict">${badge(j.score, 'detail')}<p class="verdict-text"><strong>${headline}</strong>${summaryParts(j).join(' ')}</p></div>
+    <section class="why" aria-labelledby="why-${uid}"><h3 class="why-title" id="why-${uid}">Por que essa nota</h3>
+      ${crits}
+      <p class="sentence title-ok">O título cita ${quoted(j.titleTerms)}, do seu perfil.</p>
+      <div class="total"><span>Nota final</span><span>${j.score} de 100</span></div>
+    </section>`;
+}
+const viewLink = (cls) => `<a class="btn primary ${cls}" href="#" onclick="return false">Ver vaga ${ICON_EXT}<span class="visually-hidden">(abre em nova aba)</span></a>`;
+
+function filtersHtml(count) {
+  const m = state.minScore;
+  return `<div class="filters card ${state.sheet ? 'open' : ''}" id="filters" role="group" aria-label="Filtros">
+    <div class="sheet-head"><h2 class="sheet-title">Filtros</h2><button type="button" class="btn" data-act="sheet-close">Fechar</button></div>
+    <div class="sheet-body">
+      <div class="group">
+        <label class="f-title" for="minscore">Nota mínima</label>
+        <div class="slider" style="--ratio:${m / 100}" id="minslider"><span class="track"><span class="fill"></span></span>
+          <input type="range" id="minscore" min="0" max="100" step="5" value="${m}" aria-valuetext="Nota mínima ${m}"></div>
+        <div class="ticks" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
+        <p class="f-big" id="minText">${m === 0 ? 'Mostrando vagas de qualquer nota, inclusive as em análise' : `Mostrando vagas com nota ${m} ou mais`}</p>
+      </div>
+      <div class="group"><span class="f-title">Fonte</span>
+        <div class="radios">
+          ${['Todas', 'Greenhouse', 'Remotive', 'We Work Remotely'].map((n, i) => `<label class="radio"><input type="radio" name="src" ${i === 0 ? 'checked' : ''}>${n}</label>`).join('')}
+        </div></div>
+      <div class="group"><label class="f-title" for="tech">Tecnologia</label>
+        <select class="select" id="tech"><option>Qualquer tecnologia</option>${P_STACK.map((t) => `<option>${escHtml(displayTerm(t))}</option>`).join('')}</select>
+        <p class="f-help">Só vagas que citam a tecnologia no título ou na descrição.</p></div>
+      <p class="f-note">As notas usam o seu perfil.<br><button type="button" class="link" data-tab="perfil">Editar perfil</button></p>
+    </div>
+    <div class="sheet-foot"><button type="button" class="btn primary" data-act="sheet-close" id="sheetCount">Ver ${count} ${plural(count, 'vaga', 'vagas')}</button></div>
+  </div>`;
+}
+function currentJob(list) {
+  if (!list.find((j) => j.id === state.job) && list.length) state.job = list[0].id;
+  return list.find((j) => j.id === state.job) || null;
+}
+function panelHtml(job) {
+  if (state.estado === 'carregando') return `<aside class="card panel" aria-hidden="true"><i class="sk" style="width:70%;height:20px"></i><i class="sk" style="width:45%;height:14px;margin-top:10px"></i><i class="sk" style="width:96px;height:80px;margin-top:20px;border-radius:8px"></i></aside>`;
+  if (state.estado === 'erro') return '';
+  if (!job) return `<aside class="card panel" aria-label="Detalhe da vaga"><div class="panel-empty"><strong>Escolha uma vaga</strong><span>Clique em uma vaga da lista para ver por que ela recebeu essa nota.</span></div></aside>`;
+  return `<aside class="card panel" aria-label="Detalhe da vaga">${detailContent(job, 'p')}<div class="panel-cta">${viewLink('cta')}</div></aside>`;
+}
+function fullHtml(job) {
+  if (!job || state.estado !== 'lista') return '';
+  return `<div class="full ${state.open ? 'open' : ''}" role="dialog" aria-modal="true" aria-label="Detalhe da vaga" id="full">
+    <div class="full-top"><button type="button" class="back" data-act="close">${ICON_BACK}Voltar para a lista</button></div>
+    <div class="full-body"><div class="card full-card">${detailContent(job, 'f')}</div></div>
+    <div class="full-foot">${viewLink('cta-full')}</div></div>`;
+}
+
+function renderVagas() {
+  const list = visibleJobs();
+  const job = state.estado === 'lista' ? currentJob(list) : null;
+  const m = state.minScore;
+  document.getElementById('main').innerHTML = `
+    <div class="mobile-bar"><button type="button" class="btn" data-act="sheet-open">Filtros${m !== 60 ? ' (1)' : ''}</button><span class="mobile-summary" id="mobSum">${m === 0 ? 'Qualquer nota' : `Nota ${m} ou mais`}</span></div>
+    <div class="layout"><div class="filters-col">${filtersHtml(list.length)}</div>
+      <div class="list-col" id="listcol">${listHtml(list)}</div>
+      <div class="detail-col" id="detailcol">${panelHtml(job)}</div></div>`;
+  document.getElementById('overlayhost').innerHTML = `<div class="scrim ${state.sheet ? 'open' : ''}" id="scrim" data-act="sheet-close"></div>${fullHtml(job)}`;
+}
+function updateVagas() { // sem recriar o slider, para não perder o arraste
+  const list = visibleJobs();
+  const job = state.estado === 'lista' ? currentJob(list) : null;
+  document.getElementById('listcol').innerHTML = listHtml(list);
+  document.getElementById('detailcol').innerHTML = panelHtml(job);
+  document.getElementById('overlayhost').innerHTML = `<div class="scrim ${state.sheet ? 'open' : ''}" id="scrim" data-act="sheet-close"></div>${fullHtml(job)}`;
+  const m = state.minScore;
+  document.getElementById('minText').textContent = m === 0 ? 'Mostrando vagas de qualquer nota, inclusive as em análise' : `Mostrando vagas com nota ${m} ou mais`;
+  document.getElementById('minslider').style.setProperty('--ratio', m / 100);
+  document.getElementById('minscore').value = m;
+  document.getElementById('mobSum').textContent = m === 0 ? 'Qualquer nota' : `Nota ${m} ou mais`;
+  document.getElementById('sheetCount').textContent = `Ver ${list.length} ${plural(list.length, 'vaga', 'vagas')}`;
+}
+function render() {
+  document.querySelectorAll('.tab').forEach((b) => { if (b.dataset.tab === state.tela) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.getElementById('overlayhost').innerHTML = '';
+  if (state.tela === 'vagas') renderVagas();
+  else document.getElementById('main').innerHTML = '<div class="card note-card">Esta tela não muda nesta proposta.</div>';
+  document.body.style.overflow = state.open && state.tela === 'vagas' && state.estado === 'lista' && innerWidth < 1280 ? 'hidden' : '';
+}
+
+/* ===================== MODO APP: eventos ===================== */
+function startApp() {
+  document.getElementById('app').hidden = false;
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-tab],[data-job],[data-act]');
+    if (!t) return;
+    if (t.dataset.tab) { state.tela = t.dataset.tab; state.open = false; state.sheet = false; render(); }
+    else if (t.dataset.job) { state.job = t.dataset.job; state.open = true; render(); }
+    else switch (t.dataset.act) {
+      case 'close': state.open = false; render(); break;
+      case 'sheet-open': state.sheet = true; render(); break;
+      case 'sheet-close': state.sheet = false; render(); break;
+      case 'retry': state.estado = 'lista'; render(); break;
+      case 'min': state.minScore = Number(t.dataset.v); state.sheet = false; state.estado = 'lista'; render(); break;
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (state.open) { state.open = false; render(); } else if (state.sheet) { state.sheet = false; render(); }
+  });
+  document.addEventListener('input', (e) => { if (e.target.id === 'minscore') { state.minScore = Number(e.target.value); if (state.estado === 'vazio') state.estado = 'lista'; updateVagas(); } });
+  document.addEventListener('change', (e) => { if (e.target.name === 'sort') { state.sort = e.target.value; updateVagas(); } });
+  render();
+}
+
+/* ===================== MODO QUADROS ===================== */
+const FR = { desktop: { w: 1440, h: 900, label: 'Desktop, 1440 px' }, mobile: { w: 390, h: 844, label: 'Mobile, 390 px' } };
+const ws = { vista: ['desktop', 'mobile', 'ambos'].includes(q.get('vista')) ? q.get('vista') : 'ambos',
+  estado: ['lista', 'detalhe', 'vazio', 'carregando', 'erro'].includes(q.get('estado')) ? q.get('estado') : 'lista' };
+function frameUrl() {
+  const p = new URLSearchParams({ frame: '1', estado: ws.estado === 'detalhe' ? 'lista' : ws.estado });
+  if (ws.estado === 'detalhe') { p.set('job', 'A'); p.set('aberto', '1'); }
+  return '?' + p.toString();
+}
+function layoutFrames() {
+  const wm = document.querySelector('.wrap-main'); const cs = getComputedStyle(wm); const avail = wm.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const gap = 24;
+  let sd = Math.min(1, avail / (FR.desktop.w + 2)), sm = Math.min(1, avail / (FR.mobile.w + 2));
+  if (ws.vista === 'ambos') {
+    const side = (avail - 8 - (FR.mobile.w + 2) - gap) / (FR.desktop.w + 2);
+    if (side >= 0.45) { sd = side; sm = 1; }
+  }
+  const scales = { desktop: sd, mobile: sm };
+  document.querySelectorAll('.frame').forEach((f) => {
+    const k = f.dataset.kind, s = scales[k];
+    const box = f.querySelector('.frame-box'), ifr = f.querySelector('iframe');
+    box.style.width = Math.round(FR[k].w * s + 2) + 'px';
+    box.style.height = Math.round(FR[k].h * s + 2) + 'px';
+    ifr.style.width = FR[k].w + 'px';
+    ifr.style.height = FR[k].h + 'px';
+    ifr.style.transform = `scale(${s})`;
+    f.querySelector('.scale').textContent = s < 0.995 ? ` (mostrado a ${Math.round(s * 100)}%, o conteúdo está em ${FR[k].w} px)` : '';
+  });
+}
+function renderFrames() {
+  const kinds = ws.vista === 'ambos' ? ['desktop', 'mobile'] : [ws.vista];
+  const url = frameUrl();
+  document.getElementById('frames').innerHTML = kinds.map((k) => `<figure class="frame" data-kind="${k}" style="margin:0">
+      <figcaption class="frame-cap"><strong>${FR[k].label}</strong><span class="scale"></span></figcaption>
+      <div class="frame-box"><iframe title="Tela Vagas, ${FR[k].label}" src="${url}"></iframe></div></figure>`).join('');
+  document.querySelectorAll('[data-vista]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === ws.vista)));
+  document.querySelectorAll('[data-estado]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.estado === ws.estado)));
+  layoutFrames();
+  history.replaceState(null, '', `?vista=${ws.vista}&estado=${ws.estado}`);
+}
+function startWrap() {
+  document.getElementById('wrap').hidden = false;
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-vista],[data-estado]');
+    if (!t) return;
+    if (t.dataset.vista) ws.vista = t.dataset.vista;
+    if (t.dataset.estado) ws.estado = t.dataset.estado;
+    renderFrames();
+  });
+  addEventListener('resize', layoutFrames);
+  renderFrames();
+}
+
+if (IS_FRAME) startApp(); else startWrap();
+</script>
+</body>
+</html>
