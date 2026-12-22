@@ -2,7 +2,7 @@ import { findJobsToNotify, markNotified } from '../db/job-repository.js';
 import { logger } from '../logger.js';
 import type { Notifier } from './notifier.js';
 
-const DEFAULT_MIN_SCORE = 50;
+const DEFAULT_MIN_SCORE = 70;
 
 /** Limiar mínimo de score para notificar (via NOTIFY_MIN_SCORE). */
 export function getNotifyMinScore(): number {
