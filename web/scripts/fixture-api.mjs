@@ -105,7 +105,7 @@ function buildBoards(variant, now) {
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 const defaultProfile = () => ({
-  stack: ['typescript', 'react', 'node.js', 'postgresql', 'docker'],
+  stack: ['typescript', 'react', 'node.js', 'postgresql', 'docker', 'aws', 'graphql', 'kubernetes', 'redis', 'kafka', 'go', 'terraform'],
   seniority: 'senior',
   keywords: ['backend', 'api', 'microservices', 'engineer', 'developer', 'engenheiro', 'desenvolvedor'],
   avoid: ['php', 'sap', 'estágio'],
@@ -198,7 +198,14 @@ function parseProfile(body) {
 //
 // [titulo, empresa (ficticia), location, fonte, techs que a vaga cita, palavras-chave que cita,
 //  senioridade, remota?, frase extra da descricao (opcional)]
-// techs: T=TypeScript R=React N=Node.js P=PostgreSQL D=Docker | palavras: b=backend a=api m=microservices
+// techs: T=TypeScript R=React N=Node.js P=PostgreSQL D=Docker W=AWS Q=GraphQL K=Kubernetes S=Redis F=Kafka G=Go X=Terraform
+// palavras: b=backend a=api m=microservices
+//
+// Nota de Tecnologias saturada em 5 (issue 102, como o backend na issue 93): o perfil da fixture tem 12
+// tecnologias, entao `min(1, acertos / 5)`. Casos: "Desenvolvedor Full Stack Pleno" (Mare Alta) cita 3 de 12 e vale
+// 60%; "Senior Software Engineer" (Fluxo Pay) cita 5 de 12 e vale 100%; "Staff Software Engineer, Platform
+// Infrastructure..." (Quartzly) cita 7 de 12 e vale 100%. As vagas que citam so as 5 primeiras tecnologias
+// mantem a nota de antes (4/5 = 80%, 3/5 = 60%).
 //
 // Termos a evitar (perfil: php, sap, estagio). Notas-base e finais com os pesos da fixture:
 //  - Brisa Digital: sem acerto ("estagiarios" nao casa "estagio": palavra inteira)
@@ -219,13 +226,26 @@ function parseProfile(body) {
 // "Analista de Dados Pleno", "Analista de Suporte Tecnico N2", "SAP ABAP Consultant", "Estagio em
 // Desenvolvimento de Software" e "Estagiario(a) em Desenvolvimento de Software".
 
-const TECH = { T: 'TypeScript', R: 'React', N: 'Node.js', P: 'PostgreSQL', D: 'Docker' };
+const TECH = {
+  T: 'TypeScript',
+  R: 'React',
+  N: 'Node.js',
+  P: 'PostgreSQL',
+  D: 'Docker',
+  W: 'AWS',
+  Q: 'GraphQL',
+  K: 'Kubernetes',
+  S: 'Redis',
+  F: 'Kafka',
+  G: 'Go',
+  X: 'Terraform',
+};
 const KW = { b: 'backend', a: 'api', m: 'microservices' };
 
 const RAW_JOBS = [
   ['Senior Full Stack Engineer (TypeScript / React / Node.js)', 'Lumenwave', 'Remote', 'remotive', 'TRNPD', 'a', 'senior', true],
   ['Desenvolvedor(a) Backend Sênior - Node.js e PostgreSQL', 'Brisa Digital', 'Brasil (remoto)', 'greenhouse', 'NPTD', 'bam', 'senior', true, 'Mentoria de estagiários e pessoas juniores.'],
-  ['Staff Software Engineer, Platform Infrastructure and Developer Experience (Remote, Americas)', 'Quartzly', 'Remote (Americas)', 'greenhouse', 'DNPT', 'bm', 'senior', true],
+  ['Staff Software Engineer, Platform Infrastructure and Developer Experience (Remote, Americas)', 'Quartzly', 'Remote (Americas)', 'greenhouse', 'DNPTWKX', 'bm', 'senior', true],
   ['Senior Frontend Engineer', 'Pixelmoor', 'Worldwide', 'weworkremotely', 'TR', 'a', 'senior', true],
   ['Engenheiro de Software Pleno - APIs e Microsserviços', 'Ventura Labs', 'São Paulo, SP (remoto)', 'greenhouse', 'TNPD', 'am', 'mid', true],
   ['Backend Engineer (Node.js, TypeScript)', 'Orbita Soft', 'LATAM', 'remotive', 'NTPD', 'bam', null, true],
@@ -234,7 +254,7 @@ const RAW_JOBS = [
   ['Full Stack Developer - React + Node', 'Aurora Stack', 'Remote - EMEA', 'remotive', 'NRTP', 'a', null, true],
   ['Desenvolvedor Full Stack Pleno', 'Maré Alta Software', 'Remoto (Brasil)', 'greenhouse', 'TRN', 'ba', 'mid', true],
   ['Principal Engineer, Distributed Systems', 'Granite Peak Labs', 'Remote (US timezones)', 'greenhouse', 'NPD', 'bm', 'senior', true],
-  ['Senior Platform Engineer (Kubernetes, Docker, Terraform)', 'Vela Cloud', 'Europe', 'weworkremotely', 'D', 'm', 'senior', true],
+  ['Senior Platform Engineer (Kubernetes, Docker, Terraform)', 'Vela Cloud', 'Europe', 'weworkremotely', 'DKX', 'm', 'senior', true],
   ['Software Engineer II, Growth', 'Nimbus Forge', 'Remote', 'remotive', 'TR', 'a', 'mid', true],
   ['Analista de Dados Pleno - Engenharia de Dados e Pipelines em Cloud', 'Fogueira Tech', 'Brasil', 'greenhouse', 'P', 'a', 'mid', false],
   ['Frontend Developer (Vue.js)', 'Kestrel Works', 'Worldwide', 'weworkremotely', 'T', 'a', null, true],
@@ -249,7 +269,7 @@ const RAW_JOBS = [
   ['Engenheiro de Machine Learning', 'Cobalt Harbor', null, 'remotive', 'P', '', null, false],
   ['Security Engineer, Application Security', 'Tessera Systems', 'Remote - Worldwide', 'greenhouse', 'N', 'a', null, true],
   ['Desenvolvedor PHP / Laravel', 'Aurora Stack', 'Curitiba, PR (remoto)', 'weworkremotely', '', 'ba', null, true],
-  ['Go Developer, Payments Infrastructure', 'Maré Alta Software', 'Remote (Europe)', 'remotive', 'P', 'm', null, true],
+  ['Go Developer, Payments Infrastructure', 'Maré Alta Software', 'Remote (Europe)', 'remotive', 'PG', 'm', null, true],
   ['Gerente de Engenharia - Times de Produto e Plataforma em Escala Regional', 'Granite Peak Labs', 'Brasil', 'greenhouse', '', '', 'senior', false],
   ['iOS Developer (Swift)', 'Vela Cloud', 'Remote', 'weworkremotely', '', 'a', null, true],
   ['Rust Systems Engineer', 'Nimbus Forge', 'Worldwide', 'remotive', 'D', '', null, true],
@@ -406,9 +426,10 @@ function scoreJob(job, profile) {
 
   if (profile.stack.length > 0) {
     const matched = matchTerms(profile.stack, job.text);
+    // Saturada em 5 como o backend (src/scoring/scorer.ts): `min(1, acertos / min(tecnologias do perfil, 5))`.
     push(
       'stack',
-      matched.length / profile.stack.length,
+      Math.min(1, matched.length / Math.min(profile.stack.length, 5)),
       weights.stack,
       `${String(matched.length)}/${String(profile.stack.length)} techs${matched.length > 0 ? `: ${matched.join(', ')}` : ''}`,
     );

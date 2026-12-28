@@ -397,6 +397,35 @@ async function runViewport(browser, viewport) {
         });
       }
 
+      if (withTabs) {
+        // Stack saturada em 5 (issue 102). O perfil da fixture tem 12 tecnologias. A melhor vaga (5 de 12) ja aparece
+        // em vagas-melhor-vaga / vagas-detalhe; aqui os outros dois casos, os dois na lista padrao (nota minima 60).
+        //  - Mare Alta (Desenvolvedor Full Stack Pleno): cita 3 de 12, vale 60%, com a linha de saturacao e a lista de faltantes.
+        //  - Quartzly (Staff Software Engineer): cita 7 de 12, nota cheia, so a linha de saturacao.
+        const stackCases = [
+          ['vagas-detalhe-stack-3-de-12', 'Full Stack Pleno', 'Esta vaga cita 3 de 5, então vale 60%.'],
+          ['vagas-detalhe-stack-7-de-12', 'Staff Software Engineer', 'Para a nota cheia bastam 5 das suas tecnologias.'],
+        ];
+        for (const [name, hasText, marker] of stackCases) {
+          await capture(name, async () => {
+            await loadApp(page);
+            await firstRow(page).waitFor();
+            const row = page.locator('main ul button[type="button"]', { hasText });
+            await row.scrollIntoViewIfNeeded();
+            await row.click();
+            if (!isWide) await page.getByRole('button', { name: 'Voltar para a lista' }).waitFor();
+            await page.getByText(marker).first().waitFor();
+            await settle(page, { idle: false });
+            await shotTall(page, name, viewport, isWide ? 1250 : 1700);
+            await auditPage(page, name, viewport);
+            if (!isWide) {
+              await page.keyboard.press('Escape');
+              await page.waitForTimeout(150);
+            }
+          });
+        }
+      }
+
       if (withTabs || viewport.light) {
         // Varios locais (issue 91). A lista padrao (nota minima 60) ja mostra as duas vagas.
         //  - Meridian Cloud: 15 locais, a linha diz "Mexico ou Colombia e mais 13 locais" e o detalhe traz "Locais" com a lista completa.
@@ -694,7 +723,7 @@ async function runViewport(browser, viewport) {
         await freshPerfil(page);
         // altera sem salvar: uma tecnologia nova e outra senioridade
         const input = page.getByRole('textbox', { name: 'Tecnologias que você usa' });
-        await input.fill('Kubernetes');
+        await input.fill('Python');
         await input.press('Enter');
         await checkRadio(page, 'Pleno');
         await page.getByText('Você tem alterações não salvas.').waitFor();
@@ -786,7 +815,7 @@ async function runViewport(browser, viewport) {
           await openTab(page, 'Perfil');
           await page.getByText('Tecnologias que você usa').waitFor();
           const input = page.getByRole('textbox', { name: 'Tecnologias que você usa' });
-          await input.fill('Kubernetes');
+          await input.fill('Python');
           await input.press('Enter');
           await page.getByRole('button', { name: 'Salvar alterações' }).click();
           await page.getByText(/^Salvo\./).waitFor();
