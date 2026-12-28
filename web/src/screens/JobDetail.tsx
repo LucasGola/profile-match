@@ -121,6 +121,7 @@ function Content({ job, profile, now, onEditProfile }: Pick<Props, 'job' | 'prof
                 <span className={styles.barFill} style={{ width: `${String(row.percent)}%` }} />
               </div>
               <p className={styles.sentence}>{row.explained.sentence}</p>
+              {row.explained.note && <p className={`${styles.sub} ${styles.subNote}`}>{row.explained.note}</p>}
               {row.explained.sub && <p className={styles.sub}>{row.explained.sub}</p>}
             </div>
           ))}

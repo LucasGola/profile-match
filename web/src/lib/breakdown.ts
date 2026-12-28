@@ -1,4 +1,5 @@
 import type { AvoidItem, Criterion, CriterionItem, Job, Profile, TitleItem } from '../types';
+import { STACK_SATURATION } from './constants';
 import { displayTerm, joinPt, largestRemainder, plural } from './format';
 
 const NAMES: Record<string, string> = {
@@ -68,6 +69,8 @@ export function stackHits(job: Job): StackHits | null {
 
 export interface Explained {
   sentence: string;
+  /** Linha de saturação de Tecnologias (issue #102), na cor do texto e antes da `sub`. */
+  note?: string;
   sub?: string;
 }
 
@@ -86,6 +89,8 @@ interface TermWords {
   plural: string;
   one: string;
   verb: string;
+  /** Só Tecnologias: quantos termos bastam para a nota cheia. Palavras-chave não saturam. */
+  saturation?: number;
   /** Grafia de exibição: tecnologias usam o mapa oficial; palavras-chave aparecem como foram salvas. */
   format: (term: string) => string;
 }
@@ -118,13 +123,25 @@ function explainTerms(
   }
   const found = new Set(terms.map((t) => t.toLowerCase()));
   const missing = (profileTerms ?? []).filter((t) => !found.has(t.toLowerCase())).map(words.format);
-  return {
-    sentence: `A vaga ${words.verb} ${String(hits)} das ${String(total)} ${words.plural} do seu perfil: ${shown}.`,
-    sub:
-      missing.length > 0
-        ? `${missing.length === 1 ? 'Não aparece' : 'Não aparecem'}: ${missing.join(', ')}.`
-        : undefined,
-  };
+  const sentence = `A vaga ${words.verb} ${String(hits)} das ${String(total)} ${words.plural} do seu perfil: ${shown}.`;
+  const cap = words.saturation;
+  // A nota só segue `min(1, acertos / cap)` em vagas pontuadas depois da saturação (issue #93): vaga antiga
+  // não bate e mantém o texto de sempre. A barra é arredondada, então a tolerância é de meio ponto.
+  if (cap !== undefined && total > cap && Math.abs(item.score - Math.min(1, hits / cap)) < 0.005) {
+    const enough = `Para a nota cheia bastam ${String(cap)} das suas ${words.plural}.`;
+    // Com `cap` acertos ou mais a nota já é cheia: a lista de faltantes não muda nada e sai.
+    if (hits >= cap) return { sentence, note: enough };
+    return {
+      sentence,
+      note: `${enough} Esta vaga cita ${String(hits)} de ${String(cap)}, então vale ${String(Math.round(item.score * 100))}%.`,
+      sub: missingLine(missing),
+    };
+  }
+  return { sentence, sub: missingLine(missing) };
+}
+
+function missingLine(missing: string[]): string | undefined {
+  return missing.length > 0 ? `${missing.length === 1 ? 'Não aparece' : 'Não aparecem'}: ${missing.join(', ')}.` : undefined;
 }
 
 function explainSeniority(item: CriterionItem): Explained {
@@ -175,7 +192,14 @@ export function explainItem(item: CriterionItem, profile: Profile | null): Expla
     case 'stack':
       return explainTerms(
         item,
-        { word: 'techs', plural: 'tecnologias', one: 'a tecnologia', verb: 'cita', format: displayTerm },
+        {
+          word: 'techs',
+          plural: 'tecnologias',
+          one: 'a tecnologia',
+          verb: 'cita',
+          saturation: STACK_SATURATION,
+          format: displayTerm,
+        },
         profile?.stack ?? null,
       );
     case 'keywords':

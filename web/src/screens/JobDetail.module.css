@@ -132,6 +132,11 @@
   color: var(--muted);
 }
 
+/* Linha de saturação de Tecnologias (#102): lê antes da lista "Não aparecem", por isso na cor do texto. */
+.subNote {
+  color: var(--text);
+}
+
 .subtotal {
   display: flex;
   justify-content: space-between;
