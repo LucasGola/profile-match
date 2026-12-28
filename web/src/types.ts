@@ -14,7 +14,6 @@ export interface SeniorityTerms {
 }
 
 export interface Matching {
-  fuzzyThreshold: number;
   unknownSeniorityScore: number;
   seniorityTerms: SeniorityTerms;
   remoteTerms: string[];

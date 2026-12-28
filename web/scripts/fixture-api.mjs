@@ -44,7 +44,6 @@ const DEFAULT_REMOTE_TERMS = [
   'distributed',
 ];
 const DEFAULT_MATCHING = {
-  fuzzyThreshold: 0.3,
   unknownSeniorityScore: 0.5,
   seniorityTerms: DEFAULT_SENIORITY_TERMS,
   remoteTerms: DEFAULT_REMOTE_TERMS,
@@ -177,7 +176,6 @@ function parseProfile(body) {
       keywords: num(w.keywords, 1, 'weights.keywords', 0, Infinity),
     },
     matching: {
-      fuzzyThreshold: num(m.fuzzyThreshold, 0.3, 'matching.fuzzyThreshold', 0, 1),
       unknownSeniorityScore: num(m.unknownSeniorityScore, 0.5, 'matching.unknownSeniorityScore', 0, 1),
       seniorityTerms: {
         senior: m.seniorityTerms?.senior === undefined ? DEFAULT_SENIORITY_TERMS.senior : list(st.senior, 'matching.seniorityTerms.senior'),

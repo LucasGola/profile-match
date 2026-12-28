@@ -8,7 +8,7 @@ describe('profileSchema', () => {
     const profile = profileSchema.parse({});
     expect(profile).toMatchObject({ stack: [], seniority: null, keywords: [], remote: true });
     expect(profile.weights).toEqual(DEFAULT_WEIGHTS);
-    expect(profile.matching.fuzzyThreshold).toBe(DEFAULT_MATCHING.fuzzyThreshold);
+    expect(profile.matching.unknownSeniorityScore).toBe(DEFAULT_MATCHING.unknownSeniorityScore);
     expect(profile.matching.remoteTerms).toEqual(DEFAULT_MATCHING.remoteTerms);
   });
 
@@ -41,25 +41,31 @@ describe('profileSchema', () => {
     expect(profile.weights.keywords).toBe(DEFAULT_WEIGHTS.keywords);
   });
 
-  it('aceita matching customizado (threshold e termos)', () => {
+  it('aceita matching customizado (nota e termos)', () => {
     const profile = profileSchema.parse({
-      matching: { fuzzyThreshold: 0.1, remoteTerms: ['Teletrabalho'] },
+      matching: { unknownSeniorityScore: 0.1, remoteTerms: ['Teletrabalho'] },
     });
-    expect(profile.matching.fuzzyThreshold).toBe(0.1);
+    expect(profile.matching.unknownSeniorityScore).toBe(0.1);
     expect(profile.matching.remoteTerms).toEqual(['teletrabalho']);
     // termo não informado herda o default:
     expect(profile.matching.seniorityTerms.senior).toContain('senior');
   });
 
-  it('rejeita fuzzyThreshold fora de 0..1', () => {
-    expect(() => profileSchema.parse({ matching: { fuzzyThreshold: 2 } })).toThrow();
+  it('rejeita unknownSeniorityScore fora de 0..1', () => {
+    expect(() => profileSchema.parse({ matching: { unknownSeniorityScore: 2 } })).toThrow();
+  });
+
+  it('perfil antigo com matching.fuzzyThreshold carrega e o campo é descartado', () => {
+    const profile = profileSchema.parse({ matching: { fuzzyThreshold: 0.3 } });
+    expect(profile.matching).not.toHaveProperty('fuzzyThreshold');
+    expect(profile.matching.titleFactor).toBe(DEFAULT_MATCHING.titleFactor);
   });
 
   it('matching.titleFactor: default 0,7, aceita 0..1 e rejeita fora disso', () => {
     expect(profileSchema.parse({}).matching.titleFactor).toBe(0.7);
-    expect(profileSchema.parse({ matching: { fuzzyThreshold: 0.2 } }).matching.titleFactor).toBe(
-      0.7,
-    );
+    expect(
+      profileSchema.parse({ matching: { unknownSeniorityScore: 0.2 } }).matching.titleFactor,
+    ).toBe(0.7);
     expect(profileSchema.parse({ matching: { titleFactor: 1 } }).matching.titleFactor).toBe(1);
     expect(profileSchema.parse({ matching: { titleFactor: 0 } }).matching.titleFactor).toBe(0);
     expect(() => profileSchema.parse({ matching: { titleFactor: 1.1 } })).toThrow();

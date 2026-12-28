@@ -79,11 +79,9 @@ O matching é 100% configurável pelo `profile.json` (veja `profile.example.json
   na tela Perfil; a API expõe o mesmo em `GET /sources/greenhouse/boards`.
 - **`weights`** — o peso de cada critério no score (default `stack:5`,
   `seniority:2`, `remote:2`, `keywords:1`).
-- **`matching`**: `fuzzyThreshold` (**ignorado** desde a issue #93: o casamento
-  deixou de ser fuzzy; o campo continua aceito só para perfis salvos não
-  deixarem de validar), `unknownSeniorityScore`, `titleFactor` (fator aplicado à nota quando o título
-  não cita nenhum termo de `stack` nem `keywords`, 0–1, default `0.7`; `1`
-  desliga o filtro de título), e as listas de termos que identificam senioridade
+- **`matching`**: `unknownSeniorityScore`, `titleFactor` (fator aplicado à nota
+  quando o título não cita nenhum termo de `stack` nem `keywords`, 0–1, default
+  `0.7`; `1` desliga o filtro de título), e as listas de termos que identificam senioridade
   (`seniorityTerms`) e trabalho remoto (`remoteTerms`).
 
 No critério de **senioridade**, a vaga do mesmo nível do perfil vale 1, a de um

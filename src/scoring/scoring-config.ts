@@ -19,12 +19,6 @@ export interface SeniorityTerms {
 }
 
 export interface MatchingConfig {
-  /**
-   * Ignorado desde a issue #93 (o casamento de stack e keywords é de palavra
-   * inteira, sem fuzzy). Continua no schema só para perfis salvos não deixarem
-   * de validar.
-   */
-  fuzzyThreshold: number;
   /** Nota (0..1) quando a senioridade da vaga não é identificada. */
   unknownSeniorityScore: number;
   /** Termos que identificam cada nível de senioridade no texto. */
@@ -79,7 +73,6 @@ export const DEFAULT_REMOTE_TERMS: string[] = [
 ];
 
 export const DEFAULT_MATCHING: MatchingConfig = {
-  fuzzyThreshold: 0.3,
   unknownSeniorityScore: 0.5,
   seniorityTerms: DEFAULT_SENIORITY_TERMS,
   remoteTerms: DEFAULT_REMOTE_TERMS,
