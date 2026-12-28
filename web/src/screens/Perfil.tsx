@@ -5,6 +5,7 @@ import { Skeleton } from '../components/Skeleton';
 import { Slider } from '../components/Slider';
 import { StateCard } from '../components/StateCard';
 import { TagField } from '../components/TagField';
+import { STACK_SATURATION } from '../lib/constants';
 import { displayTerm, foldTerm, largestRemainder, plural } from '../lib/format';
 import type { ProfileState } from '../lib/useProfile';
 import ui from '../styles/ui.module.css';
@@ -39,7 +40,7 @@ const CRITERIA: Criterion[] = [
   {
     key: 'stack',
     label: 'Tecnologias',
-    help: 'Quanto mais das suas tecnologias a vaga cita, mais pontos.',
+    help: `Cada tecnologia sua que a vaga cita soma pontos, até o limite de ${String(STACK_SATURATION)} tecnologias.`,
     off: 'Sem tecnologias no perfil, este critério não entra na nota.',
   },
   {
@@ -222,7 +223,7 @@ export function Perfil({ state }: { state: ProfileState }) {
             Tecnologias que você usa
           </h2>
           <p className={styles.help} id={stackHelpId}>
-            Vagas que citam essas tecnologias ganham pontos. Quanto mais batem, melhor a nota. Escreva “node” em vez de “nodejs”: só o primeiro encontra “Node.js”.
+            Vagas que citam essas tecnologias ganham pontos. Para a nota cheia bastam {STACK_SATURATION} delas na vaga; se você listou menos de {STACK_SATURATION}, ela precisa citar todas. Escreva “node” em vez de “nodejs”: só o primeiro encontra “Node.js”.
             {titleHelp}
             {draft.stack.length === 0 && ' Sem tecnologias, este critério não entra na nota.'}
           </p>
