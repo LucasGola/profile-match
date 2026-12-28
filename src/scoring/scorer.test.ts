@@ -709,7 +709,7 @@ describe('scoreJob: filtro de título', () => {
   });
 
   it('perfil antigo sem titleFactor usa o default 0,7', () => {
-    const profile = makeProfile({ ...baseProfile, matching: { fuzzyThreshold: 0.3 } });
+    const profile = makeProfile({ ...baseProfile, matching: { unknownSeniorityScore: 0.5 } });
     expect(profile.matching.titleFactor).toBe(0.7);
     expect(
       scoreJob(makeJob('Account Executive', 'node typescript backend engineer'), profile).score,

@@ -34,9 +34,8 @@ const seniorityTermsSchema = z.object({
   junior: termList(DEFAULT_SENIORITY_TERMS.junior),
 });
 
-/** Parâmetros de matching (detecção e fuzzy). */
+/** Parâmetros de matching (detecção e filtro de título). */
 const matchingSchema = z.object({
-  fuzzyThreshold: z.number().min(0).max(1).default(DEFAULT_MATCHING.fuzzyThreshold),
   unknownSeniorityScore: z.number().min(0).max(1).default(DEFAULT_MATCHING.unknownSeniorityScore),
   seniorityTerms: seniorityTermsSchema.default(() => seniorityTermsSchema.parse({})),
   remoteTerms: termList(DEFAULT_REMOTE_TERMS),
@@ -89,7 +88,7 @@ export const profileSchema = z.object({
   avoid: termList(),
   /** Pesos de cada critério no score. */
   weights: weightsSchema.default(() => weightsSchema.parse({})),
-  /** Regras de detecção e fuzzy. */
+  /** Regras de detecção e filtro de título. */
   matching: matchingSchema.default(() => matchingSchema.parse({})),
   /**
    * Empresas cujos boards do Greenhouse são coletados. Não influencia o score.

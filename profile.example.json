@@ -26,7 +26,6 @@
   },
 
   "matching": {
-    "fuzzyThreshold": 0.3,
     "unknownSeniorityScore": 0.5,
     "titleFactor": 0.7,
     "seniorityTerms": {
