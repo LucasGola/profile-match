@@ -222,7 +222,7 @@ export function Perfil({ state }: { state: ProfileState }) {
             Tecnologias que você usa
           </h2>
           <p className={styles.help} id={stackHelpId}>
-            Vagas que citam essas tecnologias ganham pontos. Quanto mais batem, melhor a nota.
+            Vagas que citam essas tecnologias ganham pontos. Quanto mais batem, melhor a nota. Escreva “node” em vez de “nodejs”: só o primeiro encontra “Node.js”.
             {titleHelp}
             {draft.stack.length === 0 && ' Sem tecnologias, este critério não entra na nota.'}
           </p>
@@ -243,8 +243,9 @@ export function Perfil({ state }: { state: ProfileState }) {
             Palavras-chave
           </h2>
           <p className={styles.help} id={keywordsHelpId}>
-            Termos que descrevem o trabalho que você quer, como backend ou api. Aparecer no texto
-            da vaga dá pontos.
+            Termos que descrevem o trabalho que você quer, como “api” ou “pagamentos”. Aparecer no
+            texto da vaga dá pontos. Em termos compostos, adicione as duas grafias, como “backend” e
+            “back-end”.
             {titleHelp}
             {draft.keywords.length === 0 && ' Sem palavras-chave, este critério não entra na nota.'}
           </p>
