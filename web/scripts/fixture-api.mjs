@@ -107,7 +107,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 const defaultProfile = () => ({
   stack: ['typescript', 'react', 'node.js', 'postgresql', 'docker', 'aws', 'graphql', 'kubernetes', 'redis', 'kafka', 'go', 'terraform'],
   seniority: 'senior',
-  keywords: ['backend', 'api', 'microservices', 'engineer', 'developer', 'engenheiro', 'desenvolvedor'],
+  keywords: ['backend', 'back-end', 'api', 'microservices', 'engineer', 'developer', 'engenheiro', 'desenvolvedor'],
   avoid: ['php', 'sap', 'estágio'],
   remote: true,
   weights: { ...FIXTURE_WEIGHTS },
@@ -209,17 +209,18 @@ function parseProfile(body) {
 //
 // Termos a evitar (perfil: php, sap, estagio). Notas-base e finais com os pesos da fixture:
 //  - Brisa Digital: sem acerto ("estagiarios" nao casa "estagio": palavra inteira)
-//  - Quartz Labs: PHP so na descricao, 87 -> 70
-//  - Ventura Labs: PHP no titulo, 79 -> 40
-//  - Orbita Soft: PHP no titulo e SAP na descricao, 79 -> 40 -> 32
-//  - Cobalt Harbor: "Estagio" no titulo, 39 -> 20 (o titulo nao cita termo do perfil: 20 -> 14)
+//  - Quartz Labs: PHP so na descricao, 88 -> 70
+//  - Ventura Labs: PHP no titulo, 80 -> 40
+//  - Orbita Soft: PHP no titulo e SAP na descricao, 80 -> 40 -> 32
+//  - Cobalt Harbor: "Estagio" no titulo, 41 -> 21 (o titulo nao cita termo do perfil: 21 -> 15)
 //  - Lumenwave (Node.js Platform): "ASAP" nao casa "sap", sem acerto
 // Filtro de titulo (matching.titleFactor 0,7): o titulo precisa citar uma tecnologia ou palavra-chave do
 // perfil, senao a nota cai 30%. Passa com 1 termo: "Principal Engineer, Distributed Systems"
 // ("engineer"). Passa com 2: "Senior Backend Engineer, Payments". Passa com 4: "Backend Engineer
-// (Node.js, TypeScript)". Titulos em portugues passam por "engenheiro" e "desenvolvedor". Cortada so pelo titulo: "Customer
+// (Node.js, TypeScript)".
+// Titulos em portugues passam por "engenheiro" e "desenvolvedor". Cortada so pelo titulo: "Customer
 // Success Manager, Scale" (cita Node.js e TypeScript so na descricao), 44 -> 31. Cortada pelos dois:
-// "Laravel Specialist, Billing Systems" (PHP so na descricao), 36 -> 29 -> 20.
+// "Laravel Specialist, Billing Systems" (PHP so na descricao), 38 -> 30 -> 21.
 // Alem delas, "Desenvolvedor PHP / Laravel" e "SAP ABAP Consultant" levam o corte de termo a evitar pelo
 // titulo, e "Estagiario(a) em Desenvolvimento de Software" nao leva corte de termo a evitar. Sem termo do
 // perfil no titulo, a vaga e cortada pelo filtro: "Gerente de Engenharia",
@@ -354,7 +355,8 @@ function matchTerms(terms, text) {
   const tokens = tokenize(text);
   if (terms.length === 0 || tokens.length === 0) return [];
   return terms.filter((original) => {
-    const term = foldText(original);
+    // Hifen e espaco nao contam, como no backend: "back-end" casa "backend".
+    const term = foldText(original).replace(/[- ]/g, '');
     return tokens.some(
       (tok) =>
         tok === term ||
