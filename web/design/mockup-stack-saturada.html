@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: stack saturada em 5 (Profile Match, issue #102)</title>
+<!-- Única referência externa: a mesma fonte do app. Sem ela cai em system-ui. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== tokens (iguais a web/src/styles/tokens.css) ===== */
+:root {
+  --bg: #f6f6f3; --surface: #ffffff; --text: #1c1c1a; --muted: #6b6a65;
+  --line: #e4e3de; --line-strong: #cfcec7; --graphic-gray: #8d8c86;
+  --hover: #fafaf8; --hover-line: #d3d2cb; --gray-soft: #efeeea;
+  --green: #1d6b4f; --green-hover: #185a42; --green-soft: #e3f1ea; --green-tint: #f1f7f4;
+  --amber: #8a5a00; --amber-soft: #fbf1dc; --red: #b42318; --on-green: #ffffff;
+  --radius: 8px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.5; text-decoration: none; white-space: nowrap; }
+.btn.primary, .btn.primary:hover, .btn.primary:active { background: var(--green); border-color: var(--green); color: var(--on-green); }
+.btn.primary:hover, .btn.primary:active { background: var(--green-hover); border-color: var(--green-hover); }
+
+/* =====================================================================
+   SOMENTE DO MOCKUP (não faz parte do app): barra de controles, legendas e notas
+   ===================================================================== */
+.mockbar { background: #2b2b28; color: #f6f6f3; padding: 10px 32px 12px; border-bottom: 3px dashed #d9a400; font-size: 13px; }
+.mockbar-in { max-width: 1500px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; }
+.mocknote { flex-basis: 100%; margin: 0; color: #bdbdb5; }
+.mockbar strong { font-weight: 600; color: #ffd24d; }
+.mockgroup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mockgroup > span { color: #bdbdb5; margin-right: 2px; }
+.mockbar button { height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid #5b5b55; background: #3a3a36; color: #f6f6f3; font-size: 13px; }
+.mockbar button:hover { background: #4a4a45; }
+.mockbar button[aria-pressed='true'] { background: #ffd24d; border-color: #ffd24d; color: #1c1c1a; font-weight: 600; }
+.mockbar button:focus-visible { outline-color: #ffd24d; }
+.mockbar button:disabled { opacity: .4; cursor: not-allowed; }
+.frame-cap { margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+.frame-cap strong { color: var(--text); font-weight: 600; }
+.cap-label { display: block; }
+.tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); font-size: 13px; font-weight: 500; }
+.tag.old { background: var(--gray-soft); color: var(--muted); }
+
+.notes { max-width: 1180px; margin: 40px auto 0; padding: 24px 28px; background: #fffbea; border: 2px dashed #d9a400; border-radius: 8px; font-size: 14px; }
+.notes h2 { font-size: 20px; font-weight: 600; line-height: 1.3; }
+.notes h3 { margin: 20px 0 6px; font-size: 14px; font-weight: 600; }
+.notes p, .notes li { margin-top: 6px; }
+.notes ul { padding-left: 18px; list-style: disc; }
+.notes code { padding: 1px 5px; border-radius: 4px; background: #f2e8b8; font: 13px ui-monospace, Consolas, monospace; }
+.notes table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 13px; }
+.notes th, .notes td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid #e8d9a8; }
+.notes th { font-weight: 600; }
+.wrap-main { max-width: 1500px; margin: 0 auto; padding: 20px 32px 48px; }
+
+/* =====================================================================
+   O APP (reaproveita o painel de detalhe de web/src/screens/JobDetail.module.css)
+   ===================================================================== */
+.top { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-in { display: flex; align-items: stretch; gap: 40px; max-width: 1440px; height: 56px; margin: 0 auto; padding: 0 32px; }
+.brand { display: flex; align-items: center; font-size: 16px; font-weight: 600; }
+.tabs { display: flex; gap: 4px; }
+.tab { display: flex; align-items: center; margin-bottom: -1px; padding: 0 14px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 14px; font-weight: 500; }
+.tab[aria-current='page'] { color: var(--green); border-bottom-color: var(--green); }
+
+.stage { max-width: 1440px; margin: 0 auto; padding: 28px 32px 64px; }
+.panels { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; justify-content: center; }
+.panel-col { width: 420px; max-width: 100%; }
+
+.panel { padding: 24px; }
+.title { font-size: 20px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.meta { margin-top: 6px; font-size: 14px; color: var(--muted); }
+
+.verdict { display: flex; align-items: center; gap: 16px; margin-top: 20px; }
+.verdict-text { font-size: 14px; }
+.verdict-text strong { display: block; margin-bottom: 2px; font-size: 16px; font-weight: 600; }
+.badge { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 96px; height: 80px; border-radius: var(--radius); font-weight: 500; }
+.badge .num { font-size: 28px; font-weight: 600; line-height: 1.1; }
+.badge .word { margin-top: 3px; font-size: 13px; font-weight: 500; line-height: 1.1; }
+.badge.great { background: var(--green-soft); color: var(--green); }
+.badge.good { background: var(--amber-soft); color: var(--amber); }
+.badge.weak { background: var(--gray-soft); color: var(--muted); }
+
+.why { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.why-title { margin-bottom: 14px; font-size: 14px; font-weight: 600; }
+.crit + .crit { margin-top: 18px; }
+.crit-top { display: flex; justify-content: space-between; gap: 12px; }
+.crit-name { font-weight: 500; }
+.crit-points { flex: none; font-size: 13px; color: var(--muted); }
+.bar { height: 6px; margin: 7px 0; border-radius: 3px; background: var(--gray-soft); overflow: hidden; }
+.bar-fill { display: block; height: 100%; background: var(--green); border-radius: 3px; }
+.sentence { font-size: 14px; }
+.sub { margin-top: 2px; font-size: 13px; color: var(--muted); }
+/* NOVO (#102): linha de saturação. Mesmo corpo da subfrase (13px), mas na cor do texto principal, para
+   ler antes da lista longa de "Não aparecem" (13px, cinza). Sem peso extra, sem fundo, sem ícone. */
+.sub.sat { color: var(--text); }
+.title-ok { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.total { display: flex; justify-content: space-between; margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line-strong); font-weight: 600; }
+.panel-cta { margin-top: 24px; }
+.cta { width: 100%; }
+
+/* mobile: detalhe em tela cheia (DESIGN.md 3.3) */
+.fulltop { display: none; }
+.fullfoot { display: none; }
+@media (max-width: 1023px) {
+  .mockbar { padding: 10px 16px 12px; }
+  .wrap-main { padding: 16px 16px 40px; }
+  .top-in { gap: 16px; height: 48px; padding: 0 16px; }
+  .tab { display: none; }
+  .top { display: none; } /* no app o detalhe em tela cheia cobre a barra superior */
+  .stage { padding: 0 0 24px; }
+  .panels { display: block; }
+  .panel-col { width: auto; }
+  .panel-col + .panel-col { margin-top: 24px; }
+  .frame-cap { padding: 0 16px; }
+  .panel-col > .frame-cap { margin-top: 12px; }
+  .panel { margin: 12px 16px 0; padding: 20px; }
+  .panel-col .panel-cta { display: none; }
+  .fulltop { display: flex; align-items: center; gap: 6px; height: 56px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line); color: var(--green); font-size: 16px; font-weight: 500; }
+  .fullfoot { display: block; position: sticky; bottom: 0; padding: 12px 16px; background: var(--bg); border-top: 1px solid var(--line); margin-top: 12px; }
+  .fullfoot .btn { display: flex; height: 48px; width: 100%; }
+  .notes { margin: 24px 16px 0; padding: 20px; }
+  .notes-wide { overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+
+<div class="mockbar" id="mockbar">
+  <div class="mockbar-in">
+    <p class="mocknote"><strong>Mockup da issue #102.</strong> Só o item "Tecnologias" do painel "Por que essa nota" muda. A faixa tracejada e as notas no fim da página são só do mockup. Abra com <code>?estado=1..7</code>, <code>&amp;comparar=1</code> e <code>&amp;bar=0</code> para esconder esta barra.</p>
+    <div class="mockgroup" role="group" aria-label="Estado"><span>Estado:</span>
+      <button type="button" data-s="1">1. 3 de 5</button>
+      <button type="button" data-s="2">2. 3 de 12</button>
+      <button type="button" data-s="3">3. 5 de 12</button>
+      <button type="button" data-s="4">4. 7 de 12</button>
+      <button type="button" data-s="5">5. 12 de 12</button>
+      <button type="button" data-s="6">6. 0 de 12</button>
+      <button type="button" data-s="7">7. Vaga antiga</button>
+    </div>
+    <div class="mockgroup" role="group" aria-label="Opções"><span>Opções:</span>
+      <button type="button" id="b-comp" aria-pressed="false">Comparar com hoje</button>
+    </div>
+  </div>
+</div>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">Profile Match</div>
+    <nav class="tabs" aria-label="Seções"><span class="tab" aria-current="page">Vagas</span><span class="tab">Perfil</span><span class="tab">Análise</span></nav>
+  </div>
+</header>
+
+<main class="stage">
+  <div class="panels" id="panels"></div>
+</main>
+
+<section class="notes" id="notes">
+  <h2>Notas do mockup (não entram no app)</h2>
+
+  <h3>O problema</h3>
+  <p>Com o perfil de 12 tecnologias, a nota de Tecnologias é <code>min(1, acertos / 5)</code> (issue #93), mas o painel só dizia "cita 3 das 12" ao lado de uma barra de 60%. Ninguém consegue chegar de 3/12 a 60%. E "cita 5 das 12" aparecia com a barra cheia, sem explicação.</p>
+
+  <h3>Quando o texto de saturação aparece</h3>
+  <table>
+    <thead><tr><th>Caso</th><th>Frase</th><th>Subfrase</th></tr></thead>
+    <tbody>
+      <tr><td>Perfil com 5 techs ou menos</td><td>"cita 3 das 5..." (igual a hoje)</td><td>"Não aparecem: ..." (igual a hoje)</td></tr>
+      <tr><td>Perfil com mais de 5, acertos entre 1 e 4, nota = acertos/5</td><td>"cita 3 das 12..." (igual a hoje)</td><td><strong>Nova:</strong> "Para a nota cheia bastam 5 das suas tecnologias. Esta vaga cita 3 de 5, então vale 60%." e, depois, "Não aparecem: ..." (igual a hoje)</td></tr>
+      <tr><td>Perfil com mais de 5, acertos 5 ou mais, nota 100%, menos que todas</td><td>"cita 5 das 12..." (igual a hoje)</td><td><strong>Nova:</strong> "Para a nota cheia bastam 5 das suas tecnologias." Sem "Não aparecem", porque não muda a nota.</td></tr>
+      <tr><td>Todas (12 de 12) ou nenhuma (0 de 12)</td><td>igual a hoje</td><td>igual a hoje</td></tr>
+      <tr><td>Vaga antiga (nota calculada antes do #93, não bate com <code>min(1, acertos/5)</code>)</td><td>igual a hoje</td><td>igual a hoje, com "Não aparecem: ..."</td></tr>
+    </tbody>
+  </table>
+  <p>Condição para o texto novo: <code>profile.stack.length &gt; 5</code> e <code>|score - min(1, acertos/5)| &lt; 0,005</code> (a barra é arredondada a inteiro, então a tolerância cobre o arredondamento sem confundir 25% com 60%). A conta usa só o <code>score</code> do item <code>stack</code> e o <code>N/M</code> do <code>detail</code>, dados que já chegam.</p>
+
+  <h3>Tratamento visual (estado 2)</h3>
+  <ul>
+    <li>A linha de saturação vem primeiro, em 13px na cor do texto principal. A lista "Não aparecem" vem depois, em 13px cinza (<code>--muted</code>), como é hoje. A hierarquia é só de cor, sem ícone, caixa ou peso extra: é o mesmo vocabulário da subfrase atual.</li>
+    <li>A barra, os pontos ("21 de 35 pontos") e a frase principal não mudam. Nenhum componente novo.</li>
+    <li>No estado 3 (5 de 12) a subfrase é uma linha só; a lista longa sai porque não muda a nota.</li>
+  </ul>
+
+  <h3>Texto aprovado</h3>
+  <p>Estado 2: "Para a nota cheia bastam 5 das suas tecnologias. Esta vaga cita 3 de 5, então vale 60%." Estados 3 e 4: "Para a nota cheia bastam 5 das suas tecnologias." <strong>Motivo:</strong> "3 de 5" mostra a fração que gera o 60%, sem a pessoa precisar fazer a conta de cabeça.</p>
+
+  <h3>Linha "O título cita ..."</h3>
+  <p>É a linha discreta que o app já mostra antes de "Nota final" quando o título passa no filtro de título (DESIGN.md 3.3). Está nas vagas 1 a 6, citando o que de fato está no título. A vaga antiga (7) não tem o item <code>title</code>, então não mostra a linha.</p>
+
+  <h3>Desvio do DESIGN.md</h3>
+  <p>O DESIGN.md 3.3 define subfrase como 13px <code>--muted</code>. A linha de saturação usa 13px <code>--text</code> para ler antes da lista "Não aparecem". Aprovado em 23/12/2026; o DESIGN.md registra essa exceção (3.3 e 4.4).</p>
+
+  <h3>Vaga antiga</h3>
+  <p>A nota antiga (3 de 12, barra em 25%) continua como era, porque o 25% é coerente com "3 das 12". Some sozinha quando o perfil for salvo e as vagas forem recalculadas. O rótulo "Vaga antiga (nota calculada antes da mudança)" é só do mockup; o app não mostra nada a mais.</p>
+</section>
+
+<script>
+const PROFILE12 = ['TypeScript','React','Node.js','PostgreSQL','Docker','AWS','GraphQL','Kubernetes','Redis','Kafka','Go','Terraform'];
+const PROFILE5 = ['TypeScript','React','Node.js','PostgreSQL','Docker'];
+const list = (a) => a.join(', ');
+const missing = (profile, hits) => profile.filter((t) => !hits.includes(t));
+
+// Linhas fixas dos outros critérios (Palavras-chave, Senioridade, Remoto), todas coerentes com o perfil: Pleno, remoto,
+// palavras-chave "backend", "api", "microservices". Pesos: Tecnologias 35, Palavras-chave 30, Senioridade 20, Remoto 15.
+const KW2 = { name: 'Palavras-chave', pts: 20, max: 30, pct: 67, s: 'A vaga menciona 2 das 3 palavras-chave do seu perfil: backend, api.', sub: 'Não aparece: microservices.' };
+const KW3 = { name: 'Palavras-chave', pts: 30, max: 30, pct: 100, s: 'A vaga menciona todas as 3 palavras-chave do seu perfil: backend, api, microservices.' };
+const KW1 = { name: 'Palavras-chave', pts: 10, max: 30, pct: 33, s: 'A vaga menciona 1 das 3 palavras-chave do seu perfil: api.', sub: 'Não aparecem: backend, microservices.' };
+const SEN_OK = { name: 'Senioridade', pts: 20, max: 20, pct: 100, s: 'A vaga é para Pleno, o nível que você procura.' };
+const SEN_NEAR = { name: 'Senioridade', pts: 10, max: 20, pct: 50, s: 'A vaga é para Sênior; você busca Pleno.', sub: 'É um nível vizinho, então vale metade deste critério.' };
+const SEN_ND = { name: 'Senioridade', pts: 10, max: 20, pct: 50, s: 'A vaga não informa o nível, então vale metade deste critério.' };
+const REM_OK = { name: 'Remoto', pts: 15, max: 15, pct: 100, s: 'A vaga é remota, como você prefere.' };
+const REM_NO = { name: 'Remoto', pts: 0, max: 15, pct: 0, s: 'A vaga não diz que é remota.' };
+
+const SAT = 'Para a nota cheia bastam 5 das suas tecnologias.';
+const SAT_S2 = 'Para a nota cheia bastam 5 das suas tecnologias. Esta vaga cita 3 de 5, então vale 60%.';
+
+function stackRow(profile, hits, opts) {
+  // opts: { pct, pts, newSub: [{t, cls}] | null (null = igual a hoje) }
+  const n = hits.length, N = profile.length;
+  const shown = list(hits);
+  let s;
+  const miss = missing(profile, hits);
+  const oldSub = miss.length && n > 0 ? [{ t: `Não ${miss.length === 1 ? 'aparece' : 'aparecem'}: ${list(miss)}.` }] : [];
+  if (n === 0) s = `Nenhuma das ${N} tecnologias do seu perfil aparece na vaga.`;
+  else if (n === N) s = `A vaga cita todas as ${N} tecnologias do seu perfil: ${shown}.`;
+  else s = `A vaga cita ${n} das ${N} tecnologias do seu perfil: ${shown}.`;
+  return { name: 'Tecnologias', pts: opts.pts, max: 35, pct: opts.pct, s, oldSub, newSub: opts.newSub };
+}
+
+const STATES = {
+  1: {
+    label: 'Perfil com 5 tecnologias (3 de 5)',
+    tag: 'Texto igual ao de hoje',
+    job: { title: 'Desenvolvedor Backend Pleno', company: 'Brisa Digital', loc: 'Brasil (remoto)', when: 'há 5 horas' }, titleTerms: ['backend'],
+    score: 76, rows: [
+      stackRow(PROFILE5, ['TypeScript','React','Node.js'], { pct: 60, pts: 21, newSub: null }),
+      KW2, SEN_OK, REM_OK ],
+    summary: 'Vai bem em senioridade e remoto.',
+    profileNote: 'Perfil com 5 tecnologias: a regra de saturação não muda nada (min(5, 5) = 5).'
+  },
+  2: {
+    label: 'Perfil com 12 tecnologias (3 de 12, nota 60%)',
+    tag: 'Subfrase nova',
+    job: { title: 'Desenvolvedor Backend Pleno (Node.js)', company: 'Orbita Soft', loc: 'Brasil (remoto)', when: 'há 5 horas' }, titleTerms: ['backend', 'node.js'],
+    score: 76, rows: [
+      stackRow(PROFILE12, ['TypeScript','React','Node.js'], { pct: 60, pts: 21, newSub: 'S2' }),
+      KW2, SEN_OK, REM_OK ],
+    summary: 'Vai bem em senioridade e remoto.'
+  },
+  3: {
+    label: 'Perfil com 12 tecnologias (5 de 12, nota cheia)',
+    tag: 'Subfrase nova, sem lista de faltantes',
+    job: { title: 'Senior Backend Engineer', company: 'Quartz Labs', loc: 'Brazil', when: 'há 3 horas' }, titleTerms: ['backend'],
+    score: 80, rows: [
+      stackRow(PROFILE12, ['TypeScript','React','Node.js','PostgreSQL','Docker'], { pct: 100, pts: 35, newSub: [{ t: SAT, cls: 'sat' }] }),
+      KW2, SEN_NEAR, REM_OK ],
+    summary: 'Vai bem em tecnologias e remoto.'
+  },
+  4: {
+    label: 'Perfil com 12 tecnologias (7 de 12, nota cheia)',
+    tag: 'Subfrase nova, sem lista de faltantes',
+    job: { title: 'Backend Platform Engineer', company: 'Cobalt Harbor', loc: 'Brazil', when: 'há 1 dia' }, titleTerms: ['backend'],
+    score: 100, rows: [
+      stackRow(PROFILE12, ['TypeScript','Node.js','PostgreSQL','Docker','AWS','Kubernetes','Terraform'], { pct: 100, pts: 35, newSub: [{ t: SAT, cls: 'sat' }] }),
+      KW3, SEN_OK, REM_OK ],
+    summary: 'Vai bem em tecnologias e palavras-chave.'
+  },
+  5: {
+    label: 'Perfil com 12 tecnologias (12 de 12)',
+    tag: 'Texto igual ao de hoje',
+    job: { title: 'Staff Backend Engineer, Platform', company: 'Lumenwave', loc: 'Brazil', when: 'há 2 dias' }, titleTerms: ['backend'],
+    score: 80, rows: [
+      stackRow(PROFILE12, PROFILE12.slice(), { pct: 100, pts: 35, newSub: null }),
+      KW2, SEN_ND, REM_OK ],
+    summary: 'Vai bem em tecnologias e remoto.'
+  },
+  6: {
+    label: 'Perfil com 12 tecnologias (0 de 12)',
+    tag: 'Texto igual ao de hoje',
+    job: { title: 'API Support Engineer', company: 'Helio Systems', loc: 'Brazil', when: 'há 4 dias' }, titleTerms: ['api'],
+    score: 30, rows: [
+      stackRow(PROFILE12, [], { pct: 0, pts: 0, newSub: null }),
+      KW1, SEN_OK, REM_NO ],
+    summary: 'Vai bem em senioridade. Vai mal em tecnologias e remoto.'
+  },
+  7: {
+    label: 'Vaga antiga (nota calculada antes da mudança)',
+    tag: 'Texto igual ao de hoje',
+    legacy: true,
+    job: { title: 'Desenvolvedor Backend Pleno', company: 'Vértice Tech', loc: 'Brasil (remoto)', when: 'há 12 dias' },
+    score: 64, rows: [
+      stackRow(PROFILE12, ['TypeScript','React','Node.js'], { pct: 25, pts: 9, newSub: null }),
+      KW2, SEN_OK, REM_OK ],
+    summary: 'Vai bem em senioridade e remoto.'
+  }
+};
+
+function level(score) { return score >= 80 ? ['great', 'Ótima', 'Combina muito com o seu perfil.'] : score >= 60 ? ['good', 'Boa', 'Combina em parte com o seu perfil.'] : ['weak', 'Fraca', 'Combina pouco com o seu perfil.']; }
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+function subs(arr) { return arr.map((x) => `<p class="sub${x.cls ? ' ' + x.cls : ''}">${esc(x.t)}</p>`).join(''); }
+
+function critHtml(r, mode) {
+  let subHtml;
+  if (r.oldSub !== undefined) {
+    // linha de Tecnologias
+    if (mode === 'hoje' || r.newSub === null) subHtml = subs(r.oldSub);
+    else if (r.newSub === 'S2') {
+      subHtml = subs([{ t: SAT_S2, cls: 'sat' }, ...r.oldSub]);
+    } else subHtml = subs(r.newSub);
+  } else subHtml = r.sub ? subs([{ t: r.sub }]) : '';
+  return `<div class="crit">
+    <div class="crit-top"><span class="crit-name">${r.name}</span><span class="crit-points">${r.pts} de ${r.max} pontos</span></div>
+    <div class="bar" role="img" aria-label="${r.pct}% de acerto"><span class="bar-fill" style="width:${r.pct}%"></span></div>
+    <p class="sentence">${esc(r.s)}</p>${subHtml}
+  </div>`;
+}
+
+function panelHtml(st, mode) {
+  const [cls, word, head] = level(st.score);
+  return `<aside class="card panel" aria-label="Detalhe da vaga">
+    <h2 class="title">${esc(st.job.title)}</h2>
+    <p class="meta">${esc(st.job.company)} · ${esc(st.job.loc)} · ${st.job.when}</p>
+    <div class="verdict">
+      <div class="badge ${cls}"><span class="num">${st.score}</span><span class="word">${word}</span></div>
+      <p class="verdict-text"><strong>${head}</strong>${esc(st.summary)}</p>
+    </div>
+    <section class="why" aria-labelledby="why-${mode}">
+      <h3 class="why-title" id="why-${mode}">Por que essa nota</h3>
+      ${st.rows.map((r) => critHtml(r, mode)).join('')}
+      ${st.titleTerms ? `<p class="sentence title-ok">O título cita ${st.titleTerms.map((t) => '“' + t + '”').join(' e ')}, do seu perfil.</p>` : ''}
+      <div class="total"><span>Nota final</span><span>${st.score} de 100</span></div>
+    </section>
+    <div class="panel-cta"><a class="btn primary cta" href="#" onclick="return false">Ver vaga
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h5v5M14 2L7 9M12 10v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/></svg>
+      <span class="visually-hidden">(abre em nova aba)</span></a></div>
+  </aside>`;
+}
+
+const BACK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>';
+
+const q = new URLSearchParams(location.search);
+const state = { n: Math.min(7, Math.max(1, Number(q.get('estado')) || 2)), comp: q.get('comparar') === '1' };
+if (q.get('bar') === '0') { document.getElementById('mockbar').hidden = true; document.getElementById('notes').hidden = true; }
+
+function render() {
+  const st = STATES[state.n];
+  const cols = [];
+  cols.push(`<div class="panel-col">
+    <p class="frame-cap"><strong>Proposta</strong><span class="tag${st.legacy || st.tag.startsWith('Texto igual') ? ' old' : ''}">${esc(st.tag)}</span><span class="cap-label">${esc(st.label)}</span></p>
+    <div class="fulltop">${BACK}Voltar para a lista</div>
+    ${panelHtml(st, 'novo')}
+    <div class="fullfoot"><a class="btn primary" href="#" onclick="return false">Ver vaga</a></div>
+  </div>`);
+  if (state.comp) {
+    cols.unshift(`<div class="panel-col">
+      <p class="frame-cap"><strong>Hoje</strong><span class="tag old">Como é agora</span><span class="cap-label">${esc(st.label)}</span></p>
+      ${panelHtml(st, 'hoje')}
+    </div>`);
+  }
+  document.getElementById('panels').innerHTML = cols.join('');
+  document.querySelectorAll('[data-s]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.s) === state.n)));
+  document.getElementById('b-comp').setAttribute('aria-pressed', String(state.comp));
+  const p = new URLSearchParams(location.search);
+  p.set('estado', state.n); p.set('comparar', state.comp ? '1' : '0');
+  history.replaceState(null, '', '?' + p.toString());
+}
+document.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { state.n = Number(b.dataset.s); render(); }));
+document.getElementById('b-comp').addEventListener('click', () => { state.comp = !state.comp; render(); });
+render();
+</script>
+</body>
+</html>
