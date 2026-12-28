@@ -104,8 +104,11 @@ diferenciar maiúsculas nem acentos: `node` casa "Node.js", mas não "model";
 nada são intercambiáveis (`back-end` casa "back-end", "back end" e "backend") e o
 fim aceita plural simples (`api` casa "APIs"). O fuzzy antigo casava por pedaço
 de palavra: `node` aparecia em 882 de 957 vagas, quando só 27 citam a palavra
-(issue #93). Efeito colateral: `postgres` deixou de casar "PostgreSQL"; escreva
-o nome como a vaga o escreve (ou os dois, `postgres` e `postgresql`).
+(issue #93). `postgres` e `postgresql` contam como a mesma tecnologia (issue
+#103): com um deles na lista, casam as duas grafias; com os dois, cada um casa só
+a própria, para uma única menção não contar duas vezes. Outras grafias continuam
+precisando ser listadas uma a uma: `backend` não casa "back-end" (mas `back-end`
+casa "backend" e "back end"), e `nodejs` não casa "Node.js" (use `node`).
 
 **Saturação da stack.** A nota do critério de `stack` é
 `min(1, casadas / min(total, 5))`: citar **5 techs** do perfil já vale a nota

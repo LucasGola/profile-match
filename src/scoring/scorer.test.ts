@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NormalizedJob } from '../pipeline/job.schema.js';
+import { findAvoidHits } from './avoid.js';
 import { profileSchema } from './profile.js';
 import { detectRemote, detectSeniority, matchTerms, scoreJob } from './scorer.js';
 
@@ -53,9 +54,31 @@ describe('matchTerms', () => {
     expect(matchTerms(['class'], 'two classes')).toEqual(['class']);
   });
 
-  it('sem fuzzy: typo e variação de nome não casam ("kubernetz", "postgres" x "postgresql")', () => {
+  it('sem fuzzy: typo não casa ("kubernetz")', () => {
     expect(matchTerms(['kubernetz'], 'we use kubernetes')).toEqual([]);
-    expect(matchTerms(['postgres'], 'we use PostgreSQL')).toEqual([]);
+  });
+
+  it('"postgres" e "postgresql" casam um pelo outro quando só um está na lista (issue #103)', () => {
+    expect(matchTerms(['postgres'], 'we use PostgreSQL')).toEqual(['postgres']);
+    expect(matchTerms(['postgresql'], 'we use Postgres')).toEqual(['postgresql']);
+    expect(matchTerms(['Postgres'], 'Banco: POSTGRESQL')).toEqual(['Postgres']);
+  });
+
+  it('com as duas grafias na lista, cada uma só casa a própria e não conta duas vezes', () => {
+    const terms = ['postgres', 'postgresql'];
+    expect(matchTerms(terms, 'we use PostgreSQL')).toEqual(['postgresql']);
+    expect(matchTerms(terms, 'we use Postgres')).toEqual(['postgres']);
+    expect(matchTerms(['Postgres ', 'postgresql'], 'we use PostgreSQL')).toEqual(['postgresql']);
+  });
+
+  it('a equivalência de grafia não alcança outros termos ("node" x "nodejs", "js" x "javascript")', () => {
+    expect(matchTerms(['nodejs'], 'Backend em Node.js')).toEqual([]);
+    expect(matchTerms(['js'], 'Senior JavaScript developer')).toEqual([]);
+  });
+
+  it('"avoid" não usa a equivalência de grafia: "postgres" não corta vaga com "PostgreSQL"', () => {
+    const job = { title: 'PostgreSQL DBA', description: 'PostgreSQL' } as NormalizedJob;
+    expect(findAvoidHits(['postgres'], job)).toEqual([]);
   });
 
   it('termo vazio ou só de separadores não casa nada', () => {

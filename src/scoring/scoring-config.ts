@@ -85,3 +85,12 @@ export const DEFAULT_MATCHING: MatchingConfig = {
   remoteTerms: DEFAULT_REMOTE_TERMS,
   titleFactor: 0.7,
 };
+
+/**
+ * Grafias diferentes do mesmo nome (issue #103), usadas no casamento de `stack`
+ * e `keywords`. Uma grafia só vale pela outra quando a outra não está na mesma
+ * lista, para uma única menção não contar duas vezes. De propósito não são
+ * sinônimos (js/javascript etc.): agrupar sinônimos foi medido e descartado na
+ * #93, e `nodejs`/`node.js` na #103 (contagem dupla com `node`).
+ */
+export const SPELLING_VARIANTS: string[][] = [['postgres', 'postgresql']];

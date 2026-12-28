@@ -5,6 +5,7 @@ import {
   ADJACENT_SENIORITY_SCORE,
   DEFAULT_REMOTE_TERMS,
   DEFAULT_SENIORITY_TERMS,
+  SPELLING_VARIANTS,
   STACK_SATURATION,
   type SeniorityTerms,
 } from './scoring-config.js';
@@ -88,11 +89,20 @@ export interface ScoredJob extends NormalizedJob {
  * "tests". Hífen, espaço e nada são intercambiáveis dentro do termo ("back-end"
  * casa "backend" e "back end") e o fim aceita plural simples ("api" casa
  * "APIs"). Sem diferenciar acentos nem caixa; devolve os termos como estão no perfil.
+ * Um termo também casa por outra grafia do mesmo nome (`SPELLING_VARIANTS`,
+ * issue #103), desde que essa grafia não esteja em `terms`: por isso `terms` deve
+ * ser a lista inteira do perfil.
  */
 export function matchTerms(terms: string[], text: string): string[] {
   if (terms.length === 0) return [];
   const normalized = normalizeText(text);
-  return terms.filter((term) => flexibleTermPattern(term)?.test(normalized) === true);
+  const listed = new Set(terms.map((term) => foldText(term).trim()));
+  return terms.filter((term) => {
+    const folded = foldText(term).trim();
+    const group = SPELLING_VARIANTS.find((variants) => variants.includes(folded)) ?? [];
+    const spellings = [term, ...group.filter((variant) => !listed.has(variant))];
+    return spellings.some((spelling) => flexibleTermPattern(spelling)?.test(normalized) === true);
+  });
 }
 
 /**
