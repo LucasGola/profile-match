@@ -2,6 +2,12 @@ import type { GreenhouseCompany } from '../types';
 
 export const DEFAULT_MIN_SCORE = 60;
 
+/**
+ * Quantas tecnologias do perfil bastam para a nota cheia de Tecnologias. Espelha `STACK_SATURATION` em
+ * `src/scoring/scoring-config.ts`: os dois valores têm de mudar juntos.
+ */
+export const STACK_SATURATION = 5;
+
 /** Lista padrão de empresas do Greenhouse (a mesma do backend), usada por "Restaurar lista padrão". */
 export const DEFAULT_GREENHOUSE_COMPANIES: readonly GreenhouseCompany[] = [
   { name: 'Nubank', boardToken: 'nubank' },
