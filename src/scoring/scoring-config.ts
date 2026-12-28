@@ -88,8 +88,10 @@ export const DEFAULT_MATCHING: MatchingConfig = {
 
 /**
  * Grafias diferentes do mesmo nome (issue #103), usadas no casamento de `stack`
- * e `keywords`. Uma grafia só vale pela outra quando a outra não está na mesma
- * lista, para uma única menção não contar duas vezes. De propósito não são
+ * e `keywords` e no filtro de título. No casamento de `stack` e `keywords`, uma
+ * grafia só vale pela outra quando a outra não está na mesma lista, para uma
+ * única menção não contar duas vezes; o filtro de título não conta termos, então
+ * ali vale sempre. De propósito não são
  * sinônimos (js/javascript etc.): agrupar sinônimos foi medido e descartado na
  * #93, e `nodejs`/`node.js` na #103 (contagem dupla com `node`).
  */

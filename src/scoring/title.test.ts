@@ -24,9 +24,44 @@ describe('findTitleTerms', () => {
     expect(findTitleTerms([], ['gestão'], 'Gest&atilde;o de Projetos')).toEqual(['gestão']);
   });
 
-  it('não usa fuzzy: "node" casa "Node.js", mas "postgres" não casa "PostgreSQL"', () => {
+  it('não usa fuzzy: "node" casa "Node.js", mas "post" não casa "PostgreSQL"', () => {
     expect(findTitleTerms(['node'], [], 'Node.js Developer')).toEqual(['node']);
-    expect(findTitleTerms(['postgres'], [], 'PostgreSQL DBA')).toEqual([]);
+    expect(findTitleTerms(['post'], [], 'PostgreSQL DBA')).toEqual([]);
+  });
+
+  it.each(['Back End Engineer', 'Backend Engineer', 'Back-End Engineer'])(
+    'termo com hífen casa as três grafias: "back-end" casa "%s"',
+    (title) => {
+      expect(findTitleTerms([], ['back-end'], title)).toEqual(['back-end']);
+    },
+  );
+
+  it('termo sem hífen não ganha hífen nem espaço: "backend" só casa "Backend"', () => {
+    expect(findTitleTerms([], ['backend'], 'Backend Engineer')).toEqual(['backend']);
+    expect(findTitleTerms([], ['backend'], 'Back-End Engineer')).toEqual([]);
+    expect(findTitleTerms([], ['backend'], 'Back End Engineer')).toEqual([]);
+  });
+
+  it('"postgres" e "postgresql" valem um pelo outro, mesmo com os dois no perfil', () => {
+    expect(findTitleTerms(['postgres'], [], 'PostgreSQL DBA')).toEqual(['postgres']);
+    expect(findTitleTerms(['postgresql'], [], 'Postgres Engineer')).toEqual(['postgresql']);
+    expect(findTitleTerms(['postgres', 'postgresql'], [], 'Postgres DBA')).toEqual([
+      'postgres',
+      'postgresql',
+    ]);
+  });
+
+  it('em termo composto, plural e gênero valem no último segmento junto da grafia flexível', () => {
+    expect(findTitleTerms([], ['full-stack developer'], 'Fullstack Developers')).toEqual([
+      'full-stack developer',
+    ]);
+    expect(findTitleTerms([], ['back-end desenvolvedor'], 'Back End Desenvolvedora')).toEqual([
+      'back-end desenvolvedor',
+    ]);
+  });
+
+  it('termo só de hífen ou espaço é ignorado', () => {
+    expect(findTitleTerms(['-'], [' - '], 'Back - End')).toBeNull();
   });
 
   it('aceita gênero e plural do perfil no título: "desenvolvedor" casa "Pessoa Desenvolvedora" e "engenheiro" casa "Engenheira"', () => {

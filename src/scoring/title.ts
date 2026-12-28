@@ -3,18 +3,29 @@
  * palavra-chave do perfil, a nota é multiplicada por um fator (default 0.7).
  *
  * Serve para empurrar para baixo vagas não técnicas (vendas, sucesso do cliente)
- * que só citam a stack na descrição. O casamento é rígido (palavra inteira, sem
- * fuzzy), como em `avoid.ts`: o filtro corta nota, então um acerto por engano
- * esconderia o corte sem o usuário perceber.
+ * que só citam a stack na descrição. O casamento é de palavra inteira, sem
+ * fuzzy: o filtro corta nota, então um acerto por engano esconderia o corte sem
+ * o usuário perceber.
+ *
+ * Como em `matchTerms` (issue #108), hífen, espaço e nada são intercambiáveis a
+ * partir do termo como foi escrito ("back-end" casa "Back End" e "Backend"; já
+ * "backend" não casa "Back-End"), e `postgres`/`postgresql` valem um pelo outro
+ * (`SPELLING_VARIANTS`), aqui mesmo quando as duas grafias estão no perfil.
  *
  * Só aqui, e só no fim do termo, valem as variações simples de plural e gênero:
  * `s` ("api" casa "APIs"), `-or`/`-ora` ("desenvolvedor" casa "Desenvolvedora" e
  * "Desenvolvedores") e `-eiro`/`-eira` ("engenheiro" casa "Engenheira"), nos dois
- * sentidos. Nada além disso: "engineer" não casa "engineering" nem "postgres"
- * casa "PostgreSQL".
+ * sentidos. Nada além disso: "engineer" não casa "engineering".
  */
 
-import { escapeRegExp, foldText, normalizeText, wholeWordFromSource } from './text.js';
+import { SPELLING_VARIANTS } from './scoring-config.js';
+import {
+  escapeRegExp,
+  flexibleSource,
+  foldText,
+  normalizeText,
+  wholeWordFromSource,
+} from './text.js';
 
 /**
  * Família de variações de um termo (já dobrado): `source` é o trecho de regex
@@ -43,29 +54,43 @@ function variantFamily(folded: string): { key: string; source: string } {
 }
 
 /**
+ * Padrões pelos quais um termo (já dobrado) casa no título: a própria grafia e
+ * as outras do mesmo nome, cada uma flexível em hífen/espaço e com as variações
+ * de `variantFamily` no último segmento. Vazio quando o termo é só hífen/espaço.
+ */
+function titlePatterns(folded: string): RegExp[] {
+  const group = SPELLING_VARIANTS.find((variants) => variants.includes(folded)) ?? [];
+  return [folded, ...group.filter((variant) => variant !== folded)].flatMap((spelling) => {
+    const source = flexibleSource(spelling, (last) => variantFamily(last).source);
+    return source === null ? [] : [wholeWordFromSource(source)];
+  });
+}
+
+/**
  * Termos do filtro: stack e depois keywords, na ordem do perfil. Termos vazios
  * são ignorados e duplicados (ex.: "back-end" em stack e keywords) contam uma
  * vez, mantendo a primeira grafia. Variações de gênero do mesmo termo
  * ("engenheiro" e "engenheira") são uma família só: vale a primeira grafia.
  */
-function gateTerms(stack: string[], keywords: string[]): { term: string; pattern: RegExp }[] {
+function gateTerms(stack: string[], keywords: string[]): { term: string; patterns: RegExp[] }[] {
   const seen = new Set<string>();
-  const result: { term: string; pattern: RegExp }[] = [];
+  const result: { term: string; patterns: RegExp[] }[] = [];
   for (const term of [...stack, ...keywords]) {
     const folded = foldText(term).trim();
-    if (folded.length === 0) continue;
-    const { key, source } = variantFamily(folded);
+    const patterns = titlePatterns(folded);
+    if (patterns.length === 0) continue;
+    const { key } = variantFamily(folded);
     if (seen.has(key)) continue;
     seen.add(key);
-    result.push({ term, pattern: wholeWordFromSource(source) });
+    result.push({ term, patterns });
   }
   return result;
 }
 
 /**
  * Procura no título os termos de `stack` e `keywords` (palavra inteira, sem
- * diferenciar caixa nem acentos, sem fuzzy, aceitando as variações simples de
- * plural e gênero descritas no topo do arquivo). Só o título conta: descrição e
+ * diferenciar caixa nem acentos, sem fuzzy, aceitando as grafias e as variações
+ * simples de plural e gênero descritas no topo do arquivo). Só o título conta: descrição e
  * localização ficam de fora.
  *
  * @returns `null` quando o perfil não tem termo nenhum (filtro desligado);
@@ -80,7 +105,9 @@ export function findTitleTerms(
   if (candidates.length === 0) return null;
 
   const normalized = normalizeText(title);
-  return candidates.filter(({ pattern }) => pattern.test(normalized)).map(({ term }) => term);
+  return candidates
+    .filter(({ patterns }) => patterns.some((pattern) => pattern.test(normalized)))
+    .map(({ term }) => term);
 }
 
 /**
