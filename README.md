@@ -106,9 +106,11 @@ fim aceita plural simples (`api` casa "APIs"). O fuzzy antigo casava por pedaço
 de palavra: `node` aparecia em 882 de 957 vagas, quando só 27 citam a palavra
 (issue #93). `postgres` e `postgresql` contam como a mesma tecnologia (issue
 #103): com um deles na lista, casam as duas grafias; com os dois, cada um casa só
-a própria, para uma única menção não contar duas vezes. Outras grafias continuam
-precisando ser listadas uma a uma: `backend` não casa "back-end" (mas `back-end`
-casa "backend" e "back end"), e `nodejs` não casa "Node.js" (use `node`).
+a própria, para uma única menção não contar duas vezes. Em termos compostos,
+escreva com hífen: `back-end` cobre "back-end", "back end" e "backend" no texto e
+no título, enquanto `backend` sozinho não casa "Back-End". Outras grafias
+continuam precisando ser listadas uma a uma: `nodejs` não casa "Node.js" (use
+`node`).
 
 **Saturação da stack.** A nota do critério de `stack` é
 `min(1, casadas / min(total, 5))`: citar **5 techs** do perfil já vale a nota
@@ -245,8 +247,9 @@ e `npm run dev` em `web/` seguem funcionando (frontend em http://localhost:5173)
   não-técnica de uma empresa de tecnologia pode pontuar por citar a stack na
   descrição — o _breakdown_ deixa isso visível, e o limiar de notificação corta o
   ruído. Para atacar isso há um filtro de título: se o título não cita nenhum
-  termo de `stack` nem `keywords` do perfil (palavra inteira, sem fuzzy, mas
-  aceitando só no título as variações simples de plural e gênero: `s`,
+  termo de `stack` nem `keywords` do perfil (palavra inteira, sem fuzzy, com a
+  mesma regra de hífen e espaço do casamento acima, `postgres` e `postgresql`
+  equivalentes, e aceitando só no título as variações simples de plural e gênero: `s`,
   `-or`/`-ora` e `-eiro`/`-eira`, então "desenvolvedor" casa "Pessoa
   Desenvolvedora" e "engenheiro" casa "Engenheira", enquanto "engineer" continua
   sem casar "engineering"), a nota final é multiplicada por 0,7, configurável em
