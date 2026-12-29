@@ -495,6 +495,62 @@ async function runViewport(browser, viewport) {
         await auditPage(page, 'perfil-limpo', viewport);
       });
 
+      // Grafia que as vagas não usam (issue 109). Sai o chip "Node.js" da fixture e entram "nodejs" e "nextjs":
+      // os dois avisos, depois a troca de um deles. Nada é salvo.
+      await capture('perfil-grafia', async () => {
+        await freshPerfil(page);
+        const input = page.getByRole('textbox', { name: 'Tecnologias que você usa' });
+        await page.getByRole('button', { name: 'Remover Node.js', exact: true }).click();
+        await input.fill('nodejs');
+        await input.press('Enter');
+        await page.getByRole('button', { name: 'Trocar por “node”' }).waitFor();
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-grafia', viewport);
+        await auditPage(page, 'perfil-grafia', viewport);
+        await input.fill('nextjs');
+        await input.press('Enter');
+        await page.getByRole('button', { name: 'Trocar por “next.js”' }).waitFor();
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-grafia-dois', viewport);
+        await auditPage(page, 'perfil-grafia-dois', viewport);
+        await page.getByRole('button', { name: 'Trocar por “node”' }).click();
+        await page.getByText('não encontra “Node.js”').waitFor({ state: 'detached' });
+        const chips = await page
+          .getByRole('button', { name: /^Remover (node|nextjs|nodejs)$/ })
+          .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+        const focused = await input.evaluate((el) => document.activeElement === el);
+        audit.push(
+          `[info/${viewport.name}] troca de grafia: chips = ${chips.join(', ')} (esperado Remover node, Remover nextjs); foco no campo = ${String(focused)}`,
+        );
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-grafia-trocado', viewport);
+        await auditPage(page, 'perfil-grafia-trocado', viewport);
+        // Termo certo já na lista: a troca só tira o errado.
+        await input.fill('nodejs');
+        await input.press('Enter');
+        await page.getByRole('button', { name: 'Trocar por “node”' }).click();
+        const nodes = await page.getByRole('button', { name: 'Remover node', exact: true }).count();
+        const wrong = await page.getByRole('button', { name: 'Remover nodejs', exact: true }).count();
+        audit.push(`[info/${viewport.name}] troca com "node" na lista: node = ${String(nodes)} (esperado 1), nodejs = ${String(wrong)} (esperado 0)`);
+      });
+      // Termo certo em "Termos a evitar": o aviso continua, sem botão.
+      await capture('perfil-grafia-evitar', async () => {
+        await freshPerfil(page);
+        const avoid = page.getByRole('textbox', { name: 'Termos a evitar' });
+        await avoid.fill('node');
+        await avoid.press('Enter');
+        await page.getByRole('button', { name: 'Remover Node.js', exact: true }).click();
+        const input = page.getByRole('textbox', { name: 'Tecnologias que você usa' });
+        await input.fill('nodejs');
+        await input.press('Enter');
+        await page.getByText('já está em Termos a evitar').waitFor();
+        const buttons = await page.getByRole('button', { name: 'Trocar por “node”' }).count();
+        audit.push(`[info/${viewport.name}] grafia com "node" a evitar: botoes de troca = ${String(buttons)} (esperado 0)`);
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-grafia-evitar', viewport);
+        await auditPage(page, 'perfil-grafia-evitar', viewport);
+      });
+
       // Empresas no Greenhouse (fim do Perfil). Cada estado parte de um Perfil recarregado.
       await capture('perfil-empresas-adicionada', async () => {
         await freshPerfil(page);
