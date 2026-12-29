@@ -198,6 +198,55 @@ describe('detectSeniority', () => {
   });
 });
 
+describe('detectSeniority: "PL" e PL/SQL (issue #123)', () => {
+  it.each([
+    ['Desenvolvedor Back-end PL', 'mid'],
+    ['Desenvolvedor PL/SQL', null],
+    ['Desenvolvedor PL-SQL', null],
+    ['Desenvolvedor PL SQL', null],
+    ['Desenvolvedor PL / SQL', null],
+    ['Desenvolvedor PL/pgSQL', null],
+    ['Desenvolvedor PL&#47;SQL', null],
+    ['PL/SQL e mais PL/SQL', null],
+    ['Desenvolvedor PL/SQL Sênior', 'senior'],
+    ['Desenvolvedor PL/SQL PL', 'mid'],
+    ['Desenvolvedor PL - SQL Server', 'mid'],
+  ] as const)('detecta "%s" como %s', (title, expected) => {
+    expect(detectSeniority(title)).toBe(expected);
+  });
+});
+
+describe('scoreJob: senioridade pelo título primeiro (issue #123)', () => {
+  const profile = makeProfile({ stack: ['node'], seniority: 'mid', remote: null });
+  const job = (title: string, description: string): NormalizedJob => ({
+    title,
+    company: 'Acme',
+    location: null,
+    url: 'https://example.com/1',
+    description,
+  });
+
+  it.each([
+    ['Desenvolvedor Back-end Pleno', 'Sua principal responsabilidade', 'mid'],
+    ['Desenvolvedor Back-end', 'Buscamos perfil Senior', 'senior'],
+    ['Senior Engineer', 'You will mentor junior devs', 'senior'],
+    ['Mid-level Engineer', 'Work alongside senior engineers', 'mid'],
+  ])('"%s" com "%s" é %s', (title, description, expected) => {
+    const { breakdown } = scoreJob(job(title, description), profile);
+    const item = breakdown.find((entry) => entry.criterion === 'seniority');
+    expect(item?.detail).toBe(
+      `perfil: mid; vaga: ${expected}${expected === 'senior' ? ' (nível vizinho, vale metade)' : ''}`,
+    );
+  });
+
+  it('"principal" na descrição não tira nota de uma vaga pleno', () => {
+    const title = 'Desenvolvedor Node Pleno';
+    const semPrincipal = scoreJob(job(title, 'Sua responsabilidade: node'), profile);
+    const comPrincipal = scoreJob(job(title, 'Sua principal responsabilidade: node'), profile);
+    expect(comPrincipal.score).toBe(semPrincipal.score);
+  });
+});
+
 describe('detectRemote', () => {
   it('detecta vaga remota', () => {
     expect(detectRemote('Backend Engineer — Remote, Anywhere')).toBe(true);
