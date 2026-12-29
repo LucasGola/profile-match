@@ -6,18 +6,13 @@ import { Slider } from '../components/Slider';
 import { StateCard } from '../components/StateCard';
 import { TagField } from '../components/TagField';
 import { STACK_SATURATION } from '../lib/constants';
-import {
-  displayTerm,
-  foldTerm,
-  largestRemainder,
-  plural,
-  UNMATCHED_SPELLINGS,
-} from '../lib/format';
+import { displayTerm, foldTerm, largestRemainder, plural } from '../lib/format';
 import type { ProfileState } from '../lib/useProfile';
 import ui from '../styles/ui.module.css';
 import type { Profile, Seniority, Weights } from '../types';
 import { GreenhouseCompanies } from './GreenhouseCompanies';
 import styles from './Perfil.module.css';
+import { SpellingTagField } from './SpellingTagField';
 
 type SeniorityChoice = Seniority | 'any';
 type RemoteChoice = 'remote' | 'onsite' | 'any';
@@ -197,24 +192,6 @@ export function Perfil({ state }: { state: ProfileState }) {
         ? `“${term}” já está em Termos a evitar. Para usar esse termo aqui, tire de lá primeiro.`
         : null;
 
-    // Grafias que não encontram nada: um aviso por termo, com a troca no mesmo lugar do chip.
-    const stackInputId = `${uid}-stack-input`;
-    const spellings = draft.stack.flatMap((term) => {
-      const key = foldTerm(term);
-      return Object.hasOwn(UNMATCHED_SPELLINGS, key)
-        ? [{ term, id: `${uid}-spelling-${key}`, ...UNMATCHED_SPELLINGS[key] }]
-        : [];
-    });
-    const swapSpelling = (term: string, use: string) => {
-      // Se o termo certo já está na lista, só sai o errado: nada de duplicar.
-      const stack = hasTerm(draft.stack, use)
-        ? draft.stack.filter((t) => t !== term)
-        : draft.stack.map((t) => (t === term ? use : t));
-      state.edit({ ...draft, stack });
-      // O botão clicado some junto com o aviso: sem isto o foco cairia no body.
-      document.getElementById(stackInputId)?.focus({ preventScroll: true });
-    };
-
     const sum = CRITERIA.reduce(
       (a, c) => a + (applicable(draft, c.key) ? draft.weights[c.key] : 0),
       0,
@@ -237,7 +214,7 @@ export function Perfil({ state }: { state: ProfileState }) {
     const noneActive = CRITERIA.every((c) => !applicable(draft, c.key));
 
     const setWeight = (key: keyof Weights, value: number) => {
-      state.edit({ ...draft, weights: { ...draft.weights, [key]: value } });
+      state.edit((d) => ({ ...d, weights: { ...d.weights, [key]: value } }));
     };
 
     content = (
@@ -251,47 +228,16 @@ export function Perfil({ state }: { state: ProfileState }) {
             {titleHelp}
             {draft.stack.length === 0 && ' Sem tecnologias, este critério não entra na nota.'}
           </p>
-          <TagField
+          <SpellingTagField
             value={draft.stack}
             onChange={(stack) => {
-              state.edit({ ...draft, stack });
+              state.edit((d) => ({ ...d, stack }));
             }}
             labelledBy={`${uid}-stack`}
-            describedBy={[stackHelpId, ...spellings.map((s) => s.id)].join(' ')}
-            inputId={stackInputId}
+            describedBy={stackHelpId}
             formatTerm={displayTerm}
             conflictFor={conflictUse}
           />
-          <div className={styles.spellings} role="status">
-            {spellings.map(({ term, id, jobs, use }) => {
-              // Termo certo em "Termos a evitar": trocar criaria contradição, então não há botão.
-              const blocked = conflictUse(use);
-              return (
-                <div key={term} className={styles.spelling}>
-                  <p id={id}>
-                    “{term}” não encontra “{jobs}”, que é como as vagas escrevem.
-                    {blocked && ` ${blocked}`}
-                  </p>
-                  {!blocked && (
-                    <button
-                      type="button"
-                      className={ui.btn}
-                      aria-describedby={id}
-                      onMouseDown={(e) => {
-                        // texto ainda no campo não vira chip no meio do clique, o que moveria o botão
-                        e.preventDefault();
-                      }}
-                      onClick={() => {
-                        swapSpelling(term, use);
-                      }}
-                    >
-                      Trocar por “{use}”
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
         </section>
 
         <section className={`${ui.card} ${styles.section}`} aria-labelledby={`${uid}-keywords`}>
@@ -305,10 +251,10 @@ export function Perfil({ state }: { state: ProfileState }) {
             {titleHelp}
             {draft.keywords.length === 0 && ' Sem palavras-chave, este critério não entra na nota.'}
           </p>
-          <TagField
+          <SpellingTagField
             value={draft.keywords}
             onChange={(keywords) => {
-              state.edit({ ...draft, keywords });
+              state.edit((d) => ({ ...d, keywords }));
             }}
             labelledBy={`${uid}-keywords`}
             describedBy={keywordsHelpId}
@@ -328,7 +274,7 @@ export function Perfil({ state }: { state: ProfileState }) {
           <TagField
             value={draft.avoid}
             onChange={(avoid) => {
-              state.edit({ ...draft, avoid });
+              state.edit((d) => ({ ...d, avoid }));
             }}
             labelledBy={`${uid}-avoid`}
             describedBy={avoidHelpId}
@@ -350,7 +296,7 @@ export function Perfil({ state }: { state: ProfileState }) {
             options={SENIORITY_OPTIONS}
             value={draft.seniority ?? 'any'}
             onChange={(v) => {
-              state.edit({ ...draft, seniority: v === 'any' ? null : v });
+              state.edit((d) => ({ ...d, seniority: v === 'any' ? null : v }));
             }}
           />
         </section>
@@ -370,7 +316,7 @@ export function Perfil({ state }: { state: ProfileState }) {
             options={REMOTE_OPTIONS}
             value={draft.remote === null ? 'any' : draft.remote ? 'remote' : 'onsite'}
             onChange={(v) => {
-              state.edit({ ...draft, remote: v === 'any' ? null : v === 'remote' });
+              state.edit((d) => ({ ...d, remote: v === 'any' ? null : v === 'remote' }));
             }}
           />
         </section>
@@ -442,7 +388,7 @@ export function Perfil({ state }: { state: ProfileState }) {
           saveBarVisible={saveBarVisible(state)}
           onPendingChange={setTypedCompany}
           onChange={(greenhouseCompanies) => {
-            state.edit({ ...draft, greenhouseCompanies });
+            state.edit((d) => ({ ...d, greenhouseCompanies }));
           }}
         />
       </div>

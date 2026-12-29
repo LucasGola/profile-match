@@ -551,6 +551,68 @@ async function runViewport(browser, viewport) {
         await auditPage(page, 'perfil-grafia-evitar', viewport);
       });
 
+      // O mesmo aviso em Palavras-chave (issue 117). "payments" depois dos errados prova a troca no mesmo lugar;
+      // "nodejs" também em Tecnologias prova que um campo não mexe no outro. Nada é salvo.
+      await capture('perfil-grafia-palavras', async () => {
+        await freshPerfil(page);
+        const stack = page.getByRole('textbox', { name: 'Tecnologias que você usa' });
+        const input = page.getByRole('textbox', { name: 'Palavras-chave', exact: true });
+        const stackSection = page.getByRole('region', { name: 'Tecnologias que você usa' });
+        const section = page.getByRole('region', { name: 'Palavras-chave', exact: true });
+        const chipsOf = (region) =>
+          region
+            .getByRole('button', { name: /^Remover / })
+            .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label').replace('Remover ', '')));
+        for (const term of ['nodejs', 'nextjs', 'payments']) {
+          await input.fill(term);
+          await input.press('Enter');
+        }
+        await section.getByRole('button', { name: 'Trocar por “next.js”' }).waitFor();
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-grafia-palavras', viewport);
+        await auditPage(page, 'perfil-grafia-palavras', viewport);
+        await stack.fill('nodejs');
+        await stack.press('Enter');
+        const duplicated = await page.evaluate(() => {
+          const ids = [...document.querySelectorAll('[id]')].map((el) => el.id);
+          return ids.length - new Set(ids).size;
+        });
+        const stackBefore = await chipsOf(stackSection);
+        await section.getByRole('button', { name: 'Trocar por “node”' }).click();
+        await section.getByText('não encontra “Node.js”').waitFor({ state: 'detached' });
+        const after = await chipsOf(section);
+        const focused = await input.evaluate((el) => document.activeElement === el);
+        const untouched = (await chipsOf(stackSection)).join() === stackBefore.join();
+        audit.push(
+          `[info/${viewport.name}] grafia em Palavras-chave: fim da lista = ${after.slice(-3).join(', ')} (esperado node, nextjs, payments); foco no campo = ${String(focused)}; Tecnologias intacta = ${String(untouched)}; ids repetidos = ${String(duplicated)} (esperado 0)`,
+        );
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-grafia-palavras-trocado', viewport);
+        await auditPage(page, 'perfil-grafia-palavras-trocado', viewport);
+        // Termo certo já na lista: a troca só tira o errado.
+        await input.fill('nodejs');
+        await input.press('Enter');
+        await section.getByRole('button', { name: 'Trocar por “node”' }).click();
+        const nodes = await section.getByRole('button', { name: 'Remover node', exact: true }).count();
+        const wrong = await section.getByRole('button', { name: 'Remover nodejs', exact: true }).count();
+        audit.push(`[info/${viewport.name}] troca em Palavras-chave com "node" na lista: node = ${String(nodes)} (esperado 1), nodejs = ${String(wrong)} (esperado 0)`);
+      });
+      await capture('perfil-grafia-palavras-evitar', async () => {
+        await freshPerfil(page);
+        const avoid = page.getByRole('textbox', { name: 'Termos a evitar' });
+        await avoid.fill('node');
+        await avoid.press('Enter');
+        const input = page.getByRole('textbox', { name: 'Palavras-chave', exact: true });
+        await input.fill('nodejs');
+        await input.press('Enter');
+        await page.getByText('já está em Termos a evitar').waitFor();
+        const buttons = await page.getByRole('button', { name: 'Trocar por “node”' }).count();
+        audit.push(`[info/${viewport.name}] grafia em Palavras-chave com "node" a evitar: botoes de troca = ${String(buttons)} (esperado 0)`);
+        await settle(page, { idle: false });
+        await shot(page, 'perfil-grafia-palavras-evitar', viewport);
+        await auditPage(page, 'perfil-grafia-palavras-evitar', viewport);
+      });
+
       // Empresas no Greenhouse (fim do Perfil). Cada estado parte de um Perfil recarregado.
       await capture('perfil-empresas-adicionada', async () => {
         await freshPerfil(page);
