@@ -119,15 +119,22 @@ function containsAnyTerm(text: string, terms: string[]): boolean {
   });
 }
 
+/**
+ * "PL/SQL" (também "PL-SQL", "PL SQL" e "PL/pgSQL") é linguagem de banco, não o
+ * "PL" de pleno: sai do texto antes da detecção de senioridade (issue #123).
+ */
+const PL_SQL_PATTERN = /(?<![\p{L}\p{N}])pl(?:\s*\/\s*|[-\s])(?:pg)?sql(?![\p{L}\p{N}])/gu;
+
 /** Detecta a senioridade no texto da vaga (null = não identificada). */
 export function detectSeniority(
   text: string,
   terms: SeniorityTerms = DEFAULT_SENIORITY_TERMS,
 ): 'junior' | 'mid' | 'senior' | null {
+  const cleaned = normalizeText(text).replace(PL_SQL_PATTERN, ' ');
   // Prioridade: senior > mid > junior (o mais alto vence em caso de ambiguidade).
-  if (containsAnyTerm(text, terms.senior)) return 'senior';
-  if (containsAnyTerm(text, terms.mid)) return 'mid';
-  if (containsAnyTerm(text, terms.junior)) return 'junior';
+  if (containsAnyTerm(cleaned, terms.senior)) return 'senior';
+  if (containsAnyTerm(cleaned, terms.mid)) return 'mid';
+  if (containsAnyTerm(cleaned, terms.junior)) return 'junior';
   return null;
 }
 
@@ -181,7 +188,14 @@ export function scoreJob(job: NormalizedJob, profile: Profile): ScoreResult {
   }
 
   if (profile.seniority !== null) {
-    const detected = detectSeniority(text, matching.seniorityTerms);
+    // O título manda; descrição e localização só valem quando ele não diz o nível
+    // (issue #123: "sua principal responsabilidade" não faz uma vaga pleno virar sênior).
+    const detected =
+      detectSeniority(job.title, matching.seniorityTerms) ??
+      detectSeniority(
+        [job.description ?? '', job.location ?? ''].join(' '),
+        matching.seniorityTerms,
+      );
     // Nível vizinho (junior↔mid, mid↔senior) vale metade; dois níveis de distância vale 0.
     const adjacent =
       detected !== null &&

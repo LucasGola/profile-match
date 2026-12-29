@@ -30,7 +30,7 @@
     "titleFactor": 0.7,
     "seniorityTerms": {
       "senior": ["senior", "sênior", "sr", "lead", "staff", "principal"],
-      "mid": ["pleno", "mid", "mid-level", "intermediate", "intermediário"],
+      "mid": ["pleno", "mid", "mid-level", "intermediate", "intermediário", "pl"],
       "junior": [
         "junior",
         "júnior",
