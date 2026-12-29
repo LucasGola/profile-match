@@ -106,7 +106,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 const defaultProfile = () => ({
   stack: ['typescript', 'react', 'node.js', 'postgresql', 'docker', 'aws', 'graphql', 'kubernetes', 'redis', 'kafka', 'go', 'terraform'],
   seniority: 'senior',
-  keywords: ['backend', 'back-end', 'api', 'microservices', 'engineer', 'developer', 'engenheiro', 'desenvolvedor'],
+  keywords: ['back-end', 'api', 'microservices', 'engineer', 'developer', 'engenheiro', 'desenvolvedor'],
   avoid: ['php', 'sap', 'estágio'],
   remote: true,
   weights: { ...FIXTURE_WEIGHTS },
@@ -207,10 +207,10 @@ function parseProfile(body) {
 //
 // Termos a evitar (perfil: php, sap, estagio). Notas-base e finais com os pesos da fixture:
 //  - Brisa Digital: sem acerto ("estagiarios" nao casa "estagio": palavra inteira)
-//  - Quartz Labs: PHP so na descricao, 88 -> 70
-//  - Ventura Labs: PHP no titulo, 80 -> 40
-//  - Orbita Soft: PHP no titulo e SAP na descricao, 80 -> 40 -> 32
-//  - Cobalt Harbor: "Estagio" no titulo, 41 -> 21 (o titulo nao cita termo do perfil: 21 -> 15)
+//  - Quartz Labs: PHP so na descricao, 87 -> 70
+//  - Ventura Labs: PHP no titulo, 79 -> 40
+//  - Orbita Soft: PHP no titulo e SAP na descricao, 79 -> 40 -> 32
+//  - Cobalt Harbor: "Estagio" no titulo, 39 -> 20 (o titulo nao cita termo do perfil: 20 -> 14)
 //  - Lumenwave (Node.js Platform): "ASAP" nao casa "sap", sem acerto
 // Filtro de titulo (matching.titleFactor 0,7): o titulo precisa citar uma tecnologia ou palavra-chave do
 // perfil, senao a nota cai 30%. Passa com 1 termo: "Principal Engineer, Distributed Systems"
@@ -218,7 +218,7 @@ function parseProfile(body) {
 // (Node.js, TypeScript)".
 // Titulos em portugues passam por "engenheiro" e "desenvolvedor". Cortada so pelo titulo: "Customer
 // Success Manager, Scale" (cita Node.js e TypeScript so na descricao), 44 -> 31. Cortada pelos dois:
-// "Laravel Specialist, Billing Systems" (PHP so na descricao), 38 -> 30 -> 21.
+// "Laravel Specialist, Billing Systems" (PHP so na descricao), 36 -> 29 -> 20.
 // Alem delas, "Desenvolvedor PHP / Laravel" e "SAP ABAP Consultant" levam o corte de termo a evitar pelo
 // titulo, e "Estagiario(a) em Desenvolvimento de Software" nao leva corte de termo a evitar. Sem termo do
 // perfil no titulo, a vaga e cortada pelo filtro: "Gerente de Engenharia",
@@ -392,6 +392,23 @@ function findAvoidHits(terms, job) {
   return [...inTitle, ...inDescription];
 }
 
+// Grafias do mesmo nome, como SPELLING_VARIANTS em src/scoring/scoring-config.ts.
+const SPELLING_VARIANTS = [['postgres', 'postgresql']];
+
+/**
+ * Como em src/scoring/title.ts (issue 108): palavra inteira, com hifen, espaco e nada intercambiaveis a partir
+ * do termo como foi escrito ("back-end" casa "Backend"; "backend" nao casa "Back-End") e com as outras grafias
+ * do mesmo nome. Vazio quando o termo e so hifen/espaco.
+ */
+function titlePatterns(folded) {
+  const group = SPELLING_VARIANTS.find((variants) => variants.includes(folded)) ?? [folded];
+  return [...new Set([folded, ...group])].flatMap((spelling) => {
+    const segments = spelling.split(/[- ]+/).filter((segment) => segment.length > 0);
+    if (segments.length === 0) return [];
+    return [new RegExp(`(?<![\\p{L}\\p{N}])${segments.map(escapeRegExp).join('[- ]?')}(?![\\p{L}\\p{N}])`, 'u')];
+  });
+}
+
 /** Termos do perfil (como salvos) que o titulo cita. `checked` e false quando o perfil nao tem termo nenhum. */
 function findTitleTerms(terms, job) {
   const title = foldText(job.title);
@@ -399,9 +416,10 @@ function findTitleTerms(terms, job) {
   const found = [];
   for (const term of terms) {
     const folded = foldText(term).trim();
-    if (folded.length === 0 || seen.has(folded)) continue;
+    const patterns = titlePatterns(folded);
+    if (patterns.length === 0 || seen.has(folded)) continue;
     seen.add(folded);
-    if (wholeWord(folded).test(title)) found.push(term);
+    if (patterns.some((pattern) => pattern.test(title))) found.push(term);
   }
   return { checked: seen.size > 0, found };
 }
@@ -494,9 +512,9 @@ function scoreJob(job, profile) {
     });
   }
 
-  // Filtro de titulo (mesmas regras de src/scoring/title-gate.ts), DEPOIS dos cortes de termos a evitar:
+  // Filtro de titulo (mesmas regras de src/scoring/title.ts), DEPOIS dos cortes de termos a evitar:
   // o titulo precisa citar ao menos um termo do perfil (tecnologias, depois palavras-chave), palavra
-  // inteira e sem caixa nem acento; senao a nota e multiplicada por matching.titleFactor. Sem nenhum
+  // inteira (ver titlePatterns) e sem caixa nem acento; senao a nota e multiplicada por matching.titleFactor. Sem nenhum
   // termo no perfil o filtro nao existe e o item nao e emitido. O item vem por ultimo.
   const gateTerms = findTitleTerms([...profile.stack, ...profile.keywords], job);
   if (gateTerms.checked) {

@@ -273,7 +273,7 @@ async function runViewport(browser, viewport) {
         await firstRow(page).waitFor();
         await shot(page, isWide ? 'vagas-melhor-vaga' : 'vagas-lista', viewport);
         await auditPage(page, 'vagas', viewport);
-        // Termos a evitar: a vaga de 74 (PHP so na descricao) mostra "cita" na meta da lista padrao (nota minima 60).
+        // Termos a evitar: a vaga de 70 (PHP so na descricao) mostra "cita" na meta da lista padrao (nota minima 60).
         const cita = await page.getByText(/^cita “php”$/).count();
         audit.push(`[info/${viewport.name}] linhas com "cita php" na lista padrao: ${String(cita)} (esperado 1)`);
         const listWidth = await firstRow(page).evaluate((el) => Math.round(el.getBoundingClientRect().width));

@@ -1,7 +1,7 @@
 {
   "stack": ["typescript", "node", "postgres", "fastify"],
   "seniority": "senior",
-  "keywords": ["backend", "back-end", "api", "sql"],
+  "keywords": ["back-end", "api", "sql"],
   "remote": true,
   "avoid": [],
 

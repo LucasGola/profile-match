@@ -245,8 +245,8 @@ export function Perfil({ state }: { state: ProfileState }) {
           </h2>
           <p className={styles.help} id={keywordsHelpId}>
             Termos que descrevem o trabalho que você quer, como “api” ou “pagamentos”. Aparecer no
-            texto da vaga dá pontos. Em termos compostos, adicione as duas grafias, como “backend” e
-            “back-end”.
+            texto da vaga dá pontos. Em termos compostos, escreva uma
+            vez só, com hífen: “back-end” também encontra “backend” e “back end”.
             {titleHelp}
             {draft.keywords.length === 0 && ' Sem palavras-chave, este critério não entra na nota.'}
           </p>

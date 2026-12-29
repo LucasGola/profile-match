@@ -71,6 +71,22 @@ export function wholeWordPattern(foldedTerm: string): RegExp {
   return wholeWordFromSource(escapeRegExp(foldedTerm));
 }
 
+/**
+ * Trecho de regex de um termo (já dobrado) em que hífen, espaço e nada são
+ * intercambiáveis entre os segmentos. `lastSource` monta o trecho do último
+ * segmento (onde entram as flexões de fim de palavra); os demais são escapados
+ * como estão. Termo vazio (ou só hífen/espaço) devolve null.
+ */
+export function flexibleSource(
+  folded: string,
+  lastSource: (segment: string) => string,
+): string | null {
+  const segments = folded.split(/[- ]+/).filter((segment) => segment.length > 0);
+  const last = segments.pop();
+  if (last === undefined) return null;
+  return [...segments.map(escapeRegExp), lastSource(last)].join('[- ]?');
+}
+
 const flexiblePatternCache = new Map<string, RegExp | null>();
 
 /**
@@ -85,12 +101,8 @@ export function flexibleTermPattern(term: string): RegExp | null {
   const folded = foldText(term).trim();
   const cached = flexiblePatternCache.get(folded);
   if (cached !== undefined) return cached;
-  const segments = folded
-    .split(/[- ]+/)
-    .filter((segment) => segment.length > 0)
-    .map(escapeRegExp);
-  const pattern =
-    segments.length === 0 ? null : wholeWordFromSource(`${segments.join('[- ]?')}(?:e?s)?`);
+  const source = flexibleSource(folded, (last) => `${escapeRegExp(last)}(?:e?s)?`);
+  const pattern = source === null ? null : wholeWordFromSource(source);
   flexiblePatternCache.set(folded, pattern);
   return pattern;
 }
