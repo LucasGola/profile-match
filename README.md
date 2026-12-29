@@ -96,6 +96,10 @@ dados. A meta de +3 não foi atingida. Filtros por termo de cargo e por família
 função, `lead`/`principal` só no título e um controle só com `avoid` também foram
 medidos e descartados; os detalhes estão na issue #85.
 
+O nível da vaga é lido primeiro no título; a descrição e a localização só contam
+quando o título não diz nenhum. "PL" conta como pleno, exceto em "PL/SQL"
+(issue #123).
+
 **Casamento de `stack` e `keywords`.** É de **palavra inteira**, sem fuzzy e sem
 diferenciar maiúsculas nem acentos: `node` casa "Node.js", mas não "model";
 `ts` não casa "tests" e `js` não casa "json". Dentro do termo, hífen, espaço e
