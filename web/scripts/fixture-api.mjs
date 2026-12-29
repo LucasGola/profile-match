@@ -340,27 +340,46 @@ function describe(raw) {
   return parts.join(' ');
 }
 
-// Como no backend (src/scoring/text.ts): o texto e dobrado (sem acento, minusculas) ANTES de dividir em tokens,
-// senao "integracao" vira "integra" + "o". Os termos tambem sao dobrados na busca, mas devolvidos como estao.
-function tokenize(text) {
-  return foldText(text)
-    .split(/[^a-z0-9+#.]+/)
-    .filter((t) => t.length > 0);
+// Casamento de termos (port de src/scoring/text.ts e de matchTerms em src/scoring/scorer.ts): palavra inteira,
+// sem caixa nem acento. Diferencas que restam para o backend:
+//  - a fixture nao decodifica entidades HTML (as descricoes daqui nao tem nenhuma);
+//  - senioridade e remoto vem fixos em cada vaga, em vez de detectados no texto pelos matching.*Terms do perfil.
+
+const foldText = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const wholeWordFromSource = (source) => new RegExp(`(?<![\\p{L}\\p{N}])${source}(?![\\p{L}\\p{N}])`, 'u');
+const wholeWord = (folded) => wholeWordFromSource(escapeRegExp(folded));
+
+/** Hifen, espaco e nada intercambiaveis entre os segmentos; `lastSource` monta o ultimo. null = termo vazio. */
+function flexibleSource(folded, lastSource) {
+  const segments = folded.split(/[- ]+/).filter((segment) => segment.length > 0);
+  const last = segments.pop();
+  if (last === undefined) return null;
+  return [...segments.map(escapeRegExp), lastSource(last)].join('[- ]?');
 }
 
-/** Aproxima o fuse.js: "node" casa "node.js", "postgres" casa "postgresql". */
+/** Como flexibleTermPattern: o fim aceita plural simples ("s"/"es"). */
+function flexibleTermPattern(term) {
+  const source = flexibleSource(foldText(term).trim(), (last) => `${escapeRegExp(last)}(?:e?s)?`);
+  return source === null ? null : wholeWordFromSource(source);
+}
+
+// Grafias do mesmo nome, como SPELLING_VARIANTS em src/scoring/scoring-config.ts.
+const SPELLING_VARIANTS = [['postgres', 'postgresql']];
+
+/**
+ * Termos do perfil (como salvos) que o texto cita. Outra grafia do mesmo nome so vale se nao estiver na lista,
+ * para uma mencao nao contar duas vezes.
+ */
 function matchTerms(terms, text) {
-  const tokens = tokenize(text);
-  if (terms.length === 0 || tokens.length === 0) return [];
-  return terms.filter((original) => {
-    // Hifen e espaco nao contam, como no backend: "back-end" casa "backend".
-    const term = foldText(original).replace(/[- ]/g, '');
-    return tokens.some(
-      (tok) =>
-        tok === term ||
-        (term.length >= 3 && tok.startsWith(term)) ||
-        (tok.length >= 4 && term.startsWith(tok)),
-    );
+  if (terms.length === 0) return [];
+  const normalized = foldText(text);
+  const listed = new Set(terms.map((term) => foldText(term).trim()));
+  return terms.filter((term) => {
+    const folded = foldText(term).trim();
+    const group = SPELLING_VARIANTS.find((variants) => variants.includes(folded)) ?? [];
+    const spellings = [term, ...group.filter((variant) => !listed.has(variant))];
+    return spellings.some((spelling) => flexibleTermPattern(spelling)?.test(normalized) === true);
   });
 }
 
@@ -369,11 +388,6 @@ function matchTerms(terms, text) {
 // (titulo primeiro, depois descricao; dentro de cada grupo, a ordem do perfil), arredondando a cada passo.
 
 const AVOID_FACTORS = { title: 0.5, description: 0.8 };
-
-const foldText = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const wholeWord = (folded) =>
-  new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(folded)}(?![\\p{L}\\p{N}])`, 'u');
 
 function findAvoidHits(terms, job) {
   const title = foldText(job.title);
@@ -392,20 +406,30 @@ function findAvoidHits(terms, job) {
   return [...inTitle, ...inDescription];
 }
 
-// Grafias do mesmo nome, como SPELLING_VARIANTS em src/scoring/scoring-config.ts.
-const SPELLING_VARIANTS = [['postgres', 'postgresql']];
+/**
+ * Variacoes de um termo (ja dobrado) no titulo, como variantFamily em src/scoring/title.ts: plural "s" e genero
+ * `-or`/`-ora` e `-eiro`/`-eira`. `key` junta "engenheiro" e "engenheira" num termo so.
+ */
+function variantFamily(folded) {
+  const eiro = /^(.+)eir[oa]$/.exec(folded);
+  if (eiro) return { key: `${eiro[1]}eiro`, source: `${escapeRegExp(eiro[1])}eir(?:o|a)s?` };
+  const or = /^(.+)or(?:a)?$/.exec(folded);
+  if (or) return { key: `${or[1]}or`, source: `${escapeRegExp(or[1])}or(?:a|es|as|s)?` };
+  const plural = folded.endsWith('r') ? '(?:es|s)?' : 's?';
+  return { key: folded, source: `${escapeRegExp(folded)}${plural}` };
+}
 
 /**
- * Como em src/scoring/title.ts (issue 108): palavra inteira, com hifen, espaco e nada intercambiaveis a partir
- * do termo como foi escrito ("back-end" casa "Backend"; "backend" nao casa "Back-End") e com as outras grafias
- * do mesmo nome. Vazio quando o termo e so hifen/espaco.
+ * Padroes pelos quais um termo (ja dobrado) casa no titulo: palavra inteira, com hifen, espaco e nada
+ * intercambiaveis a partir do termo como foi escrito ("back-end" casa "Backend"; "backend" nao casa "Back-End"),
+ * com as variacoes acima e as outras grafias do mesmo nome (aqui valem mesmo que tambem estejam no perfil).
+ * Vazio quando o termo e so hifen/espaco.
  */
 function titlePatterns(folded) {
-  const group = SPELLING_VARIANTS.find((variants) => variants.includes(folded)) ?? [folded];
-  return [...new Set([folded, ...group])].flatMap((spelling) => {
-    const segments = spelling.split(/[- ]+/).filter((segment) => segment.length > 0);
-    if (segments.length === 0) return [];
-    return [new RegExp(`(?<![\\p{L}\\p{N}])${segments.map(escapeRegExp).join('[- ]?')}(?![\\p{L}\\p{N}])`, 'u')];
+  const group = SPELLING_VARIANTS.find((variants) => variants.includes(folded)) ?? [];
+  return [folded, ...group.filter((variant) => variant !== folded)].flatMap((spelling) => {
+    const source = flexibleSource(spelling, (last) => variantFamily(last).source);
+    return source === null ? [] : [wholeWordFromSource(source)];
   });
 }
 
@@ -417,8 +441,10 @@ function findTitleTerms(terms, job) {
   for (const term of terms) {
     const folded = foldText(term).trim();
     const patterns = titlePatterns(folded);
-    if (patterns.length === 0 || seen.has(folded)) continue;
-    seen.add(folded);
+    if (patterns.length === 0) continue;
+    const { key } = variantFamily(folded);
+    if (seen.has(key)) continue;
+    seen.add(key);
     if (patterns.some((pattern) => pattern.test(title))) found.push(term);
   }
   return { checked: seen.size > 0, found };
@@ -514,7 +540,7 @@ function scoreJob(job, profile) {
 
   // Filtro de titulo (mesmas regras de src/scoring/title.ts), DEPOIS dos cortes de termos a evitar:
   // o titulo precisa citar ao menos um termo do perfil (tecnologias, depois palavras-chave), palavra
-  // inteira (ver titlePatterns) e sem caixa nem acento; senao a nota e multiplicada por matching.titleFactor. Sem nenhum
+  // inteira com plural e genero (ver titlePatterns) e sem caixa nem acento; senao a nota e multiplicada por matching.titleFactor. Sem nenhum
   // termo no perfil o filtro nao existe e o item nao e emitido. O item vem por ultimo.
   const gateTerms = findTitleTerms([...profile.stack, ...profile.keywords], job);
   if (gateTerms.checked) {
