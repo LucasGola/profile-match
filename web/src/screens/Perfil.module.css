@@ -24,6 +24,31 @@
   color: var(--muted);
 }
 
+/* Aviso de grafia: texto neutro (vermelho é só erro), sem caixa nem ícone. */
+.spellings {
+  display: grid;
+  gap: 8px;
+}
+
+.spellings:not(:empty) {
+  margin-top: 10px;
+}
+
+.spelling {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.spelling p {
+  font-size: 13px;
+}
+
+.spelling button {
+  flex: none;
+}
+
 .weights {
   display: grid;
   gap: 22px;
@@ -118,6 +143,15 @@
 
   .spacer {
     height: 128px;
+  }
+
+  .spellings {
+    gap: 14px;
+  }
+
+  .spelling {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .savebar {
