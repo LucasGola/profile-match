@@ -9,6 +9,8 @@ type Props = {
   onChange: (next: string[]) => void;
   labelledBy: string;
   describedBy?: string;
+  /** Para quem precisa devolver o foco ao campo de fora (ex.: troca de grafia). */
+  inputId?: string;
   /** Só exibição (ex.: grafia oficial de tecnologias). O valor guardado segue em minúsculas. */
   formatTerm?: (term: string) => string;
   /**
@@ -30,6 +32,7 @@ export function TagField({
   onChange,
   labelledBy,
   describedBy,
+  inputId,
   formatTerm = (t) => t,
   conflictFor,
 }: Props) {
@@ -121,6 +124,7 @@ export function TagField({
         ))}
         <input
           ref={inputRef}
+          id={inputId}
           className={styles.input}
           value={text}
           placeholder="Digite e aperte Enter"

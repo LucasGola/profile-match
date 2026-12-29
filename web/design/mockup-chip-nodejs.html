@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: grafia que as vagas não usam (Profile Match, issue #109)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== tokens (web/src/styles/tokens.css) ===== */
+:root {
+  --bg: #f6f6f3; --surface: #ffffff; --text: #1c1c1a; --muted: #6b6a65;
+  --line: #e4e3de; --line-strong: #cfcec7; --graphic-gray: #8d8c86;
+  --hover: #fafaf8; --hover-line: #d3d2cb; --chip-hover: #deddd7; --gray-soft: #efeeea;
+  --green: #1d6b4f; --green-hover: #185a42; --green-tint: #f1f7f4;
+  --red: #b42318; --on-green: #ffffff; --radius: 8px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.5; white-space: nowrap; }
+.btn:hover, .btn:active { background: var(--hover); border-color: var(--hover-line); }
+.btn:disabled { background: var(--gray-soft); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.btn.primary { background: var(--green); border-color: var(--green); color: var(--on-green); }
+.btn.primary:hover { background: var(--green-hover); border-color: var(--green-hover); }
+
+/* ===== SOMENTE DO MOCKUP (não faz parte do app) ===== */
+.mockbar { background: #2b2b28; color: #f6f6f3; padding: 10px 32px 12px; border-bottom: 3px dashed #d9a400; font-size: 13px; }
+.mockbar-in { max-width: 1440px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mockbar p { flex-basis: 100%; color: #cfcfc7; }
+.mockbar strong { font-weight: 600; color: #ffd24d; }
+.mockbar button { min-height: 32px; padding: 2px 10px; border-radius: 6px; border: 1px solid #5b5b55; background: #3a3a36; color: #f6f6f3; font-size: 13px; }
+.mockbar button[aria-pressed='true'] { background: #ffd24d; border-color: #ffd24d; color: #1c1c1a; font-weight: 600; }
+
+/* ===== App (App.module.css, PageHeader, Perfil, TagField, Segmented, Slider) ===== */
+.top { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-in { display: flex; align-items: stretch; gap: 40px; max-width: 1440px; height: 56px; margin: 0 auto; padding: 0 32px; }
+.brand { display: flex; align-items: center; font-size: 16px; font-weight: 600; }
+.tabs { display: flex; gap: 4px; }
+.tab { margin-bottom: -1px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 500; }
+.tab[aria-current='page'] { color: var(--green); border-bottom-color: var(--green); }
+main { max-width: 1440px; margin: 0 auto; padding: 28px 32px 64px; }
+.page { max-width: 720px; margin: 0 auto; }
+h1 { font-size: 28px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+.lead { margin-top: 6px; font-size: 16px; color: var(--muted); }
+.sections { display: grid; gap: 16px; margin-top: 24px; }
+.sections > * { min-width: 0; }
+.section { padding: 24px; }
+.title { font-size: 16px; font-weight: 600; line-height: 1.35; }
+.help { margin: 2px 0 14px; color: var(--muted); }
+
+.box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 52px; padding: 8px; border: 1px solid var(--graphic-gray); border-radius: var(--radius); background: var(--surface); }
+.box:focus-within { outline: 2px solid var(--green); outline-offset: 1px; border-color: var(--green); }
+.chip { display: inline-flex; align-items: center; height: 32px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--gray-soft); }
+.remove { position: relative; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); }
+.remove::after { content: ''; position: absolute; inset: -6px; }
+.remove:hover { background: var(--chip-hover); color: var(--text); }
+.input { flex: 1; min-width: 140px; height: 32px; padding: 0 6px; border: 0; background: none; }
+.input:focus-visible { outline: none; }
+.add { display: none; }
+
+/* NOVO (#109): aviso de grafia. Texto do tamanho e cor dos avisos que a tela já usa (13px, --text),
+   sem caixa, sem ícone e sem vermelho (vermelho é só erro). */
+.spell-list { display: grid; gap: 8px; }
+.spell-list:not(:empty) { margin-top: 10px; }
+.spell { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.spell p { font-size: 13px; color: var(--text); }
+.spell .btn { flex: none; }
+
+.seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--gray-soft); border-radius: var(--radius); }
+.seg label { position: relative; }
+.seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.seg span { display: flex; align-items: center; justify-content: center; height: 40px; padding: 0 20px; border: 1px solid transparent; border-radius: 6px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.seg input:checked + span { background: var(--surface); border-color: var(--line); color: var(--green); font-weight: 600; }
+.seg input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 1px; }
+
+.weights { display: grid; gap: 22px; }
+.wtop { display: flex; align-items: baseline; justify-content: space-between; }
+.wtop label { font-weight: 500; }
+.wtop output { font-size: 16px; font-weight: 600; }
+.wnote { font-size: 13px; color: var(--muted); }
+.slider { position: relative; height: 40px; }
+.track { position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: var(--line-strong); overflow: hidden; }
+.fill { display: block; height: 100%; width: calc(12px + (100% - 24px) * var(--ratio)); background: var(--green); }
+.slider input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.slider input::-webkit-slider-runnable-track { height: 24px; background: transparent; }
+.slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: var(--green); border: 3px solid var(--surface); }
+
+/* Empresas no Greenhouse (GreenhouseCompanies.module.css) */
+.list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
+.count { font-weight: 500; }
+.list { overflow: hidden; }
+.list li { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 8px 8px 16px; }
+.list li + li { border-top: 1px solid var(--line); }
+.info { flex: 1; min-width: 0; }
+.cname { display: block; font-weight: 500; }
+.token { display: block; font-size: 13px; color: var(--muted); }
+.rm { min-width: 64px; height: 40px; padding: 0 11px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--green); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.gnote { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.addform { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
+.addform > p { margin-top: 2px; color: var(--muted); }
+.helpbox { margin-top: 14px; padding: 12px 14px; border-radius: var(--radius); background: var(--gray-soft); }
+.helpbox strong { display: block; margin-bottom: 2px; font-weight: 600; }
+.helpbox p + p { margin-top: 6px; }
+.nowrap { white-space: nowrap; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; align-items: start; }
+.fields label { display: block; margin-bottom: 6px; font-weight: 500; }
+.field { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--graphic-gray); border-radius: var(--radius); background: var(--surface); }
+.fhelp { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.actions { margin-top: 16px; }
+
+.spacer { height: 88px; }
+.savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 12px 32px; background: var(--surface); border-top: 1px solid var(--line); }
+.savebar-in { min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 720px; margin: 0 auto; }
+.savebar-msg { font-weight: 500; }
+.savebar-msg.ok { color: var(--green); }
+.savebar-btns { display: flex; flex: none; gap: 8px; }
+
+@media (max-width: 1023px) {
+  html { scroll-padding-top: 108px; }
+  .mockbar { padding: 10px 16px 12px; }
+  .top-in { flex-direction: column; gap: 0; height: auto; padding: 0 16px; }
+  .brand { height: 48px; }
+  .tabs { gap: 0; margin: 0 -16px; padding: 0 8px; }
+  .tab { flex: 1; height: 44px; }
+  main { padding: 16px 16px 56px; }
+  .btn { height: 44px; }
+  .section { padding: 20px; }
+  .chip { height: 36px; padding-right: 0; }
+  .remove { width: 36px; height: 36px; }
+  .remove::after { inset: -2px; }
+  .input { height: 40px; }
+  .add { display: inline-flex; height: 40px; }
+  .spell { flex-direction: column; align-items: flex-start; }
+  .spell-list { gap: 14px; }
+  .seg { display: flex; width: 100%; }
+  .seg label { flex: 1 1 0; min-width: 0; }
+  .seg span { height: 44px; padding: 0 8px; text-align: center; line-height: 1.2; white-space: normal; }
+  .slider { height: 44px; }
+  .list li { align-items: flex-start; padding: 6px 4px 6px 16px; }
+  .info { padding: 8px 0; }
+  .rm { min-width: 72px; height: 44px; align-self: center; }
+  .fields { grid-template-columns: 1fr; }
+  .field { height: 44px; }
+  .actions .btn { width: 100%; }
+  .spacer { height: 128px; }
+  .savebar { padding: 12px 16px; }
+  .savebar-in { flex-direction: column; align-items: stretch; gap: 10px; }
+  .savebar-btns > * { flex: 1; }
+}
+</style>
+</head>
+<body>
+
+<div class="mockbar" id="mockbar">
+  <div class="mockbar-in">
+    <p><strong>Mockup da issue #109.</strong> Muda o card "Tecnologias que você usa". Só os campos de termos e a barra de salvar funcionam aqui. Esta faixa não faz parte do app.</p>
+    <button type="button" data-s="a">(a) Sem termos problemáticos</button>
+    <button type="button" data-s="b">(b) Com nodejs</button>
+    <button type="button" data-s="c">(c) Com nodejs e nextjs</button>
+    <button type="button" data-s="d">(d) Depois de trocar</button>
+    <p>O detalhe da vaga não muda: "nodejs" nunca bate com o texto das vagas, então nunca aparece como termo encontrado. "node" aparece no chip como "node"; "next.js" aparece como "Next.js".</p>
+  </div>
+</div>
+
+<header class="top">
+  <div class="top-in">
+    <p class="brand">Profile Match</p>
+    <nav class="tabs" aria-label="Seções">
+      <button type="button" class="tab">Vagas</button>
+      <button type="button" class="tab" aria-current="page">Perfil</button>
+      <button type="button" class="tab">Análise</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="page">
+    <h1>Seu perfil</h1>
+    <p class="lead">Diga o que você procura. A nota de cada vaga é calculada com base nisso.</p>
+    <div class="sections">
+
+      <section class="card section" aria-labelledby="h-stack">
+        <h2 class="title" id="h-stack">Tecnologias que você usa</h2>
+        <p class="help" id="help-stack">Vagas que citam essas tecnologias ganham pontos. Quanto mais batem, melhor a nota. Escreva “node” em vez de “nodejs”: só o primeiro encontra “Node.js”. Se o título da vaga não cita nenhuma tecnologia nem palavra-chave sua, a nota cai 30%.</p>
+        <div class="box" data-field="stack"></div>
+        <div class="spell-list" id="spell" role="status"></div>
+      </section>
+
+      <section class="card section" aria-labelledby="h-kw">
+        <h2 class="title" id="h-kw">Palavras-chave</h2>
+        <p class="help" id="help-keywords">Termos que descrevem o trabalho que você quer, como “api” ou “pagamentos”. Aparecer no texto da vaga dá pontos. Em termos compostos, adicione as duas grafias, como “backend” e “back-end”. Se o título da vaga não cita nenhuma tecnologia nem palavra-chave sua, a nota cai 30%.</p>
+        <div class="box" data-field="keywords"></div>
+      </section>
+
+      <section class="card section" aria-labelledby="h-avoid">
+        <h2 class="title" id="h-avoid">Termos a evitar</h2>
+        <p class="help" id="help-avoid">Vagas que citam esses termos perdem pontos e podem sair da lista pela nota mínima. Se o termo aparece no título, a nota cai pela metade. Se aparece só na descrição, cai 20%.</p>
+        <div class="box" data-field="avoid"></div>
+      </section>
+
+      <section class="card section" aria-labelledby="h-sen">
+        <h2 class="title" id="h-sen">Senioridade</h2>
+        <p class="help">O nível que você procura. Vagas um nível acima ou abaixo ganham metade dos pontos deste critério; as de dois níveis de distância não pontuam.</p>
+        <div class="seg" role="radiogroup" aria-labelledby="h-sen">
+          <label><input type="radio" name="sen"><span>Júnior</span></label>
+          <label><input type="radio" name="sen" checked><span>Pleno</span></label>
+          <label><input type="radio" name="sen"><span>Sênior</span></label>
+          <label><input type="radio" name="sen"><span>Qualquer</span></label>
+        </div>
+      </section>
+
+      <section class="card section" aria-labelledby="h-rem">
+        <h2 class="title" id="h-rem">Trabalho remoto</h2>
+        <p class="help">Escolha um tipo e as vagas do outro perdem pontos. Se aceita os dois, o tipo de trabalho não conta na nota.</p>
+        <div class="seg" role="radiogroup" aria-labelledby="h-rem">
+          <label><input type="radio" name="rem" checked><span>Remoto</span></label>
+          <label><input type="radio" name="rem"><span>Presencial</span></label>
+          <label><input type="radio" name="rem"><span>Remoto ou presencial</span></label>
+        </div>
+      </section>
+
+      <section class="card section" aria-labelledby="h-w">
+        <h2 class="title" id="h-w">O que pesa mais na nota</h2>
+        <p class="help">Mova os controles para dar mais importância a um critério. Os pesos são relativos: o total sempre vira 100%.</p>
+        <div class="weights" id="weights"></div>
+      </section>
+
+      <section class="card section" aria-labelledby="h-gh">
+        <h2 class="title" id="h-gh">Empresas no Greenhouse</h2>
+        <p class="help">Escolha em quais empresas o Profile Match busca vagas. A coleta roda a cada 30 minutos e usa a lista salva aqui.</p>
+        <div class="list-head">
+          <p class="count">10 empresas na lista</p>
+          <button type="button" class="btn" disabled>Restaurar lista padrão</button>
+        </div>
+        <ul class="card list" id="companies" aria-label="Empresas pesquisadas no Greenhouse"></ul>
+        <p class="gnote">Depois de salvar, a próxima coleta (a cada 30 minutos) já usa esta lista. Remover uma empresa não apaga as vagas que já foram coletadas dela: elas continuam em Vagas.</p>
+        <div class="addform">
+          <h3 class="title">Adicionar uma empresa</h3>
+          <p>Só dá para buscar empresas que usam o Greenhouse.</p>
+          <div class="helpbox">
+            <strong>Onde encontro o token?</strong>
+            <p>Abra a página de vagas da empresa e olhe o endereço. Se ele for <span class="nowrap">job-boards.greenhouse.io/nubank</span>, o token é <b>nubank</b>, o que vem depois da barra.</p>
+            <p>Se o endereço não for do greenhouse.io, a empresa usa outro sistema e não dá para adicioná-la aqui.</p>
+          </div>
+          <div class="fields">
+            <div><label for="f-name">Nome da empresa</label><input class="field" id="f-name" placeholder="Ex.: Nubank"></div>
+            <div><label for="f-token">Token do board</label><input class="field" id="f-token" placeholder="Ex.: nubank"><p class="fhelp">Só o que vem depois de greenhouse.io/, sem barras.</p></div>
+          </div>
+          <div class="actions"><button type="button" class="btn">Adicionar empresa</button></div>
+        </div>
+      </section>
+    </div>
+    <div class="spacer" aria-hidden="true"></div>
+  </div>
+</main>
+
+<div class="savebar" id="savebar" role="status" hidden>
+  <div class="savebar-in">
+    <p class="savebar-msg" id="savemsg"></p>
+    <div class="savebar-btns" id="savebtns">
+      <button type="button" class="btn" id="discard">Descartar</button>
+      <button type="button" class="btn primary" id="save">Salvar alterações</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Mapa de grafia de web/src/lib/format.ts, SEM a entrada nodejs (é a mudança proposta).
+const TERM_NAMES = {
+  typescript: 'TypeScript', javascript: 'JavaScript', 'node.js': 'Node.js', 'next.js': 'Next.js',
+  nestjs: 'NestJS', react: 'React', postgresql: 'PostgreSQL', mysql: 'MySQL', docker: 'Docker',
+  aws: 'AWS', gcp: 'GCP', python: 'Python', sql: 'SQL', git: 'Git',
+};
+// Grafias conhecidas que as vagas não usam: termo salvo, grafia das vagas, termo que casa.
+const SPELLINGS = {
+  nodejs: { jobs: 'Node.js', use: 'node' },
+  nextjs: { jobs: 'Next.js', use: 'next.js' },
+};
+const BASE = ['javascript', 'typescript', 'python', 'sql', 'mysql', 'gcp'];
+const STACKS = {
+  a: ['javascript', 'typescript', 'node', 'python', 'sql', 'mysql', 'gcp'],
+  b: ['javascript', 'typescript', 'nodejs', 'python', 'sql', 'mysql', 'gcp'],
+  c: ['javascript', 'typescript', 'nodejs', 'nextjs', 'python', 'sql', 'mysql', 'gcp'],
+  d: ['javascript', 'typescript', 'nodejs', 'python', 'sql', 'mysql', 'gcp'],
+};
+const OTHER = { keywords: ['backend', 'back-end', 'api', 'desenvolvedor'], avoid: ['php', 'estágio'] };
+const $ = (s) => document.querySelector(s);
+const CLOSE = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg>';
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+let saved, draft, saveTimer, success = false;
+
+function makeField(name) {
+  const box = document.querySelector(`[data-field="${name}"]`);
+  const fmt = name === 'stack' ? (t) => TERM_NAMES[t] ?? t : (t) => t;
+  box.innerHTML = `<input class="input" id="in-${name}" placeholder="Digite e aperte Enter" autocomplete="off" autocapitalize="none" aria-labelledby="h-${name === 'keywords' ? 'kw' : name}" aria-describedby="help-${name}"><button type="button" class="btn add">Adicionar</button>`;
+  const input = box.querySelector('input');
+  const commit = () => {
+    const tags = input.value.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
+    input.value = '';
+    for (const t of tags) if (!draft[name].includes(t)) draft[name].push(t);
+    render();
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commit(); }
+    else if (e.key === 'Backspace' && !input.value) { draft[name].pop(); render(); }
+  });
+  box.querySelector('.add').addEventListener('click', () => { commit(); input.focus(); });
+  return () => {
+    box.querySelectorAll('.chip').forEach((c) => c.remove());
+    draft[name].forEach((term, i) => {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.innerHTML = `${esc(fmt(term))}<button type="button" class="remove" aria-label="Remover ${esc(fmt(term))}">${CLOSE}</button>`;
+      chip.querySelector('button').addEventListener('click', () => { draft[name].splice(i, 1); render(); });
+      box.insertBefore(chip, input);
+    });
+  };
+}
+
+function swap(term) {
+  const { use } = SPELLINGS[term];
+  const i = draft.stack.indexOf(term);
+  // troca no mesmo lugar; se o termo certo já está na lista, só tira o errado
+  if (draft.stack.includes(use)) draft.stack.splice(i, 1);
+  else draft.stack[i] = use;
+  render();
+  $('#in-stack').focus({ preventScroll: true });
+}
+
+function renderSpelling() {
+  const found = draft.stack.filter((t) => Object.hasOwn(SPELLINGS, t));
+  $('#spell').innerHTML = found.map((t) => `<div class="spell">
+      <p id="spell-${t}">“${t}” não encontra “${SPELLINGS[t].jobs}”, que é como as vagas escrevem.</p>
+      <button type="button" class="btn" data-term="${t}" aria-describedby="spell-${t}">Trocar por “${SPELLINGS[t].use}”</button>
+    </div>`).join('');
+  $('#spell').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => swap(b.dataset.term)));
+  $('#in-stack').setAttribute('aria-describedby', ['help-stack', ...found.map((t) => `spell-${t}`)].join(' '));
+}
+
+const CRITERIA = [
+  ['stack', 'Tecnologias', 'Quanto mais das suas tecnologias a vaga cita, mais pontos.', 5],
+  ['keywords', 'Palavras-chave', 'Premia vagas que falam do trabalho que você procura.', 2],
+  ['seniority', 'Senioridade', 'Premia vagas para o seu nível e tira pontos das de outro nível.', 2],
+  ['remote', 'Trabalho remoto', 'Premia vagas do tipo de trabalho que você escolheu.', 1],
+];
+$('#weights').innerHTML = CRITERIA.map(([k, label, note, w]) => `<div>
+  <div class="wtop"><label for="w-${k}">${label}</label><output for="w-${k}">${w * 10}%</output></div>
+  <div class="slider" style="--ratio:${w / 10}"><span class="track" aria-hidden="true"><span class="fill"></span></span>
+  <input type="range" id="w-${k}" min="0" max="10" step="0.5" value="${w}" disabled aria-describedby="wn-${k}" aria-valuetext="${label} ${w * 10}%"></div>
+  <p class="wnote" id="wn-${k}">Vale ${w * 10}% da nota. ${note}</p></div>`).join('');
+
+$('#companies').innerHTML = [['Nubank','nubank'],['Stone','stone'],['iFood','ifood'],['Mercado Livre','mercadolivre'],['VTEX','vtex'],['TOTVS','totvs'],['C6 Bank','c6bank'],['QuintoAndar','quintoandar'],['Wellhub (Gympass)','gympass'],['PagBank','pagseguro']]
+  .map(([n, t]) => `<li><span class="info"><span class="cname">${n}</span><span class="token">Token: ${t}</span></span><button type="button" class="rm" aria-label="Remover ${n}">Remover</button></li>`).join('');
+
+const fields = ['stack', 'keywords', 'avoid'].map(makeField);
+
+function renderSaveBar() {
+  const dirty = JSON.stringify(saved) !== JSON.stringify(draft);
+  if (dirty) { success = false; clearTimeout(saveTimer); }
+  $('#savebar').hidden = !dirty && !success;
+  $('#savebtns').hidden = success;
+  $('#savemsg').className = success ? 'savebar-msg ok' : 'savebar-msg';
+  $('#savemsg').textContent = success ? 'Salvo. 42 vagas recalculadas.' : 'Você tem alterações não salvas.';
+}
+function render() { fields.forEach((f) => f()); renderSpelling(); renderSaveBar(); }
+
+$('#discard').addEventListener('click', () => { draft = structuredClone(saved); render(); });
+$('#save').addEventListener('click', () => {
+  saved = structuredClone(draft);
+  success = true;
+  renderSaveBar();
+  saveTimer = setTimeout(() => { success = false; renderSaveBar(); }, 3500);
+});
+
+function setState(s) {
+  clearTimeout(saveTimer);
+  success = false;
+  saved = { stack: [...STACKS[s]], ...structuredClone(OTHER) };
+  draft = structuredClone(saved);
+  if (s === 'd') draft.stack[draft.stack.indexOf('nodejs')] = 'node';
+  document.querySelectorAll('.mockbar button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === s)));
+  render();
+}
+document.querySelectorAll('.mockbar button').forEach((b) => b.addEventListener('click', () => setState(b.dataset.s)));
+
+const params = new URLSearchParams(location.search);
+if (params.get('bar') === '0') $('#mockbar').hidden = true;
+setState(Object.hasOwn(STACKS, params.get('estado')) ? params.get('estado') : 'a');
+</script>
+</body>
+</html>

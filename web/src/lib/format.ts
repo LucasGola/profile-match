@@ -26,7 +26,6 @@ const TERM_NAMES: Record<string, string> = {
   typescript: 'TypeScript',
   javascript: 'JavaScript',
   'node.js': 'Node.js',
-  nodejs: 'Node.js',
   'next.js': 'Next.js',
   nestjs: 'NestJS',
   react: 'React',
@@ -66,6 +65,14 @@ const TERM_NAMES: Record<string, string> = {
 export function displayTerm(term: string): string {
   return TERM_NAMES[term.trim().toLowerCase()] ?? term;
 }
+
+// Grafias que as vagas não usam e por isso não encontram nada (o backend compara palavra inteira):
+// termo digitado -> como as vagas escrevem (`jobs`) e o termo que encontra (`use`). Nunca entram em TERM_NAMES,
+// senão o chip esconderia o termo que não funciona.
+export const UNMATCHED_SPELLINGS: Record<string, { jobs: string; use: string }> = {
+  nodejs: { jobs: 'Node.js', use: 'node' },
+  nextjs: { jobs: 'Next.js', use: 'next.js' },
+};
 
 const SOURCE_NAMES: Record<string, string> = {
   remotive: 'Remotive',
