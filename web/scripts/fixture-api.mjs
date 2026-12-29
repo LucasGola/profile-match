@@ -340,27 +340,46 @@ function describe(raw) {
   return parts.join(' ');
 }
 
-// Como no backend (src/scoring/text.ts): o texto e dobrado (sem acento, minusculas) ANTES de dividir em tokens,
-// senao "integracao" vira "integra" + "o". Os termos tambem sao dobrados na busca, mas devolvidos como estao.
-function tokenize(text) {
-  return foldText(text)
-    .split(/[^a-z0-9+#.]+/)
-    .filter((t) => t.length > 0);
+// Casamento de termos (port de src/scoring/text.ts e de matchTerms em src/scoring/scorer.ts): palavra inteira,
+// sem caixa nem acento. Diferencas que restam para o backend:
+//  - a fixture nao decodifica entidades HTML (as descricoes daqui nao tem nenhuma);
+//  - senioridade e remoto vem fixos em cada vaga, em vez de detectados no texto pelos matching.*Terms do perfil.
+
+const foldText = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const wholeWordFromSource = (source) => new RegExp(`(?<![\\p{L}\\p{N}])${source}(?![\\p{L}\\p{N}])`, 'u');
+const wholeWord = (folded) => wholeWordFromSource(escapeRegExp(folded));
+
+/** Hifen, espaco e nada intercambiaveis entre os segmentos; `lastSource` monta o ultimo. null = termo vazio. */
+function flexibleSource(folded, lastSource) {
+  const segments = folded.split(/[- ]+/).filter((segment) => segment.length > 0);
+  const last = segments.pop();
+  if (last === undefined) return null;
+  return [...segments.map(escapeRegExp), lastSource(last)].join('[- ]?');
 }
 
-/** Aproxima o fuse.js: "node" casa "node.js", "postgres" casa "postgresql". */
+/** Como flexibleTermPattern: o fim aceita plural simples ("s"/"es"). */
+function flexibleTermPattern(term) {
+  const source = flexibleSource(foldText(term).trim(), (last) => `${escapeRegExp(last)}(?:e?s)?`);
+  return source === null ? null : wholeWordFromSource(source);
+}
+
+// Grafias do mesmo nome, como SPELLING_VARIANTS em src/scoring/scoring-config.ts.
+const SPELLING_VARIANTS = [['postgres', 'postgresql']];
+
+/**
+ * Termos do perfil (como salvos) que o texto cita. Outra grafia do mesmo nome so vale se nao estiver na lista,
+ * para uma mencao nao contar duas vezes.
+ */
 function matchTerms(terms, text) {
-  const tokens = tokenize(text);
-  if (terms.length === 0 || tokens.length === 0) return [];
-  return terms.filter((original) => {
-    // Hifen e espaco nao contam, como no backend: "back-end" casa "backend".
-    const term = foldText(original).replace(/[- ]/g, '');
-    return tokens.some(
-      (tok) =>
-        tok === term ||
-        (term.length >= 3 && tok.startsWith(term)) ||
-        (tok.length >= 4 && term.startsWith(tok)),
-    );
+  if (terms.length === 0) return [];
+  const normalized = foldText(text);
+  const listed = new Set(terms.map((term) => foldText(term).trim()));
+  return terms.filter((term) => {
+    const folded = foldText(term).trim();
+    const group = SPELLING_VARIANTS.find((variants) => variants.includes(folded)) ?? [];
+    const spellings = [term, ...group.filter((variant) => !listed.has(variant))];
+    return spellings.some((spelling) => flexibleTermPattern(spelling)?.test(normalized) === true);
   });
 }
 
@@ -369,11 +388,6 @@ function matchTerms(terms, text) {
 // (titulo primeiro, depois descricao; dentro de cada grupo, a ordem do perfil), arredondando a cada passo.
 
 const AVOID_FACTORS = { title: 0.5, description: 0.8 };
-
-const foldText = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const wholeWord = (folded) =>
-  new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(folded)}(?![\\p{L}\\p{N}])`, 'u');
 
 function findAvoidHits(terms, job) {
   const title = foldText(job.title);
@@ -391,9 +405,6 @@ function findAvoidHits(terms, job) {
   }
   return [...inTitle, ...inDescription];
 }
-
-// Grafias do mesmo nome, como SPELLING_VARIANTS em src/scoring/scoring-config.ts.
-const SPELLING_VARIANTS = [['postgres', 'postgresql']];
 
 /**
  * Como em src/scoring/title.ts (issue 108): palavra inteira, com hifen, espaco e nada intercambiaveis a partir
