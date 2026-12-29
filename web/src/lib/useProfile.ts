@@ -55,7 +55,11 @@ export interface ProfileState {
   savedOnlyCompanies: boolean;
   /** Sobe a cada perfil salvo: as notas das vagas mudam e as telas buscam de novo. */
   version: number;
-  edit: (next: Profile) => void;
+  /**
+   * Recebe o rascunho atual, não um objeto pronto: duas edições no mesmo evento (troca de grafia e o
+   * texto pendente de outro campo) se somam em vez de a segunda apagar a primeira.
+   */
+  edit: (change: (current: Profile) => Profile) => void;
   discard: () => void;
   save: () => void;
   reload: () => void;
@@ -102,9 +106,9 @@ export function useProfile(): ProfileState {
     [],
   );
 
-  const edit = useCallback((next: Profile) => {
+  const edit = useCallback((change: (current: Profile) => Profile) => {
     window.clearTimeout(timer.current);
-    setDraft(next);
+    setDraft((current) => (current ? change(current) : current));
     setSavePhase((phase) => (phase === 'saving' ? phase : 'idle'));
   }, []);
 

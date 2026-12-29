@@ -214,7 +214,7 @@ export function Perfil({ state }: { state: ProfileState }) {
     const noneActive = CRITERIA.every((c) => !applicable(draft, c.key));
 
     const setWeight = (key: keyof Weights, value: number) => {
-      state.edit({ ...draft, weights: { ...draft.weights, [key]: value } });
+      state.edit((d) => ({ ...d, weights: { ...d.weights, [key]: value } }));
     };
 
     content = (
@@ -231,7 +231,7 @@ export function Perfil({ state }: { state: ProfileState }) {
           <SpellingTagField
             value={draft.stack}
             onChange={(stack) => {
-              state.edit({ ...draft, stack });
+              state.edit((d) => ({ ...d, stack }));
             }}
             labelledBy={`${uid}-stack`}
             describedBy={stackHelpId}
@@ -254,7 +254,7 @@ export function Perfil({ state }: { state: ProfileState }) {
           <SpellingTagField
             value={draft.keywords}
             onChange={(keywords) => {
-              state.edit({ ...draft, keywords });
+              state.edit((d) => ({ ...d, keywords }));
             }}
             labelledBy={`${uid}-keywords`}
             describedBy={keywordsHelpId}
@@ -274,7 +274,7 @@ export function Perfil({ state }: { state: ProfileState }) {
           <TagField
             value={draft.avoid}
             onChange={(avoid) => {
-              state.edit({ ...draft, avoid });
+              state.edit((d) => ({ ...d, avoid }));
             }}
             labelledBy={`${uid}-avoid`}
             describedBy={avoidHelpId}
@@ -296,7 +296,7 @@ export function Perfil({ state }: { state: ProfileState }) {
             options={SENIORITY_OPTIONS}
             value={draft.seniority ?? 'any'}
             onChange={(v) => {
-              state.edit({ ...draft, seniority: v === 'any' ? null : v });
+              state.edit((d) => ({ ...d, seniority: v === 'any' ? null : v }));
             }}
           />
         </section>
@@ -316,7 +316,7 @@ export function Perfil({ state }: { state: ProfileState }) {
             options={REMOTE_OPTIONS}
             value={draft.remote === null ? 'any' : draft.remote ? 'remote' : 'onsite'}
             onChange={(v) => {
-              state.edit({ ...draft, remote: v === 'any' ? null : v === 'remote' });
+              state.edit((d) => ({ ...d, remote: v === 'any' ? null : v === 'remote' }));
             }}
           />
         </section>
@@ -388,7 +388,7 @@ export function Perfil({ state }: { state: ProfileState }) {
           saveBarVisible={saveBarVisible(state)}
           onPendingChange={setTypedCompany}
           onChange={(greenhouseCompanies) => {
-            state.edit({ ...draft, greenhouseCompanies });
+            state.edit((d) => ({ ...d, greenhouseCompanies }));
           }}
         />
       </div>

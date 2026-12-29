@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { ComponentProps } from 'react';
+import { flushSync } from 'react-dom';
 import { TagField } from '../components/TagField';
 import { foldTerm, UNMATCHED_SPELLINGS } from '../lib/format';
 import ui from '../styles/ui.module.css';
@@ -28,7 +29,11 @@ export function SpellingTagField({ describedBy, ...field }: Props) {
     const next = value.some((t) => foldTerm(t) === foldTerm(use))
       ? value.filter((t) => t !== term)
       : value.map((t) => (t === term ? use : t));
-    onChange(next);
+    // Redesenha antes de mexer no foco: o campo que perder o foco guarda o texto pendente já
+    // conferindo conflito contra a lista trocada (ex.: "node" pendente em Termos a evitar).
+    flushSync(() => {
+      onChange(next);
+    });
     // O botão clicado some junto com o aviso: sem isto o foco cairia no body.
     document.getElementById(inputId)?.focus({ preventScroll: true });
   };
