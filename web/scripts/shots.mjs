@@ -6,6 +6,7 @@
 // A fixture e reiniciada a cada viewport: salvar o perfil (PUT) re-pontua as vagas e muda o estado,
 // entao o passo "salvo" roda por ultimo em cada viewport.
 // Alem das imagens, imprime uma auditoria de DOM (overflow horizontal, texto proibido, alvos de toque).
+// A auditoria e informativa. As "falhas" (troca de grafia com texto pendente) fazem o comando sair com 1.
 
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
@@ -34,9 +35,15 @@ const VIEWPORTS = [
 
 const files = [];
 const warnings = [];
+const failures = [];
 const consoleIssues = [];
 const audit = [];
 const apiRequests = { count: 0 };
+
+const fail = (msg) => {
+  failures.push(msg);
+  console.error(`[falha] ${msg}`);
+};
 
 const warn = (msg) => {
   warnings.push(msg);
@@ -229,6 +236,63 @@ const companiesForm = (p) => ({
   add: p.getByRole('button', { name: 'Adicionar empresa' }),
   list: p.getByRole('list', { name: 'Empresas pesquisadas no Greenhouse' }),
 });
+
+// Troca de grafia com texto digitado e sem Enter em outro campo (issues #117 e #120): a troca acontece no
+// mesmo lugar e o texto pendente vira chip, ou fica no campo com o conflito se passou a repetir um termo.
+const STACK = 'Tecnologias que você usa';
+const KEYWORDS = 'Palavras-chave';
+const AVOID = 'Termos a evitar';
+const PENDING_SWAPS = [
+  { swapIn: KEYWORDS, pendingIn: STACK, text: 'pendente' },
+  { swapIn: KEYWORDS, pendingIn: AVOID, text: 'pendente' },
+  { swapIn: STACK, pendingIn: KEYWORDS, text: 'pendente' },
+  { swapIn: KEYWORDS, pendingIn: AVOID, text: 'node', conflict: true },
+];
+
+async function auditPendingSwaps(page, viewport) {
+  const region = (name) => page.getByRole('region', { name, exact: true });
+  const input = (name) => page.getByRole('textbox', { name, exact: true });
+  const chipsOf = (name) =>
+    region(name)
+      .getByRole('button', { name: /^Remover / })
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label').replace('Remover ', '')));
+
+  for (const { swapIn, pendingIn, text, conflict = false } of PENDING_SWAPS) {
+    const label = `[grafia-pendente/${viewport.name}] troca em ${swapIn}, "${text}" pendente em ${pendingIn}`;
+    const expect = (what, got, wanted) => {
+      if (JSON.stringify(got) !== JSON.stringify(wanted)) {
+        fail(`${label}: ${what} = ${JSON.stringify(got)} (esperado ${JSON.stringify(wanted)})`);
+      }
+    };
+    // try proprio: um botao que sumiu ou um timeout tambem reprovam, em vez de virar aviso.
+    try {
+      await freshPerfil(page);
+      // O "Node.js" da fixture tambem tem aviso de grafia: sai, para o campo so ter o botao de "nodejs".
+      if (swapIn === STACK) await page.getByRole('button', { name: 'Remover Node.js', exact: true }).click();
+      // "payments" depois do errado: sem ele, "mesma posicao" e "no fim da lista" seriam iguais.
+      for (const term of ['nodejs', 'payments']) {
+        await input(swapIn).fill(term);
+        await input(swapIn).press('Enter');
+      }
+      const swapBefore = await chipsOf(swapIn);
+      const pendingBefore = await chipsOf(pendingIn);
+      await input(pendingIn).fill(text);
+      await region(swapIn).getByRole('button', { name: 'Trocar por “node”' }).click();
+      // Sem esperar o aviso sumir: na regressao ele fica, e a comparacao abaixo diz o que deu errado.
+      await settle(page, { idle: false });
+      expect(
+        'campo da troca',
+        await chipsOf(swapIn),
+        swapBefore.map((chip) => (chip === 'nodejs' ? 'node' : chip)),
+      );
+      expect('campo do texto pendente', await chipsOf(pendingIn), conflict ? pendingBefore : [...pendingBefore, text]);
+      expect('texto que sobrou no campo', await input(pendingIn).inputValue(), conflict ? text : '');
+      expect('mensagens de conflito', await region(pendingIn).getByRole('alert').count(), conflict ? 1 : 0);
+    } catch (err) {
+      fail(`${label}: ${err instanceof Error ? err.message.split('\n')[0] : String(err)}`);
+    }
+  }
+}
 
 async function runViewport(browser, viewport) {
   console.log(`\n== ${viewport.name} (${String(viewport.width)}x${String(viewport.height)})`);
@@ -612,6 +676,8 @@ async function runViewport(browser, viewport) {
         await shot(page, 'perfil-grafia-palavras-evitar', viewport);
         await auditPage(page, 'perfil-grafia-palavras-evitar', viewport);
       });
+
+      await capture('grafia-pendente', () => auditPendingSwaps(page, viewport));
 
       // Empresas no Greenhouse (fim do Perfil). Cada estado parte de um Perfil recarregado.
       await capture('perfil-empresas-adicionada', async () => {
@@ -1115,5 +1181,9 @@ console.log('  nota: erros em [error/*] (HTTP 500 da fixture) sao esperados.');
 console.log(`\n== avisos (${String(warnings.length)})`);
 for (const w of warnings) console.log(`  ${w}`);
 console.log(`\nrequisicoes a fixture API: ${String(apiRequests.count)}`);
+
+console.log(`\n== falhas (${String(failures.length)})`);
+for (const f of failures) console.log(`  ${f}`);
+if (failures.length > 0) exitCode = 1;
 
 process.exit(exitCode);
